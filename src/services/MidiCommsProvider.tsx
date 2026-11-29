@@ -2,6 +2,7 @@ import { IMidiCommsContext, SYSEX_RESPONSES } from "@/consts";
 import { MidiCommsContext } from "@/hooks/useMidiComms";
 import { useMidiContext } from "@/hooks/useMidiContext";
 import { useStateContext } from "@/hooks/useStateContext";
+import { FirmwareUpdater } from "@/lib/firmwareUpdater";
 import {
   makeControllerPresetData,
   makeControllerPresetIdsRequestData,
@@ -34,6 +35,8 @@ export const MidiCommsContextProvider = ({
     },
     [midi.output]
   );
+
+  const firmwareUpdaterRef = React.useRef(new FirmwareUpdater());
 
   React.useEffect(() => {
     if (!midi.input) {
@@ -98,7 +101,9 @@ export const MidiCommsContextProvider = ({
         send(pingRequest());
       },
       requestFactoryReset: () => {
-        send(makeFactoryResetRequestData());
+        if (confirm("Are you sure?")) {
+          send(makeFactoryResetRequestData());
+        }
       },
       init: () => {
         if (!midi.input || !midi.output || initialized.current) {
@@ -112,8 +117,12 @@ export const MidiCommsContextProvider = ({
         )(context.requestRackLoopNames);
         return true;
       },
+      updateDisplayFirmware: async (file: File) => {
+        const fileBuffer = await file.arrayBuffer();
+        firmwareUpdaterRef.current.upload(fileBuffer);
+      },
     }),
-    [send, state, midi]
+    [send, state, midi.input, midi.output]
   );
   // React.useEffect(() => {
   //   const intervalHandle = setInterval(context.ping, 1000);

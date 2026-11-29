@@ -16,6 +16,7 @@ export const defaultContext: IMidiCommsContext = {
   init() {
     return false;
   },
+  updateDisplayFirmware() {},
 };
 
 export const MidiCommsContext =

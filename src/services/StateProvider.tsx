@@ -1,4 +1,5 @@
 import {
+  CONTROLLER_FIRMWARE_UPDATE_ACK_CODE,
   DEFAULT_LOOP_NAMES,
   EMPTY_CONTROLLER_STATE,
   EMPTY_PRESET_IDS,
@@ -19,6 +20,9 @@ export const StateProvider = ({ children }: React.PropsWithChildren) => {
     React.useState(EMPTY_PRESET_IDS);
   const [rackLoopNames, setRackLoopNames] = React.useState(DEFAULT_LOOP_NAMES);
   const [rackPresetIds, setRackPresetIds] = React.useState(EMPTY_PRESET_IDS);
+  const [firmwareUpdateState, setFirmwareUpdateState] = React.useState(
+    CONTROLLER_FIRMWARE_UPDATE_ACK_CODE.STEP_FIRMWARE_READY
+  );
 
   const context = React.useMemo<IStateContext>(() => {
     return {
@@ -84,10 +88,17 @@ export const StateProvider = ({ children }: React.PropsWithChildren) => {
       setAllRackPresetIds(presetIds) {
         setRackPresetIds(presetIds);
       },
+      getDisplayFirmwareUpdateState() {
+        return firmwareUpdateState;
+      },
+      setDisplayFirmwareUpdateState(state) {
+        setFirmwareUpdateState(state);
+      },
     };
   }, [
     controllerPresetIds,
     controllerState,
+    firmwareUpdateState,
     rackLoopNames,
     rackPresetIds,
     rackState,

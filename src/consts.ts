@@ -29,6 +29,8 @@ export enum LoopState {
 export enum EDITOR_PANE {
   CONTROL = "CONTROL_PANE",
   RACK = "RACK_PANE",
+  FIRMWARE = "FIRMWARE",
+  DISPLAY = "DISPLAY",
 }
 
 export const MsgTypeToText = {
@@ -72,6 +74,7 @@ export interface IMidiCommsContext {
   ping(): void;
   init(): boolean;
   requestFactoryReset(): void;
+  updateDisplayFirmware(file: File): void;
 }
 
 export type PresetId = {
@@ -79,6 +82,14 @@ export type PresetId = {
   presetName: string;
   bankName: string;
 };
+
+export enum CONTROLLER_FIRMWARE_UPDATE_ACK_CODE {
+  STEP_UPDATE_FIRMWARE_REQUEST_RECEIVED = 0,
+  STEP_WAITING_FOR_DISPLAY = 1,
+  STEP_UPDATING_FIRMWARE = 2,
+  STEP_UPDATED_SUCCESFULLY = 3,
+  STEP_FIRMWARE_READY = 4,
+}
 
 export interface IStateContext {
   setControllerState(state: IControllerState): void;
@@ -103,6 +114,10 @@ export interface IStateContext {
   getAllRackPresetIds(): PresetId[];
   setAllControllerPresetIds(presetIds: PresetId[]): void;
   setAllRackPresetIds(presetIds: PresetId[]): void;
+  setDisplayFirmwareUpdateState(
+    state: CONTROLLER_FIRMWARE_UPDATE_ACK_CODE
+  ): void;
+  getDisplayFirmwareUpdateState(): CONTROLLER_FIRMWARE_UPDATE_ACK_CODE;
 }
 export interface IControllerState {
   index: number;
@@ -145,6 +160,7 @@ export enum SYSEX_REQUESTS {
   REQUEST_RACK_PRESET_IDS,
   PING,
   RESET,
+  SEND_DISPLAY_FIRMWARE,
 }
 export enum SYSEX_RESPONSES {
   RECEIVE_CONTROLLER_PRESET_STATE,
@@ -153,7 +169,16 @@ export enum SYSEX_RESPONSES {
   RECEIVE_RACK_PRESET_IDS,
   RECEIVE_RACK_LOOP_NAMES,
   PONG,
+  RECEIVE_CONTROLLER_FIRMWARE_UPDATE_ACK,
 }
+
+export const CONTROLLER_FIRMWARE_UPDATE_ACK_MSG = {
+  0: "Update firmware request received",
+  1: "Waiting for display",
+  2: "Updating firmware...",
+  3: "Updated succesfully!",
+  4: "Firmware Ready!",
+};
 
 export const EMPTY_MESSAGE_STATE = {
   type: MsgType.none,
@@ -218,3 +243,9 @@ export const EMPTY_PRESET_IDS: PresetId[] = Array.from({
   .flat(1);
 
 export const BUTTON_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+export type IDeferred<T> = {
+  promise: Promise<T>;
+  resolve: (t: T) => void;
+  reject: () => void;
+};

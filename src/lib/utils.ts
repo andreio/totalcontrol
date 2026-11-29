@@ -6,6 +6,7 @@ import {
   SYSEX_RESPONSES,
   SYSEX_START,
   SYSEX_STOP,
+  CONTROLLER_FIRMWARE_UPDATE_ACK_CODE,
 } from "@/consts";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -15,7 +16,9 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const strToCodes = (str: string) =>
-  Array.from(str.padEnd(9, "\0")).map((x) => x.charCodeAt(0));
+  // A name is 8 characters and an ending zero on the controller: a longer one
+  // would push everything after it out of place.
+  Array.from(str.slice(0, 8).padEnd(9, "\0")).map((x) => x.charCodeAt(0));
 
 export const codesToStr = (data: number[]) =>
   String.fromCharCode(...data.splice(0, 9)).replace(/\0/g, "");
@@ -102,6 +105,12 @@ export const makeRackLoopNamesData = (loopNames: string[]) =>
     ...loopNames.map(strToCodes).flat(1),
   ]);
 
+export const makeInitializeDisplayFirmwareData = (filesize: number) =>
+  sysex([SYSEX_REQUESTS.SEND_DISPLAY_FIRMWARE, ...toBytesInt32(filesize)]);
+
+export const makeDisplayFirmwareUploadData = (data: Uint8Array) =>
+  sysex([SYSEX_REQUESTS.SEND_DISPLAY_FIRMWARE, ...data]);
+
 /**
  * receive
  */
@@ -164,6 +173,10 @@ export const parsePresetIdsData = (data: number[]): PresetId[] =>
     bankName: codesToStr(data),
   }));
 
+export const parseDisplayFirmwareUpdateState = (
+  data: number[]
+): CONTROLLER_FIRMWARE_UPDATE_ACK_CODE => data[0];
+
 /**
  * requests
  */
@@ -195,4 +208,32 @@ export const waitChain = (time: number) => {
     return wait;
   };
   return wait;
+};
+
+export const makeDeferred = <T>() => {
+  let resolve: (t: T) => void = () => {};
+  let reject: () => void = () => {};
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return {
+    promise,
+    resolve,
+    reject,
+  };
+};
+
+export const toBytesInt32 = (num: number) => {
+  const arr = new ArrayBuffer(4);
+  const view = new DataView(arr);
+  view.setUint32(0, num, false);
+  return new Uint8Array(arr);
+};
+
+export const toBytesInt16 = (num: number) => {
+  const arr = new ArrayBuffer(2);
+  const view = new DataView(arr);
+  view.setUint16(0, num, false);
+  return new Uint8Array(arr);
 };

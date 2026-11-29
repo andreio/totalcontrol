@@ -35,7 +35,7 @@ export const MidiProvider = ({ children }: React.PropsWithChildren) => {
     const interval = setInterval(() => {
       if (context.error || (context.input && context.output)) {
         if (context.error) {
-          console.log(context.error);
+          console.error(context.error);
         }
         clearInterval(interval);
         return;

@@ -14,3 +14,18 @@ html {
   display: flex;
   height: 100%;
 }
+
+/* The Display pane is a full-window editor: it takes everything below the
+   app's header and scrolls inside itself. Other panes are unaffected. */
+#root:has(> .display-pane-host) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.display-pane-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}

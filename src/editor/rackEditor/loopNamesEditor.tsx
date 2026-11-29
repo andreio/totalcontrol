@@ -16,6 +16,7 @@ export const LoopNamesEditor = () => {
           <span>Loop {index + 1}</span>
           <Input
             className="bg-slate-900 w-40"
+            maxLength={8}
             placeholder={`Loop ${index + 1}`}
             value={getRackLoopNames()[index]}
             onChange={({ target: { value } }) => {
@@ -30,6 +31,7 @@ export const LoopNamesEditor = () => {
         <div className="flex flex-col gap-3 w-60" key={`channel-${index}`}>
           <span>Channel {index + 1}</span>
           <Input
+            maxLength={8}
             className="bg-slate-900 w-40"
             placeholder={`Channel ${index + 1}`}
             value={getRackLoopNames()[RACK_LOOPS + index]}

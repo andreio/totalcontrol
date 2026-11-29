@@ -1,4 +1,5 @@
 import {
+  CONTROLLER_FIRMWARE_UPDATE_ACK_CODE,
   DEFAULT_LOOP_NAMES,
   EMPTY_CONTROLLER_STATE,
   EMPTY_PRESET_IDS,
@@ -39,6 +40,10 @@ export const defaultContext: IStateContext = {
     return DEFAULT_LOOP_NAMES;
   },
   setRackBankName() {},
+  getDisplayFirmwareUpdateState() {
+    return CONTROLLER_FIRMWARE_UPDATE_ACK_CODE.STEP_FIRMWARE_READY;
+  },
+  setDisplayFirmwareUpdateState() {},
 };
 
 export const StateContext = React.createContext<IStateContext>(defaultContext);
