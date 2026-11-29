@@ -353,6 +353,10 @@ export const LookFields = ({ fields, values, defaults = {}, onChange, onEnd, ski
   <>
     {fields.map((field) => {
       if (skip?.has(field.key)) return null;
+      if (field.variants) {
+        const style = values.variant ?? defaults.variant ?? fields.find((f) => f.key === "variant")?.default;
+        if (!field.variants.includes(String(style))) return null;
+      }
       const own = values[field.key];
       const fallback = defaults[field.key] ?? field.default;
       const value = own ?? fallback;

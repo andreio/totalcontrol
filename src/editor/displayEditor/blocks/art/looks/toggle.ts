@@ -1,6 +1,8 @@
 // Toggle: stays on until touched again (or until the firmware says otherwise).
 // Off is quiet; on is a filled, glowing area in the block's colour, because
-// that is what still reads from two metres away.
+// that is what still reads from two metres away. The "choice" style names both
+// sides instead: two choices side by side, the first chosen while off and the
+// second while on, so one picture each says which of the two is set.
 
 import { RGB, darken, mix } from "../colour";
 import { drawIcon } from "../icons";
@@ -10,6 +12,7 @@ import {
   KindDef,
   Skin,
   arrange,
+  captionStyle,
   drawBody,
   drawLamp,
   fillCircle,
@@ -30,6 +33,7 @@ import { inkOnTone, toneColour } from "../theme";
 import { Ctx2D } from "../types";
 import { contentArea } from "./button";
 import { iconField, iconSizeField, labelField, layoutField, liveField, radiusField, textSizeField, toneField, variantField } from "./fields";
+import { segmented } from "./segmented";
 
 const VARIANTS: [string, string][] = [
   ["fill", "Lights up whole"],
@@ -37,13 +41,59 @@ const VARIANTS: [string, string][] = [
   ["lamp", "Lamp"],
   ["outline", "Outline"],
   ["switch", "Switch"],
+  ["choice", "Two choices"],
 ];
 
-type ToggleVariant = "fill" | "bar" | "lamp" | "outline" | "switch";
+type ToggleVariant = "fill" | "bar" | "lamp" | "outline" | "switch" | "choice";
 
 function variantOf(job: Job): ToggleVariant {
   const v = job.look.variant;
-  return v === "bar" || v === "lamp" || v === "outline" || v === "switch" ? v : "fill";
+  return v === "bar" || v === "lamp" || v === "outline" || v === "switch" || v === "choice" ? v : "fill";
+}
+
+// ---- the "choice" style -------------------------------------------------------------------
+
+const CHOICES_DEFAULT = ["Off", "On"];
+
+/** The two choices: the look's first two options, "Off" and "On" where they are missing. */
+function choicesOf(job: Job): string[] {
+  const asked = job.look.options ?? [];
+  return [0, 1].map((i) => (asked[i] ?? "").trim() || CHOICES_DEFAULT[i]);
+}
+
+type ChoicePlan = { caption: Box | null; captionSize: number; track: Box };
+
+/** A caption above the two choices on a tall body, at their left on a low one. */
+function choicePlan(ctx: Ctx2D, job: Job): ChoicePlan {
+  const { body } = job;
+  const caption = job.look.caption ?? "";
+  const captionSize = body.h >= 44 ? 11 : 10;
+  const pad = body.h >= 30 ? 4 : 2;
+  let track: Box = { x: body.x + pad, y: body.y + pad, w: Math.max(0, body.w - 2 * pad), h: Math.max(0, body.h - 2 * pad) };
+  if (!caption) return { caption: null, captionSize, track };
+  if (body.h >= 40) {
+    const top = body.y + (body.h >= 48 ? 5 : 4);
+    const below = top + captionSize + 3;
+    track = { x: body.x + pad, y: below, w: track.w, h: Math.max(0, body.y + body.h - pad - below) };
+    return { caption: { x: body.x + 8, y: top, w: Math.max(0, body.w - 16), h: captionSize }, captionSize, track };
+  }
+  const width = Math.min(Math.round(body.w * 0.4), Math.ceil(measure(ctx, caption, captionStyle(job, captionSize, job.t.muted))));
+  const left = body.x + 8 + width + 6;
+  track = { ...track, x: left, w: Math.max(0, body.x + body.w - pad - left) };
+  return { caption: { x: body.x + 8, y: body.y + 2, w: width, h: Math.max(0, body.h - 4) }, captionSize, track };
+}
+
+/** Body, caption and the two choices; the chosen one is drawn as a segmented control draws its chosen one. */
+function drawChoice(ctx: Ctx2D, job: Job): void {
+  const { t, body } = job;
+  const p = choicePlan(ctx, job);
+  const skin = skinOf(t, "tonal", "neutral", { pressed: job.pressed, lit: false, disabled: job.disabled });
+  drawBody(ctx, t, body, job.r, skin, t.spacing);
+  const caption = job.look.caption ?? "";
+  if (p.caption && caption) drawText(ctx, caption, p.caption, captionStyle(job, p.captionSize, job.disabled ? skin.quiet : t.muted, "left"));
+  if (p.track.w <= 0 || p.track.h <= 0) return;
+  const look = { options: choicesOf(job), variant: "filled", tone: job.tone, ...(job.look.textSize ? { textSize: job.look.textSize } : {}) };
+  segmented.draw(ctx, { ...job, look, body: p.track, r: Math.max(0, job.r - 1), value: job.lit ? 1 : 0, lit: false, pressed: false });
 }
 
 type Plan = {
@@ -96,7 +146,13 @@ function plan(ctx: Ctx2D, job: Job): Plan {
   } else if (variant === "outline") {
     skin = skinOf(t, "outline", job.lit || job.pressed ? tone : "neutral", flags);
     if (job.lit && !job.disabled) {
-      skin = { ...skin, fill: tintOn(t, t.surface, colour, job.pressed ? 0.4 : 0.2), border: colour, glow: job.pressed ? null : colour };
+      // "Deep": half as much of the tone's deep shade, so a coloured label keeps its contrast.
+      const fill = job.look.deep
+        ? t.light
+          ? mix(t.surface, colour, job.pressed ? 0.25 : 0.08)
+          : mix(t.surface, darken(colour, 0.66), job.pressed ? 0.7 : 0.45)
+        : tintOn(t, t.surface, colour, job.pressed ? 0.4 : 0.2);
+      skin = { ...skin, fill, border: colour, glow: job.pressed ? null : colour };
     } else if (!job.pressed && !job.disabled) {
       skin = { ...skin, border: mix(t.surface, t.muted, 0.62) };
     }
@@ -162,12 +218,37 @@ export const toggle: KindDef = {
     iconField,
     variantField(VARIANTS, "fill"),
     toneField("positive", "Colour when on"),
+    {
+      key: "options",
+      label: "Choices",
+      control: "texts",
+      default: CHOICES_DEFAULT,
+      hint: "The first is the one chosen while off, the second while on.",
+      variants: ["choice"],
+    },
+    {
+      key: "caption",
+      label: "Caption",
+      control: "text",
+      default: "",
+      hint: "A small fixed text above the choices (beside them on a low block).",
+      variants: ["choice"],
+    },
+    {
+      key: "deep",
+      label: "Deep when on",
+      control: "switch",
+      default: false,
+      hint: "A deeper shade while on, so that a live label the firmware colours (.pco) still reads on it.",
+      variants: ["outline"],
+    },
     layoutField,
     textSizeField,
     iconSizeField,
     radiusField,
   ],
   draw(ctx, job) {
+    if (variantOf(job) === "choice") return drawChoice(ctx, job);
     const { t, body } = job;
     const p = plan(ctx, job);
     drawBody(ctx, t, body, job.r, p.skin, t.spacing);
@@ -210,6 +291,8 @@ export const toggle: KindDef = {
     }
   },
   labels(ctx, job) {
+    // The two choices are drawn into the art; there is no room for a live label.
+    if (variantOf(job) === "choice") return [];
     const p = plan(ctx, job);
     if (!p.content.label) return [];
     return [named("label", p.content.label, p.ink, p.content.align, p.textSize)];

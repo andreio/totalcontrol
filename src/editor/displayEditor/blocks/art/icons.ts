@@ -70,6 +70,8 @@ const ICONS: Record<string, IconDef> = {
   copy: { s: rect(9, 9, 12, 12, 2) + "M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" },
   paste: { s: "M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" + rect(8, 3, 8, 4, 1) },
   save: { s: "M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v5h7V3M7 21v-7h10v7" },
+  // A stack of three discs: stored data (the pedal's "save the loops" button).
+  database: { s: "M5 6a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0zM5 6v12a7 2.5 0 0 0 14 0V6M5 12a7 2.5 0 0 0 14 0" },
   trash: {
     s: "M4 6.5h16M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6 6.5l1 13A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5l1-13M10 11v5.5M14 11v5.5",
   },

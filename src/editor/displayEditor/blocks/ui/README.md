@@ -56,7 +56,7 @@ After "Close the gaps" in the assets view (`AssetChange.moves`), `displayPane.ts
 | `Adopt.tsx` | `FindBlocksPanel` ("Find blocks on this page", in the inspector's place: `suggestBlocks`, each with a picture of itself normal and lit, accept all or some), `PageBlocksCard` (the page's summary above its properties), `BlockOffer` ("Make it a…" for components that are no block), `PartBanner`. |
 | `ThemeView.tsx` | The view `theme`: built-in themes, `THEME_FIELDS`, the project's pages that have drawn blocks (or a sample board) redrawn live. `applyTheme` sets the theme and regenerates every drawn block that was in step. "Keyboard pages": each stock keyboard page with "Use these colours" (`themeKeyboard`, colours only). |
 | `LayoutsView.tsx` | The view `layouts`: `suggestLayouts`, `setLayout`, `layoutStatus` as a table (id, name, state, what may differ, what differs), `syncLayout`. |
-| `fields.tsx` | The controls for a `LookField` list (`LookFields`), and `Row`, `Choice`, `Pills`, `HexColour`, `IconChoice`. |
+| `fields.tsx` | The controls for a `LookField` list (`LookFields`; a field with `variants` is shown only while the look's style is one of them), and `Row`, `Choice`, `Pills`, `HexColour`, `IconChoice`. |
 | `palette.ts`, `ops.ts` | The insert palette's blocks (`BLOCK_PRESETS`, `paletteBlocks`), names and sizes of new blocks (`newBlockName`, `presetRect`, `addPreset`), `setReport`. |
 | `kindIcon.tsx` | An icon per kind. |
 

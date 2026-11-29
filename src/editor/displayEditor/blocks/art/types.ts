@@ -76,6 +76,18 @@ export type BlockLook = {
   readout?: boolean;
   /** Meter: the upper end turns to the warning and danger colours. */
   zones?: boolean;
+  /** Stepper: the value is only shown. No minus and plus are drawn, and the sides never look pressed. */
+  fixed?: boolean;
+  /**
+   * Toggle, outline style: the body is a deeper shade of the tone while on, so that a live
+   * label in a colour of its own (the firmware's `.pco`) still reads on it.
+   */
+  deep?: boolean;
+  /**
+   * Tile: the side where the body runs on to the edge of the box, square and without its edge
+   * lines, so that it meets a neighbouring block's body and the two read as one tile.
+   */
+  join?: "none" | "left" | "right" | "both";
 };
 
 /** Contract: `name`. The project-wide choices every block is drawn from; plain JSON. */
@@ -173,6 +185,8 @@ export type LookField = {
   step?: number;
   /** One line of explanation, where the label is not enough. */
   hint?: string;
+  /** Offered only while the look's style (`variant`) is one of these. */
+  variants?: string[];
 };
 
 /** One block on a sheet (see `drawSheet`). */

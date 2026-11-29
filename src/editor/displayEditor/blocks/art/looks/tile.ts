@@ -41,6 +41,20 @@ type Plan = {
   icon: { x: number; y: number; size: number } | null;
 };
 
+/**
+ * The body as drawn: on a joined side it reaches past the box, so its corners and edge lines
+ * are cut off and its fill meets the neighbour's body at the box edge. Labels and marks are
+ * placed by the body itself, so a joined tile's label stays where it was.
+ */
+function drawnBody(job: Job): Box {
+  const join = job.look.join;
+  if (join !== "left" && join !== "right" && join !== "both") return job.body;
+  const reach = job.t.spacing + job.r + 2;
+  const left = join === "left" || join === "both" ? reach : 0;
+  const right = join === "right" || join === "both" ? reach : 0;
+  return { ...job.body, x: job.body.x - left, w: job.body.w + left + right };
+}
+
 function plan(ctx: Ctx2D, job: Job): Plan {
   const { t, body } = job;
   const variant = variantOf(job);
@@ -135,14 +149,27 @@ export const tile: KindDef = {
     { key: "caption", label: "Caption", control: "text", default: "", hint: "A small fixed text: what the value is, or the tile's number in a badge." },
     iconField,
     alignField("center"),
+    {
+      key: "join",
+      label: "Joined at",
+      control: "choice",
+      choices: [
+        { value: "none", label: "No side" },
+        { value: "left", label: "Left" },
+        { value: "right", label: "Right" },
+        { value: "both", label: "Both" },
+      ],
+      default: "none",
+      hint: "The body runs on to the edge of the box on that side, square, to meet the block beside it: two tiles that touch read as one.",
+    },
     textSizeField,
     radiusField,
   ],
   draw(ctx, job) {
-    const { t, body } = job;
+    const { t } = job;
     const p = plan(ctx, job);
     const lit = job.lit && !job.disabled;
-    drawBody(ctx, t, body, job.r, p.skin, t.spacing);
+    drawBody(ctx, t, drawnBody(job), job.r, p.skin, t.spacing);
     if (p.strip) {
       const radius = 2;
       if (lit) {
