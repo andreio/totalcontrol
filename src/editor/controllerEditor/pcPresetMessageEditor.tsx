@@ -1,6 +1,10 @@
 import { NumberSelect } from "@/components/ui/numberSelect";
 import { Switch } from "@/components/ui/switch";
-import { IControllerMessageState, MsgType } from "@/consts";
+import {
+  IControllerMessageState,
+  MIDI_CHANNEL_LABEL_OFFSET,
+  MsgType,
+} from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 
 export const PCPresetMessageEditor = ({
@@ -47,6 +51,7 @@ export const PCPresetMessageEditor = ({
         <NumberSelect
           min={0}
           max={15}
+          labelOffset={MIDI_CHANNEL_LABEL_OFFSET}
           value={state.midiChannel?.toString()}
           onValueChange={(val) =>
             setMessage(presetIndex, {

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RACK_CHANNELS, RACK_LOOPS } from "@/consts";
+import { DEFAULT_LOOP_NAMES, RACK_CHANNELS, RACK_LOOPS } from "@/consts";
 import { useMidiCommsContext } from "@/hooks/useMidiComms";
 import { useStateContext } from "@/hooks/useStateContext";
 import { MonitorUpIcon } from "lucide-react";
@@ -17,7 +17,7 @@ export const LoopNamesEditor = () => {
           <Input
             className="bg-slate-900 w-40"
             maxLength={8}
-            placeholder={`Loop ${index + 1}`}
+            placeholder={DEFAULT_LOOP_NAMES[index]}
             value={getRackLoopNames()[index]}
             onChange={({ target: { value } }) => {
               const loopNames = getRackLoopNames().slice();
@@ -33,7 +33,7 @@ export const LoopNamesEditor = () => {
           <Input
             maxLength={8}
             className="bg-slate-900 w-40"
-            placeholder={`Channel ${index + 1}`}
+            placeholder={DEFAULT_LOOP_NAMES[RACK_LOOPS + index]}
             value={getRackLoopNames()[RACK_LOOPS + index]}
             onChange={({ target: { value } }) => {
               const loopNames = getRackLoopNames().slice();

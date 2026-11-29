@@ -44,6 +44,9 @@ export const StateProvider = ({ children }: React.PropsWithChildren) => {
       setControllerTogglePresetName(toggleName) {
         setControllerState({ ...controllerState, toggleName });
       },
+      setControllerPresetMode(mode) {
+        setControllerState({ ...controllerState, mode });
+      },
       setControllerBankName(bankName) {
         setControllerState({ ...controllerState, bankName });
       },

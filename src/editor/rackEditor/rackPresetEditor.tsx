@@ -12,6 +12,7 @@ import {
   RACK_CHANNELS,
 } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
+import { loopName } from "@/lib/utils";
 
 export const RackPresetEditor = () => {
   const state = useStateContext();
@@ -21,7 +22,7 @@ export const RackPresetEditor = () => {
       <div className="grid grid-cols-5 gap-3 justify-center">
         {Array.from({ length: RACK_LOOPS }).map((_, index) => (
           <div className="flex flex-col gap-3 w-60" key={`loop-${index}`}>
-            <span>{state.getRackLoopNames()[index]}</span>
+            <span>{loopName(state.getRackLoopNames(), index)}</span>
             <Select
               value={currentState.loops[index].toString()}
               onValueChange={(val) => {
@@ -46,7 +47,9 @@ export const RackPresetEditor = () => {
         ))}
         {Array.from({ length: RACK_CHANNELS }).map((_, index) => (
           <div className="flex flex-col gap-3 w-60" key={`channel-${index}`}>
-            <span>{state.getRackLoopNames()[RACK_LOOPS + index]}</span>
+            <span>
+              {loopName(state.getRackLoopNames(), RACK_LOOPS + index)}
+            </span>
             <Select
               value={currentState.loops[index + RACK_LOOPS].toString()}
               onValueChange={(val) => {

@@ -12,6 +12,7 @@ import {
   MsgActionToText,
   MsgType,
   MsgTypeToText,
+  PresetMode,
 } from "@/consts";
 import { CCPresetMessageEditor } from "./ccPresetMessageEditor";
 import { TCCCPresetMessageEditor } from "./tcccPresetMessageEditor";
@@ -21,13 +22,20 @@ import {
   ClipboardCheckIcon,
   ClipboardPasteIcon,
   DeleteIcon,
+  InfoIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
 import { TapPresetMessageEditor } from "./tapPresetMessageEditor";
 import { useStateContext } from "@/hooks/useStateContext";
+import { clashesWithRackLink } from "@/lib/utils";
 
 export const PresetMessage = ({ index }: { index: number }) => {
   const state = useStateContext();
   const controllerState = state.getControllerState();
+  const message = controllerState.messages[index];
+  const isOnOff = controllerState.mode === PresetMode.onOff;
+  // A Scene preset keeps a 2nd Press message it has, but never fires it.
+  const showSecondPress = isOnOff || message.action === MsgAction.secondPress;
   return (
     <div className="flex flex-col items-start my-3 bg-slate-700 rounded-sm overflow-hidden">
       <div className="grid grid-cols-4 grid-rows-1 p-3 gap-3  items-center">
@@ -64,6 +72,11 @@ export const PresetMessage = ({ index }: { index: number }) => {
               <SelectItem value={MsgAction.tap.toString()}>
                 {MsgActionToText[MsgAction.tap]}
               </SelectItem>
+              {showSecondPress && (
+                <SelectItem value={MsgAction.secondPress.toString()}>
+                  {MsgActionToText[MsgAction.secondPress]}
+                </SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -119,6 +132,12 @@ export const PresetMessage = ({ index }: { index: number }) => {
           </Button>
         </div>
       </div>
+      {message.action === MsgAction.secondPress && !isOnOff && (
+        <p className="flex items-center gap-2 px-3 pb-3 text-sm text-amber-300">
+          <InfoIcon className="size-4 shrink-0" />
+          2nd Press only fires on On/Off presets: this preset is a Scene.
+        </p>
+      )}
       {(controllerState.messages[index].type !== MsgType.none ||
         controllerState.messages[index].action === MsgAction.tap) && (
         <div className=" bg-slate-600 p-3 w-full">
@@ -127,6 +146,13 @@ export const PresetMessage = ({ index }: { index: number }) => {
             controllerState.messages[index].type,
             controllerState.messages[index],
             index
+          )}
+          {clashesWithRackLink(message) && (
+            <p className="flex items-center gap-2 mt-3 text-sm text-amber-300">
+              <TriangleAlertIcon className="size-4 shrink-0" />
+              CC {message.ccNumber} on channel 15 is also used by the rack link
+              (CC 8, 23, 24): the rack may read it. Pick another channel or CC.
+            </p>
           )}
         </div>
       )}

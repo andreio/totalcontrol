@@ -18,6 +18,7 @@ export const defaultContext: IStateContext = {
   setControllerMessage() {},
   setControllerPresetName() {},
   setControllerTogglePresetName() {},
+  setControllerPresetMode() {},
   setControllerState() {},
   setRackState() {},
   getRackState() {

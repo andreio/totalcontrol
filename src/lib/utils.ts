@@ -1,7 +1,15 @@
 import {
+  DEFAULT_LOOP_NAMES,
+  IControllerMessageState,
   IControllerState,
   IRackState,
+  MsgAction,
+  MsgType,
+  PRESET_OPTION_ON_OFF,
   PresetId,
+  PresetMode,
+  RACK_LINK_CCS,
+  RACK_LINK_CHANNEL,
   SYSEX_REQUESTS,
   SYSEX_RESPONSES,
   SYSEX_START,
@@ -51,6 +59,7 @@ export const makeControllerPresetData = ({
   messages,
   name,
   toggleName,
+  mode,
 }: IControllerState) =>
   sysex([
     SYSEX_REQUESTS.SEND_CONTROLLER_PRESET_STATE,
@@ -83,6 +92,9 @@ export const makeControllerPresetData = ({
         ]
       )
       .flat(1),
+    // Options, after the 164 bytes above: bit 0 = On/Off. Firmware from before
+    // "Press again" ignores it.
+    mode === PresetMode.onOff ? PRESET_OPTION_ON_OFF : 0,
   ]);
 
 export const makeRackPresetData = ({
@@ -115,6 +127,11 @@ export const makeDisplayFirmwareUploadData = (data: Uint8Array) =>
  * receive
  */
 
+// Firmware from before "Press again" sends no options byte: Scene.
+const parsePresetMode = (options: number | undefined) =>
+  (options ?? 0) & PRESET_OPTION_ON_OFF ? PresetMode.onOff : PresetMode.scene;
+
+// Fields are read off the front of data: keep them in payload order.
 export const parseControllerPresetData = (
   data: number[]
 ): IControllerState => ({
@@ -154,6 +171,7 @@ export const parseControllerPresetData = (
       loops: [loop0, loop1, loop2, loop3, loop4, loop5, loop6, loop7, loop8],
     };
   }),
+  mode: parsePresetMode(data.shift()),
 });
 
 export const parseRackPresetData = (data: number[]): IRackState => ({
@@ -176,6 +194,26 @@ export const parsePresetIdsData = (data: number[]): PresetId[] =>
 export const parseDisplayFirmwareUpdateState = (
   data: number[]
 ): CONTROLLER_FIRMWARE_UPDATE_ACK_CODE => data[0];
+
+/**
+ * helpers
+ */
+
+// The pedal shows L1..L7, S1, S2 for a loop without a name.
+export const loopName = (loopNames: string[], index: number) =>
+  loopNames[index] || DEFAULT_LOOP_NAMES[index];
+
+// A CC (or the CC a Tap message sends) that the rack link would also read:
+// channel 15 with CC 8, 23 or 24. A PC never clashes: the rack reads only CCs.
+export const clashesWithRackLink = ({
+  type,
+  action,
+  midiChannel,
+  ccNumber,
+}: IControllerMessageState) =>
+  (type === MsgType.cc || action === MsgAction.tap) &&
+  midiChannel === RACK_LINK_CHANNEL &&
+  RACK_LINK_CCS.includes(ccNumber);
 
 /**
  * requests

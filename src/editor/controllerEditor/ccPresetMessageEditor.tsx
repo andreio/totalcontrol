@@ -1,5 +1,9 @@
 import { NumberSelect } from "@/components/ui/numberSelect";
-import { IControllerMessageState, MsgType } from "@/consts";
+import {
+  IControllerMessageState,
+  MIDI_CHANNEL_LABEL_OFFSET,
+  MsgType,
+} from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 
 export const CCPresetMessageEditor = ({
@@ -47,6 +51,7 @@ export const CCPresetMessageEditor = ({
         <NumberSelect
           min={0}
           max={15}
+          labelOffset={MIDI_CHANNEL_LABEL_OFFSET}
           onValueChange={(val) =>
             setMessage(presetIndex, {
               ...state,

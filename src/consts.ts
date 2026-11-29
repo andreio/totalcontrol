@@ -12,6 +12,15 @@ export enum MsgAction {
   "longPress",
   "longPressRelease",
   "tap",
+  // Fires when an On/Off preset is pressed again and turns off.
+  "secondPress",
+}
+
+// What pressing a preset again does ("Press again"). Sent to the pedal as bit 0
+// of the options byte that follows the 8 messages.
+export enum PresetMode {
+  "scene",
+  "onOff",
 }
 
 export enum LoopToggle {
@@ -48,7 +57,22 @@ export const MsgActionToText = {
   [MsgAction.longPress]: "Long Press",
   [MsgAction.longPressRelease]: "Long Press Release",
   [MsgAction.tap]: "Tap Tempo",
+  [MsgAction.secondPress]: "2nd Press",
 };
+
+export const PresetModeToText = {
+  [PresetMode.scene]: "Scene",
+  [PresetMode.onOff]: "On/Off",
+};
+
+export const PresetModeToHint = {
+  [PresetMode.scene]:
+    "Press again to resend it and reset the loops to its saved scene.",
+  [PresetMode.onOff]:
+    "Like a stompbox: press again to put back the loops it changed and send its 2nd Press messages.",
+};
+
+export const PRESET_OPTION_ON_OFF = 0x01;
 
 export const LoopToggleToText = {
   [LoopToggle.unchanged]: "Unchanged",
@@ -97,6 +121,7 @@ export interface IStateContext {
   setControllerCurrent(index: number): void;
   setControllerPresetName(name: string): void;
   setControllerTogglePresetName(name: string): void;
+  setControllerPresetMode(mode: PresetMode): void;
   setControllerBankName(name: string): void;
   setControllerMessage(
     index: number,
@@ -125,6 +150,7 @@ export interface IControllerState {
   name: string;
   toggleName: string;
   bankName: string;
+  mode: PresetMode;
 }
 
 export type IControllerMessageState = {
@@ -202,6 +228,7 @@ export const EMPTY_CONTROLLER_STATE: IControllerState = {
   index: 0,
   toggleName: "",
   bankName: "",
+  mode: PresetMode.scene,
 };
 
 export const EMPTY_RACK_STATE: IRackState = {
@@ -226,6 +253,13 @@ export const DEFAULT_LOOP_NAMES = [
 export const RACK_LOOPS = 7;
 export const RACK_CHANNELS = 2;
 export const PRESETS_TO_BANK = 8;
+
+// The rack link: the pedal and the rack talk on MIDI channel 15 with CC 8
+// (ping), 23 and 24 (loop states). Message channels are stored 0-15 and shown
+// 1-16, so channel 15 is stored as 14.
+export const RACK_LINK_CHANNEL = 14;
+export const RACK_LINK_CCS = [8, 23, 24];
+export const MIDI_CHANNEL_LABEL_OFFSET = 1;
 
 export const EMPTY_PRESET_IDS: PresetId[] = Array.from({
   length: 16,

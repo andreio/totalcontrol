@@ -13,6 +13,7 @@ import {
   RACK_LOOPS,
 } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
+import { loopName } from "@/lib/utils";
 
 export const TCCCPresetMessageEditor = ({
   state,
@@ -27,7 +28,7 @@ export const TCCCPresetMessageEditor = ({
     <div className="grid grid-cols-5 gap-3">
       {Array.from({ length: RACK_LOOPS }).map((_, index) => (
         <div className="flex flex-col gap-3 w-60" key={`loop-${index}`}>
-          <span>{getRackLoopNames()[index]}</span>
+          <span>{loopName(getRackLoopNames(), index)}</span>
           <Select
             value={state.loops[index].toString()}
             onValueChange={(toggle) => {
@@ -58,7 +59,9 @@ export const TCCCPresetMessageEditor = ({
       ))}
       {Array.from({ length: RACK_CHANNELS }).map((_, index) => (
         <div className="flex flex-col gap-3 w-60" key={`channel-${index}`}>
-          <span>Channel: {getRackLoopNames()[RACK_LOOPS + index]}</span>
+          <span>
+            Channel: {loopName(getRackLoopNames(), RACK_LOOPS + index)}
+          </span>
           <Select
             value={state.loops[RACK_LOOPS + index].toString()}
             onValueChange={(toggle) => {
