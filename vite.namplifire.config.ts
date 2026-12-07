@@ -1,0 +1,26 @@
+// The AmpliFIRE editor alone, for the owner's site (src/namplifire). The Total Control editor's own
+// build (vite.config.ts) is not touched by this one. The owner settled on a subdomain of its own,
+// namplifire.oed.ro (2026-12-04), so the page is built for the root; NAMPLIFIRE_BASE=/namplifire/
+// builds it for a folder of another site instead.
+//
+//   npx vite build --config vite.namplifire.config.ts       -> dist-namplifire/ (copy it to the subdomain's root)
+//   npx vite --config vite.namplifire.config.ts             (to try it: http://localhost:5173/)
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react-swc";
+import path from "path";
+
+export default defineConfig({
+  root: path.resolve(__dirname, "src/namplifire"),
+  base: process.env.NAMPLIFIRE_BASE ?? "/",
+  publicDir: false,
+  plugins: [react()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  build: {
+    outDir: path.resolve(__dirname, "dist-namplifire"),
+    emptyOutDir: true,
+  },
+});

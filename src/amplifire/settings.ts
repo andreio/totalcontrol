@@ -1,0 +1,96 @@
+// The pedal's settings (the schema's global blocks) sorted for the Setup page: what a player
+// sets (the input's hand-over and trim, outputs, footswitches, knobs, expression pedals, MIDI,
+// the system, the tuner), and what
+// only the hardware or a developer needs, kept in an "Advanced / hardware" place that is closed
+// at first: the panel's maps (which switch, knob and light is which: right by default on the
+// AmpliFIRE 12 since 2026-12-04), the inputs' raw calibration, the diagnostics' settings. Every
+// setting lands in one section; one no rule names goes to the advanced "Other" section.
+
+import type { Schema, SchemaParam } from "./schema.ts";
+import { INPUT_KEYS } from "./input.ts";
+
+export interface SettingsSection {
+  id: string;
+  title: string;
+  params: SchemaParam[];
+  advanced: boolean;
+}
+
+/** The sections in the order they are shown, each with the settings it takes (by key; the
+ * first rule that matches wins). */
+const RULES: { id: string; title: string; advanced: boolean; match: (p: SchemaParam) => boolean; order?: readonly string[] }[] = [
+  // the guitar's way in (0xa8aba9ca on): the trim and the hand-over between the two channels;
+  // the block's calibration (ratio, polarity) stays the hardware's, below
+  { id: "input", title: "Input", advanced: false, match: (p) => (INPUT_KEYS as readonly string[]).includes(p.key), order: INPUT_KEYS },
+  { id: "outputs", title: "Outputs", advanced: false, match: (p) => p.block === "out_set" },
+  { id: "footswitches", title: "Footswitches", advanced: false, match: (p) => /^panel\.(fs_mode|fs_fn\d+|fs_par\d+|hy_fn\d+|hy_par\d+|tap_par)$/.test(p.key) },
+  { id: "knobs", title: "Knobs", advanced: false, match: (p) => /^panel\.(kn_par\d+|kn_mode)$/.test(p.key) },
+  { id: "expression", title: "Expression pedals", advanced: false, match: (p) => /^panel\.(ex_scope\d+|ex_dead\d+|gx_\w+)$/.test(p.key) },
+  { id: "midi", title: "MIDI", advanced: false, match: (p) => /^panel\.cc_\w+$/.test(p.key) },
+  { id: "system", title: "System", advanced: false, match: (p) => p.block === "sys" },
+  { id: "tuner", title: "Tuner", advanced: false, match: (p) => p.block === "tuner" },
+  {
+    id: "panel",
+    title: "Panel map",
+    advanced: true,
+    match: (p) => /^panel\.(press|led_inv|sw_map\d+|kn_map\d+|led_map\d+|led_red\d+)$/.test(p.key),
+  },
+  {
+    id: "calibration",
+    title: "Input calibration",
+    advanced: true,
+    match: (p) => /^panel\.(ex_min\d+|ex_max\d+)$/.test(p.key) || p.block === "in" || p.block === "nam_set",
+  },
+  { id: "diagnostics", title: "Diagnostics", advanced: true, match: (p) => p.block === "sys_diag" },
+];
+
+export function settingsSections(schema: Schema): SettingsSection[] {
+  const sections: SettingsSection[] = RULES.map((r) => ({ id: r.id, title: r.title, advanced: r.advanced, params: [] }));
+  const other: SettingsSection = { id: "other", title: "Other", advanced: true, params: [] };
+  for (const p of schema.params.slice(schema.nPreset)) {
+    const k = RULES.findIndex((r) => r.match(p));
+    (k >= 0 ? sections[k] : other).params.push(p);
+  }
+  RULES.forEach((r, k) => {
+    if (r.order) sections[k].params.sort((a, b) => r.order!.indexOf(a.key) - r.order!.indexOf(b.key));
+  });
+  return [...sections, other].filter((x) => x.params.length);
+}
+
+/** A footswitch's name from its setting's name: "Stomp does 0" -> "0", "Hybrid toggles 6" -> "6". */
+export const switchLabel = (p: SchemaParam) => /(\S+)$/.exec(p.name)?.[1] ?? p.name;
+
+/** The footswitch lists: what each switch does and what it toggles, in Stomp mode (1-9, 0) and
+ * in Hybrid mode (6-9, 0), each a row of (function, target). */
+export function switchLists(schema: Schema): { stomp: [SchemaParam, SchemaParam | undefined][]; hybrid: [SchemaParam, SchemaParam | undefined][] } {
+  const list = (fn: string, par: string) => {
+    const out: [SchemaParam, SchemaParam | undefined][] = [];
+    for (let i = 0; schema.param(`panel.${fn}${i}`); i++) out.push([schema.param(`panel.${fn}${i}`)!, schema.param(`panel.${par}${i}`)]);
+    return out;
+  };
+  return { stomp: list("fs_fn", "fs_par"), hybrid: list("hy_fn", "hy_par") };
+}
+
+/** The expression pedals' settings as a table: a row per kind (label, then pedal 1's and pedal
+ * 2's setting), in the player's words. Settings of the section no row takes are left over. */
+const EXPRESSION_ROWS: [string, string][] = [
+  ["ex_scope", "Assignment"],
+  ["gx_par", "Global target"],
+  ["gx_heel", "Global heel"],
+  ["gx_toe", "Global toe"],
+  ["gx_curve", "Global curve"],
+  ["ex_dead", "Heel zone"],
+];
+
+export function expressionTable(schema: Schema, section: SettingsSection): { rows: { label: string; params: SchemaParam[] }[]; rest: SchemaParam[] } {
+  const rows: { label: string; params: SchemaParam[] }[] = [];
+  const used = new Set<string>();
+  for (const [stem, label] of EXPRESSION_ROWS) {
+    const params: SchemaParam[] = [];
+    for (let i = 0; schema.param(`panel.${stem}${i}`); i++) params.push(schema.param(`panel.${stem}${i}`)!);
+    if (!params.length) continue;
+    params.forEach((p) => used.add(p.key));
+    rows.push({ label, params });
+  }
+  return { rows, rest: section.params.filter((p) => !used.has(p.key)) };
+}

@@ -1,0 +1,288 @@
+// The selected block, open for editing: its picture first (an EQ's curve, the delay's
+// repeats, the tri chorus's voices, the cabinet's response, the amp's model and knobs, the Room
+// IR's response), its main controls large, its model's or engine's own controls, and the fine
+// tuning folded behind them. Everything is laid out from the schema and its marks (src/amplifire/chain.ts).
+
+import React from "react";
+import { ChevronRight, ChevronsDown, Undo2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
+import { layoutParams, type ChainUnit } from "@/amplifire/chain";
+import { resolveBands } from "@/amplifire/eq";
+import { groupParams, type ParamGroup, type SchemaBlock, type SchemaParam } from "@/amplifire/schema";
+import { getChain, getMarks, getSession, useParams, useView, useEditable } from "./store";
+import { Choice, Knob, ParamCell, ParamRow, Toggle } from "./controls";
+import { BandStrip, EqCurve } from "./eqView";
+import { DelayView } from "./delayView";
+import { TriView } from "./triView";
+import { AmpView, CabView } from "./slotViews";
+import { blockChanged, storedValue } from "./changes";
+import { QualityRows } from "./quality";
+import { useBlockRun } from "./running";
+import { ExpressionAssign, InputNote } from "./inputView";
+import { LoopNote, useSendTaken } from "./loopView";
+import { accountBlocks, runLines } from "@/amplifire/account";
+import { RoomView } from "./roomView";
+
+/** While the load account keeps the block off (it is switched on): says so, in its header. */
+function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
+  const run = useBlockRun(block);
+  if (!on || !run.kept) return null;
+  return (
+    <span className="flex items-center gap-1 text-[12px] text-amber-300" title={runLines(run, accountBlocks(getSession().schema)).join("\n")}>
+      <ChevronsDown className="size-3.5" strokeWidth={2.5} />
+      {run.kept === "put out" ? "Put out: the chain does not fit" : "Kept off: no room"}
+    </span>
+  );
+}
+
+/** The blocks that have a picture drawn for them, by id. */
+const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, tri: TriView };
+
+/** Whether each block's fine tuning is open, kept while the pane lives. */
+const fineOpen = new Map<string, boolean>();
+/** Blocks whose fine tuning is open until closed: what the block is lies there (the guitar's
+ * pickup, cable and Match). */
+const FINE_OPEN_FIRST = ["gtr"];
+
+/** `dim`: parameters that do nothing now, by key, with why (greyed, the reason on hover). */
+export function ParamGroups({ groups, columns = 2, dim }: { groups: ParamGroup[]; columns?: number; dim?: Map<string, string> }) {
+  const singles: React.ReactNode[] = [];
+  const wide: React.ReactNode[] = [];
+  const row = (p: SchemaParam, label?: string) =>
+    dim?.has(p.key) ? (
+      <div key={p.key} className="opacity-40" title={dim.get(p.key)}>
+        <ParamRow param={p} label={label} />
+      </div>
+    ) : (
+      <ParamRow key={p.key} param={p} label={label} />
+    );
+  groups.forEach((g, i) => {
+    if (g.kind === "single") singles.push(row(g.param));
+    else if (g.kind === "family")
+      singles.push(
+        <div key={`f${i}`} className="flex flex-col gap-1.5 rounded-md border border-slate-800/80 px-2 py-1.5">
+          <span className="text-[11px] text-slate-500">{g.label}</span>
+          {g.params.map((p, k) => row(p, g.labels[k]))}
+        </div>
+      );
+    else wide.push(<ArrayTable key={`t${i}`} arrays={g.arrays} />);
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      {singles.length > 0 && (
+        <div className="grid gap-x-8 gap-y-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          {singles}
+        </div>
+      )}
+      {wide.length > 0 && <div className="flex flex-wrap items-start gap-4">{wide}</div>}
+    </div>
+  );
+}
+
+/** Parameters made from one `count` entry, a row each, the runs of one length side by side. */
+export function ArrayTable({ arrays }: { arrays: { label: string; params: SchemaParam[] }[] }) {
+  const n = arrays[0].params.length;
+  return (
+    <div className="min-w-0 max-w-full overflow-x-auto rounded-md border border-slate-800">
+      <table className="text-[12px]">
+        <thead>
+          <tr className="border-b border-slate-800 bg-slate-900/60 text-left text-slate-400">
+            <th className="w-10 px-2 py-1.5 font-normal">#</th>
+            {arrays.map((a) => (
+              <th key={a.label} className="px-2 py-1.5 font-normal">
+                {a.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: n }, (_, i) => (
+            <tr key={i} className="border-b border-slate-900 last:border-0">
+              <td className="px-2 py-1 tabular-nums text-slate-500">{i}</td>
+              {arrays.map((a) => (
+                <td key={a.label} className="px-2 py-1">
+                  <ParamCell param={a.params[i]} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function FineTuning({ id, groups }: { id: string; groups: ParamGroup[] }) {
+  const [open, setOpen] = React.useState(fineOpen.get(id) ?? FINE_OPEN_FIRST.includes(id));
+  const count = groups.reduce((n, g) => n + (g.kind === "single" ? 1 : g.kind === "family" ? g.params.length : g.arrays.length * g.arrays[0].params.length), 0);
+  if (!count) return null;
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={(o) => {
+        fineOpen.set(id, o);
+        setOpen(o);
+      }}
+      className="border-t border-slate-800 pt-3"
+    >
+      <CollapsibleTrigger className="flex items-center gap-1.5 rounded text-[12px] text-slate-400 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500">
+        <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
+        Fine tuning
+        <span className="tabular-nums text-slate-600">{count}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pt-3">
+        <ParamGroups groups={groups} />
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** Main controls: values as large knobs, switches and choices beside them; parameters made
+ * from one `count` entry (the two expression pedals) as a table. */
+function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaParam[] }) {
+  const tables = groupParams([...main, ...choices].sort((a, b) => a.index - b.index)).filter((g) => g.kind === "table");
+  const inTable = new Set(tables.flatMap((g) => (g.kind === "table" ? g.arrays.flatMap((a) => a.params) : [])));
+  const knobs = main.filter((p) => !inTable.has(p));
+  const rows = choices.filter((p) => !inTable.has(p));
+  if (!knobs.length && !rows.length && !tables.length) return null;
+  return (
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+      {knobs.map((p) => (
+        <Knob key={p.key} param={p} size="lg" />
+      ))}
+      {rows.length > 0 && (
+        <div className="flex min-w-[220px] flex-col gap-2.5 self-center">
+          {rows.map((p) => (
+            <ParamRow key={p.key} param={p} />
+          ))}
+        </div>
+      )}
+      {tables.map((g, i) => g.kind === "table" && <ArrayTable key={i} arrays={g.arrays} />)}
+    </div>
+  );
+}
+
+/** A part's own controls (a drive model's, a reverb engine's). */
+function PartSection({ part, values }: { part: SchemaBlock; values: ArrayLike<number> }) {
+  const marks = getMarks();
+  const layout = layoutParams(
+    marks,
+    marks.schema.blockParams(part).filter((p) => marks.live(p, values))
+  );
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/40 p-3">
+      <div className="text-[13px] font-medium text-slate-200">{part.name}</div>
+      <MainControls main={layout.main} choices={layout.choices} />
+      <FineTuning id={part.id} groups={layout.fine} />
+    </div>
+  );
+}
+
+export function BlockEditor({ blockId }: { blockId: string }) {
+  const s = getSession();
+  const schema = s.schema;
+  const marks = getMarks();
+  const view = useView();
+  const editable = useEditable();
+  const block = schema.block(blockId);
+  const unit: ChainUnit | undefined = getChain().units.find((u) => u.block.id === blockId);
+  // a block in front of another's input (the guitar): the unit it feeds
+  const feeds: ChainUnit | undefined = getChain().units.find((u) => u.input?.block.id === blockId);
+  const parts = React.useMemo(() => (block ? schema.partsOf(block) : []), [schema, block]);
+  const own = React.useMemo(() => (block ? schema.blockParams(block) : []), [schema, block]);
+  const bands = React.useMemo(() => (block ? resolveBands(schema, marks.block(block).bands) : []), [schema, marks, block]);
+  const indices = React.useMemo(() => {
+    const out = own.map((p) => p.index);
+    for (const part of parts) for (const p of schema.blockParams(part)) out.push(p.index);
+    return out;
+  }, [own, parts, schema]);
+  const values = useParams(indices);
+  const sendDim = useSendTaken();
+  if (!block) return null;
+
+  // what has its own place: the switch and the mode in the header, the slot and the bands in the picture
+  const skip = new Set<number>();
+  if (unit?.on) skip.add(unit.on.index);
+  if (unit?.chooser) skip.add(unit.chooser.index);
+  if (unit?.slot) skip.add(unit.slot.param.index);
+  for (const b of bands) for (const p of [b.freq, b.gain, b.q, b.slope]) if (p) skip.add(p.index);
+  const layout = layoutParams(
+    marks,
+    own.filter((p) => marks.live(p, values)),
+    skip
+  );
+  const shownParts = parts.filter((p) => p.scope === block.scope && (!p.when || values[p.when.index] === p.when.value));
+  const settingsParts = parts.filter((p) => p.scope !== block.scope);
+  // the block's quality settings and those of the part in use, in one place on every page
+  const quality = marks
+    .quality([block, ...shownParts])
+    .filter((p) => marks.live(p, values))
+    .map((param) => ({ param, label: param.block === block.id ? param.name : `${schema.block(param.block)?.name} ${param.name.toLowerCase()}` }));
+  const changed = blockChanged(schema, block, values, view.stored);
+  const Picture = PICTURES[block.id];
+  const isAmp = unit?.slot?.bank === "nam";
+  const revert = () => {
+    if (!view.stored) return;
+    for (const b of [block, ...shownParts]) for (const p of schema.blockParams(b)) {
+      const want = storedValue(p, view.stored);
+      if (values[p.index] !== want) s.setParam(p.index, want);
+    }
+  };
+
+  return (
+    <section aria-label={`${block.name} editor`} className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <header className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="text-[17px] font-semibold text-slate-100">{block.name}</h2>
+        {unit?.on && <Toggle param={unit.on} compact />}
+        {unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
+        <KeptNote block={block} on={!unit?.on || values[unit.on.index] !== 0} />
+        {changed && (
+          <div className="ml-auto flex items-center gap-3">
+            <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
+              <span className="size-1.5 rounded-full bg-amber-400" />
+              Changed
+            </span>
+            <Button size="sm" variant="secondary" disabled={!editable} onClick={revert} title={`Back to preset ${view.preset + 1} as stored`}>
+              <Undo2 />
+              Revert block
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {unit?.slot?.bank === "cab" ? (
+        <CabView unit={unit} bands={bands} />
+      ) : unit?.slot?.bank === "room" ? (
+        <RoomView unit={unit} />
+      ) : isAmp ? (
+        <AmpView unit={unit} rest={layout.main} />
+      ) : bands.length ? (
+        <EqCurve bands={bands} />
+      ) : Picture ? (
+        <Picture />
+      ) : null}
+
+      {feeds && <InputNote unit={feeds} />}
+      {block.id === "loop" && <LoopNote />}
+      {bands.length > 0 && <BandStrip bands={bands} />}
+      <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />
+      {feeds && layout.main.filter((p) => p.type === "value").map((p) => <ExpressionAssign key={p.key} target={p} />)}
+      {shownParts.map((part) => (
+        <PartSection key={part.id} part={part} values={values} />
+      ))}
+      <FineTuning id={block.id} groups={layout.fine} />
+      <QualityRows rows={quality} />
+      {settingsParts.map((part) => (
+        <div key={part.id} className="flex flex-col gap-3 border-t border-slate-800 pt-3">
+          <div className="flex items-baseline gap-2 text-[12px] text-slate-300">
+            {part.name}
+            <span className="text-slate-500">pedal setting, the same in every preset</span>
+          </div>
+          <ParamGroups groups={groupParams(schema.blockParams(part))} dim={sendDim} />
+        </div>
+      ))}
+    </section>
+  );
+}
