@@ -78,7 +78,7 @@ export class FakePedal {
   /** A guitar played into it (fakePlayer.ts): METERS then gives the input's and the output's
    * peaks since the read before, by the clock, through the amp of the preset in use (by its
    * nam.model slot: `amps`) and the output stage (out.level, LEVEL, the main level, the tuner's
-   * mute). `fromLoad`: he plays the same from the start on each preset loaded (the guitar's time
+   * mute, the guitar's pan). `fromLoad`: he plays the same from the start on each preset loaded (the guitar's time
    * starts again at each load), as the owner plays the same on each when he matches them. Null:
    * the meter words are what a test or the demo puts there. */
   player: { guitar: FakeGuitar; amps: Record<number, Amp>; fromLoad?: boolean } | null = null;
@@ -159,7 +159,7 @@ export class FakePedal {
     };
     const tunerOn = this.schema.param("tuner.on");
     const mute = tunerOn !== undefined && this.values[tunerOn.index] !== 0 && v("tuner.out", 1) === 0;
-    return { levelDb: v("out.level") + v("out_set.main"), knob: v("out_set.level", 5), muted: mute };
+    return { levelDb: v("out.level") + v("out_set.main"), knob: v("out_set.level", 5), muted: mute, pan: v("out.pan") };
   }
 
   /** The amp of the preset in use (its nam.model slot's), for the player. */

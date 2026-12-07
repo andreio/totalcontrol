@@ -12,12 +12,13 @@ import { layoutParams, type ChainUnit } from "@/amplifire/chain";
 import { resolveBands } from "@/amplifire/eq";
 import { groupParams, type ParamGroup, type SchemaBlock, type SchemaParam } from "@/amplifire/schema";
 import { getChain, getMarks, getSession, useParams, useView, useEditable } from "./store";
-import { Choice, Knob, ParamCell, ParamRow, Toggle } from "./controls";
+import { Choice, Knob, PanSlider, ParamCell, ParamRow, Toggle } from "./controls";
+import { PAN_HELP, isPan } from "@/amplifire/pan";
 import { BandStrip, EqCurve } from "./eqView";
 import { DelayView } from "./delayView";
 import { TriView } from "./triView";
 import { AmpView, CabView } from "./slotViews";
-import { blockChanged, storedValue } from "./changes";
+import { blockChanged, revertValues } from "./changes";
 import { QualityRows } from "./quality";
 import { useBlockRun } from "./running";
 import { ExpressionAssign, InputNote } from "./inputView";
@@ -144,14 +145,24 @@ function FineTuning({ id, groups }: { id: string; groups: ParamGroup[] }) {
 function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaParam[] }) {
   const tables = groupParams([...main, ...choices].sort((a, b) => a.index - b.index)).filter((g) => g.kind === "table");
   const inTable = new Set(tables.flatMap((g) => (g.kind === "table" ? g.arrays.flatMap((a) => a.params) : [])));
-  const knobs = main.filter((p) => !inTable.has(p));
+  const knobs = main.filter((p) => !inTable.has(p) && !isPan(p));
+  // the preset's pans (the Output block): beside its level, with what he asked for as the example
+  const pans = main.filter(isPan);
   const rows = choices.filter((p) => !inTable.has(p));
-  if (!knobs.length && !rows.length && !tables.length) return null;
+  if (!knobs.length && !pans.length && !rows.length && !tables.length) return null;
   return (
     <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
       {knobs.map((p) => (
         <Knob key={p.key} param={p} size="lg" />
       ))}
+      {pans.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {pans.map((p) => (
+            <PanSlider key={p.key} param={p} />
+          ))}
+          <p className="max-w-[320px] text-[11px] leading-snug text-slate-500">{PAN_HELP}</p>
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="flex min-w-[220px] flex-col gap-2.5 self-center">
           {rows.map((p) => (
@@ -225,10 +236,7 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   const isAmp = unit?.slot?.bank === "nam";
   const revert = () => {
     if (!view.stored) return;
-    for (const b of [block, ...shownParts]) for (const p of schema.blockParams(b)) {
-      const want = storedValue(p, view.stored);
-      if (values[p.index] !== want) s.setParam(p.index, want);
-    }
+    for (const { index, raw } of revertValues(schema, block, values, view.stored)) s.setParam(index, raw);
   };
 
   return (

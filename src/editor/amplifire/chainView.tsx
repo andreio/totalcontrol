@@ -37,6 +37,7 @@ import { useBlockRun, useBlockRuns } from "./running";
 import { arrange, placingParams } from "@/amplifire/chain";
 import { InputTab } from "./inputView";
 import { LoopPill } from "./loopView";
+import { panState, panText, pansOf } from "@/amplifire/pan";
 
 /** Where a level sits on a meter's bar (-60 dB to full scale). */
 const meterShare = barShare;
@@ -214,6 +215,32 @@ function ActsAfter({ unit }: { unit: ChainUnit }) {
   );
 }
 
+/** On the Output block, a panned preset at a glance: a line from left to right, the guitar a dot,
+ * the reverb a ring. Nothing while both are at the centre (or the schema has no pans). */
+function PanMark() {
+  const s = getSession();
+  const pans = pansOf(s.schema);
+  const values = useParams(pans ? [pans.guitar.index, pans.reverb.index] : []);
+  const st = panState(s.schema, values);
+  if (!st) return null;
+  const x = (raw: number) => 4 + ((raw + 100) / 200) * 28;
+  return (
+    <svg
+      width={36}
+      height={10}
+      className="mt-auto block"
+      role="img"
+      aria-label={`Guitar pan ${panText(st.guitar)}, Reverb pan ${panText(st.reverb)}`}
+    >
+      <title>{`Guitar pan ${panText(st.guitar)} · Reverb pan ${panText(st.reverb)}`}</title>
+      <line x1={4} x2={32} y1={5} y2={5} className="stroke-slate-600" strokeWidth={1} />
+      <line x1={18} x2={18} y1={2} y2={8} className="stroke-slate-500" strokeWidth={1} />
+      <circle cx={x(st.reverb)} cy={5} r={2.75} className="fill-slate-900 stroke-cyan-300" strokeWidth={1.25} />
+      <circle cx={x(st.guitar)} cy={5} r={2.25} className="fill-sky-400" />
+    </svg>
+  );
+}
+
 /** Over a block: what was asked and what runs ("Auto → 2x"), or "Kept off"; the tooltip says
  * that the load account did it. */
 function RunPill({ run }: { run: BlockRun }) {
@@ -287,6 +314,8 @@ function Unit({
         </>
       ) : unit.actsAfter ? (
         <ActsAfter unit={unit} />
+      ) : unit.block.id === "out" ? (
+        <PanMark />
       ) : null}
     </>
   );

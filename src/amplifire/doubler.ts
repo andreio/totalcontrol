@@ -4,18 +4,34 @@
 // d_offset (Offset, ms), d_second (Second offset, % later than the first), d_loose (Looseness),
 // d_rate (Drift rate), d_level (Doubles' level), and the delay's own spread.
 
-/** The longest a double may be behind the guitar (the line's reach for the Doubler: 80 ms). */
-export const DOUBLE_MAX_MS = 80;
+/** The Offset's top where the schema says none: 80 ms until firmware 1.1.1, which takes it to 110. */
+export const OFFSET_MAX_MS = 80;
+/** The second double's nominal offset is held to this (and never put before the first). */
+export const SECOND_MAX_MS = 80;
+/** Past this a double is heard as a slapback more than as a second guitar. */
+export const SLAPBACK_MS = 60;
 
-/** Where the Doubler's doubles are, from its own parameters: one double on the right, the guitar on
- * the left; two doubles, the guitar on both sides and a double on each (the first on the right, the
- * second, that many per cent later, on the left). Each note's double lands within +-50 % of its
+export const SECOND_KEY = "delay.d_second";
+/** Said under the Second offset, the firmware's rule for it (fx_delay_dbl.asm, fx_dbl_par_a). */
+export const SECOND_RULE = "At most 80 ms, and never before the first double: with an Offset above 80 ms both sit at the Offset.";
+export const SLAPBACK_TEXT = "past 60 ms heard as a slapback more than as a second guitar";
+
+/** The second double's nominal offset (ms): that many per cent later than the first, 80 ms at
+ * most, never before the first (1.1.1: from an Offset of 80 ms on, the first's). Each note's own
+ * is drawn round it. */
+export const secondOffset = (first: number, secondPct: number) => Math.min(first * (1 + secondPct / 100), Math.max(SECOND_MAX_MS, first));
+
+/** Where the Doubler's doubles are, from its own parameters (`maxOffset`: the schema's top of the
+ * Offset): one double on the right, the guitar on the left; two doubles, the guitar on both sides
+ * and a double on each (the first on the right, the second, that many per cent later, on the left). Each note's double lands within +-50 % of its
  * offset at looseness 100, the stretch shaded; with Spread below 100 each side has (1 - spread) of
  * the other's sound too, drawn smaller. */
-export function doublerLayout(o: { two: boolean; offset: number; second: number; loose: number; level: number; spread: number }) {
-  const off1 = Math.min(DOUBLE_MAX_MS, o.offset);
-  const off2 = Math.min(DOUBLE_MAX_MS, o.offset * (1 + o.second / 100));
-  const swing = (ms: number): [number, number] => [ms * (1 - 0.5 * o.loose), Math.min(DOUBLE_MAX_MS, ms * (1 + 0.5 * o.loose))];
+export function doublerLayout(o: { two: boolean; offset: number; second: number; loose: number; level: number; spread: number; maxOffset?: number }) {
+  const off1 = Math.min(o.maxOffset ?? OFFSET_MAX_MS, o.offset);
+  const off2 = secondOffset(off1, o.second);
+  // (a note's offset is drawn within +-50 % x looseness of the nominal, with no ceiling: the line
+  // holds 1.5 times the longest Offset)
+  const swing = (ms: number): [number, number] => [ms * (1 - 0.5 * o.loose), ms * (1 + 0.5 * o.loose)];
   const other = 1 - o.spread;
   type Mark = { lane: "L" | "R"; t: number; a: number; double: boolean; range?: [number, number] };
   const marks: Mark[] = [];

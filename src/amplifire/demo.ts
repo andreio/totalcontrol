@@ -5,6 +5,7 @@
 
 import { RealtimeFakeTransport, FakePedal } from "./fakePedal.ts";
 import { FakeGuitar } from "./fakePlayer.ts";
+import { pansOf } from "./pan.ts";
 import { cabRecord, prepare } from "./irprep.ts";
 import { checkWord, MAGIC as NAM_MAGIC } from "./namModel.ts";
 import { buildBig } from "./protocol.ts";
@@ -100,7 +101,8 @@ const KEPT_OFF = 1 << 11;
 const LATE_AT = 150;
 
 export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
-  const pedal = new FakePedal(schema, { firmware: [1, 0, 0] });
+  // (the image whose schema it is: 1.1.0 brought the pans)
+  const pedal = new FakePedal(schema, { firmware: pansOf(schema) ? [1, 1, 0] : [1, 0, 0] });
   const set = (key: string, value: number) => {
     const p = schema.param(key);
     if (p) pedal.values[p.index] = Math.min(p.max, Math.max(p.min, Math.round(value / p.step)));
@@ -153,8 +155,9 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     ["Loop Delay", () => { set("loop.on", 1); set("loop.pos", 1); set("loop.mix", 100); set("nam.model", 1); set("cab.ir", 1); set("reverb.on", 1); }],
     // the guitar in front of the drive: the Rangemaster takes it (its Source: Guitar)
     ["Range Boost", () => { set("drive.on", 1); set("drive.model", 8); set("drive_range.source", 1); set("gtr.pickup", 1); set("gtr.cable", 600); set("nam.model", 0); set("cab.ir", 0); }],
-    // the Room IR beside the plate (a schema without the block leaves its values out)
-    ["Room Plate", () => { set("room.on", 1); set("room.ir", 0); set("room.level", 60); set("room.predelay", 12); set("reverb.on", 1); set("reverb.engine", 0); set("nam.model", 1); set("cab.ir", 2); }],
+    // the Room IR beside the plate (a schema without the block leaves its values out); panned as
+    // the owner asked (firmware 1.1.0 on): the guitar on the left, the plate on the right
+    ["Room Plate", () => { set("room.on", 1); set("room.ir", 0); set("room.level", 60); set("room.predelay", 12); set("reverb.on", 1); set("reverb.engine", 0); set("nam.model", 1); set("cab.ir", 2); set("out.pan", -100); set("out.rev_pan", 100); }],
   ];
   const nameOf = (bank: "cab" | "nam", key: string) => {
     const p = schema.param(key);

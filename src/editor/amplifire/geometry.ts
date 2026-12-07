@@ -5,14 +5,22 @@ import React from "react";
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
   const ref = React.useRef<T>(null);
   const [width, setWidth] = React.useState(0);
+  const watched = React.useRef<{ el: T | null; ro: ResizeObserver | null }>({ el: null, ro: null });
+  // after every render: the element the ref is on now is the one watched (a page that draws
+  // another picture in its place, the delay's for the Doubler's, hands the ref to a new element)
   React.useLayoutEffect(() => {
     const el = ref.current;
+    const w = watched.current;
+    if (el === w.el) return;
+    w.ro?.disconnect();
+    w.el = el;
+    w.ro = null;
     if (!el) return;
     setWidth(el.clientWidth);
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    w.ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    w.ro.observe(el);
+  });
+  React.useEffect(() => () => watched.current.ro?.disconnect(), []);
   return [ref, width];
 }
 

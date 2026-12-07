@@ -7,7 +7,7 @@
 
 import React from "react";
 import type { SchemaParam } from "@/amplifire/schema";
-import { DOUBLE_MAX_MS, doublerLayout } from "@/amplifire/doubler";
+import { SLAPBACK_MS, SLAPBACK_TEXT, doublerLayout } from "@/amplifire/doubler";
 import { getSession, useParams } from "./store";
 import { useWidth } from "./geometry";
 
@@ -160,21 +160,40 @@ function DoublerPicture({
 }) {
   const two = !!P.voices && values[P.voices.index] === 1;
   const loose = v(P.loose, 50) / 100;
-  const lay = doublerLayout({ two, offset: v(P.offset, 25), second: v(P.second, 35), loose, level: v(P.level, 100) / 100, spread: v(P.spread, 100) / 100 });
+  const lay = doublerLayout({
+    two,
+    offset: v(P.offset, 25),
+    second: v(P.second, 35),
+    loose,
+    level: v(P.level, 100) / 100,
+    spread: v(P.spread, 100) / 100,
+    maxOffset: P.offset ? P.offset.max * P.offset.step : undefined,
+  });
   const H = 120;
   const lane = { L: 34, R: 92 };
   const x = (ms: number) => 36 + ((w - 48) * ms) / lay.span;
   const ticks: number[] = [];
   for (let t = 0; t <= lay.span; t += lay.span > 120 ? 20 : 10) ticks.push(t);
   const round = (ms: number) => Math.round(ms);
-  const lands = (ms: number) => `${round(ms * (1 - 0.5 * loose))}-${round(Math.min(DOUBLE_MAX_MS, ms * (1 + 0.5 * loose)))} ms`;
+  const lands = (ms: number) => `${round(ms * (1 - 0.5 * loose))}-${round(ms * (1 + 0.5 * loose))} ms`;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3 text-[12px] text-slate-400">
-        <span className="text-[20px] font-semibold tabular-nums text-slate-100">{two ? `${round(lay.off1)} and ${round(lay.off2)} ms` : `${round(lay.off1)} ms`}</span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-slate-400">
+        <span className="whitespace-nowrap text-[20px] font-semibold tabular-nums text-slate-100">
+          {!two ? `${round(lay.off1)} ms` : round(lay.off2) === round(lay.off1) ? `both ${round(lay.off1)} ms` : `${round(lay.off1)} and ${round(lay.off2)} ms`}
+        </span>
         <span>{two ? "two doubles, the guitar on both sides" : "one double: the guitar left, the double right"}</span>
-        <span>{loose > 0 ? `a note's double lands within ${two ? `${lands(lay.off1)} and ${lands(lay.off2)}` : lands(lay.off1)}` : "a fixed copy"}</span>
+        <span>
+          {loose === 0
+            ? "a fixed copy"
+            : !two
+              ? `a note's double lands within ${lands(lay.off1)}`
+              : round(lay.off2) === round(lay.off1)
+                ? `a note's two doubles land within ${lands(lay.off1)}, each at its own point`
+                : `a note's doubles land within ${lands(lay.off1)} and ${lands(lay.off2)}`}
+        </span>
         {P.drift && loose > 0 && <span>{`drifting at ${v(P.drift, 0.5).toFixed(2)} Hz`}</span>}
+        {lay.off1 > SLAPBACK_MS && <span>{SLAPBACK_TEXT}</span>}
       </div>
       <div ref={wref} className="w-full" style={{ height: H }}>
         {w > 0 && (

@@ -5,6 +5,8 @@
 // leaving them (a high crest). The pedal's output stage after it: the preset's level (out.level),
 // LEVEL (out_set.level, silent at 0) and the tuner's mute. Made up; no recording of anybody's.
 
+import { panGains } from "./pan.ts";
+
 export const PLAYER_RATE = 16000;
 /** Samples kept back (a minute's): older ones are let go. */
 const KEEP = 60 * PLAYER_RATE;
@@ -130,11 +132,13 @@ export function ampOut(x: number, amp: Amp): number {
   return y * Math.pow(10, amp.gainDb / 20);
 }
 
-/** The output stage: the preset's level (dB), LEVEL (0 to 10, 5 = unity here), muted or not. */
+/** The output stage: the preset's level (dB), LEVEL (0 to 10, 5 = unity here), muted or not,
+ * and the guitar's pan (-100 left to 100 right, pan.ts; the stand-in has no reverb to pan). */
 export interface OutStage {
   levelDb: number;
   knob: number;
   muted: boolean;
+  pan?: number;
 }
 
 export const stageGain = (o: OutStage) => (o.muted ? 0 : Math.pow(10, o.levelDb / 20) * (o.knob / 5));
@@ -154,8 +158,10 @@ export function playedPeaks(g: FakeGuitar, t0: number, t1: number, amp: Amp, out
     outPk = Math.max(outPk, Math.abs(ampOut(x, amp) * k));
   }
   const inLo = Math.min(1, inPk);
-  const o = Math.min(1, outPk);
-  return { inLo, inHi: Math.min(1, inPk * 10), outL: o, outR: o, clip: (inPk >= 1 ? 1 : 0) | (outPk >= 1 ? 8 : 0) };
+  const [gl, gr] = panGains(out.pan ?? 0);
+  const l = outPk * gl;
+  const r = outPk * gr;
+  return { inLo, inHi: Math.min(1, inPk * 10), outL: Math.min(1, l), outR: Math.min(1, r), clip: (inPk >= 1 ? 1 : 0) | (Math.max(l, r) >= 1 ? 8 : 0) };
 }
 
 /** The true level of a preset's output over `seconds`: plain RMS in 100 ms blocks, gated as

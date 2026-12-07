@@ -24,6 +24,9 @@ import {
   type SchemaParam,
 } from "@/amplifire/schema";
 import { isExpressionRef, isToggleRef, suggestedTargets, toggleTargets } from "@/amplifire/expression";
+import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
+import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
+import { SECOND_KEY, SECOND_RULE } from "@/amplifire/doubler";
 import { getSession, isCount, useEditable, useParam } from "./store";
 import { ChevronsUpDown } from "lucide-react";
 
@@ -43,8 +46,9 @@ interface DragState {
   raw: number;
 }
 
-/** What knobs and faders share: drag, keys, wheel, double-click, typing a value. */
-function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travelPx: number) {
+/** What knobs and faders share: drag, keys, wheel, double-click, typing a value. `snap`: where
+ * a drag rests (a pan on its centre when near it). */
+function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travelPx: number, snap: (raw: number) => number = (r) => r) {
   const s = getSession();
   const raw = useParam(p.index);
   const editable = useEditable();
@@ -72,7 +76,7 @@ function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travel
       set(clampRaw(p, d.raw + steps));
       return;
     }
-    set(fromPosition(p, d.pos + along / travelPx));
+    set(snap(fromPosition(p, d.pos + along / travelPx)));
   };
   const end = (e: React.PointerEvent) => {
     if (!drag.current) return;
@@ -145,10 +149,24 @@ function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travel
   };
 }
 
-/** Typing a value in the parameter's unit. */
-function ValueEntry({ p, raw, done, className }: { p: SchemaParam; raw: number; done: (raw?: number) => void; className?: string }) {
-  const [text, setText] = React.useState(formatValue(p, raw, { unit: false }));
-  const bad = parseValue(p, text) === undefined;
+/** Typing a value in the parameter's unit (or as `format` and `parse` have it: a pan's "L 40"). */
+function ValueEntry({
+  p,
+  raw,
+  done,
+  className,
+  format = (r) => formatValue(p, r, { unit: false }),
+  parse = (t) => parseValue(p, t),
+}: {
+  p: SchemaParam;
+  raw: number;
+  done: (raw?: number) => void;
+  className?: string;
+  format?: (raw: number) => string;
+  parse?: (text: string) => number | undefined;
+}) {
+  const [text, setText] = React.useState(format(raw));
+  const bad = parse(text) === undefined;
   return (
     <input
       autoFocus
@@ -160,10 +178,10 @@ function ValueEntry({ p, raw, done, className }: { p: SchemaParam; raw: number; 
       value={text}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
-      onBlur={() => done(parseValue(p, text))}
+      onBlur={() => done(parse(text))}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === "Enter") done(parseValue(p, text));
+        if (e.key === "Enter") done(parse(text));
         if (e.key === "Escape") done(undefined);
       }}
       aria-label={`${p.name} value`}
@@ -307,6 +325,85 @@ export function Fader({ param: p, label }: { param: SchemaParam; label?: string 
             {formatValue(p, c.raw)}
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** A pan: left, centre, right, the centre marked and a drag resting on it when near; the value
+ * as the pedal says it ("L 100", "C", "R 40", typed the same way); Centre (or a double-click)
+ * puts it back. Under its name, what it moves. */
+export function PanSlider({ param: p, label }: { param: SchemaParam; label?: string }) {
+  const c = useValueControl(p, "horizontal", 240, snapPan);
+  const pos = position(p, c.raw);
+  const mid = position(p, 0);
+  const [a, b] = pos >= mid ? [mid, pos] : [pos, mid];
+  return (
+    <div className="flex w-[320px] flex-col gap-1">
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[12px] text-slate-300">{label ?? p.name}</span>
+          {PAN_MOVES[p.key] && (
+            <span className="truncate text-[11px] text-slate-500" title={PAN_MOVES[p.key]}>
+              {PAN_MOVES[p.key]}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex h-6 w-12 items-center justify-end">
+            {c.typing ? (
+              <ValueEntry
+                p={p}
+                raw={c.raw}
+                format={panText}
+                parse={parsePan}
+                done={(v) => {
+                  c.setTyping(false);
+                  if (v !== undefined) c.set(v);
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                tabIndex={-1}
+                disabled={!c.editable}
+                onClick={() => c.setTyping(true)}
+                className="whitespace-nowrap rounded text-right text-[13px] leading-none tabular-nums text-slate-100 hover:text-sky-300"
+              >
+                {panText(c.raw)}
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={!c.editable || c.raw === 0}
+            onClick={() => c.set(0)}
+            className="h-6 rounded-md border border-slate-700 px-2 text-[11px] text-slate-300 hover:border-slate-500 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500 disabled:pointer-events-none disabled:opacity-40"
+          >
+            Centre
+          </button>
+        </div>
+      </div>
+      <div
+        ref={c.ref}
+        {...c.a11y}
+        aria-valuetext={panText(c.raw)}
+        {...c.handlers}
+        className={cn("relative h-6 rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-500", c.editable ? "cursor-ew-resize" : "opacity-50")}
+        style={{ touchAction: "none" }}
+      >
+        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-slate-700" />
+        <div className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-slate-400" style={{ left: `${mid * 100}%` }} />
+        <div className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-sky-400" style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} />
+        <div
+          className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-950 bg-slate-100"
+          style={{ left: `${pos * 100}%` }}
+        />
+      </div>
+      <div className="flex justify-between text-[10px] leading-none text-slate-500">
+        <span>L</span>
+        <span>C</span>
+        <span>R</span>
       </div>
     </div>
   );
@@ -546,7 +643,56 @@ export function RefPicker({ param: p, label, compact }: { param: SchemaParam; la
 }
 
 /** The control a parameter's kind asks for, in a row (fine tuning, settings). */
+/** The AUX input's level: its fader, and beside it Line (0 dB) and Mic (+30 dB), lit when the
+ * level stands exactly there; above +12 dB, a line on what that gain is. */
+function AuxLevel({ param: p, label }: { param: SchemaParam; label?: string }) {
+  const s = getSession();
+  const raw = useParam(p.index);
+  const editable = useEditable();
+  const lit = auxLit(p, raw);
+  const note = auxNote(p, raw);
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Fader param={p} label={label} />
+        </div>
+        <div role="radiogroup" aria-label={`${p.name}: Line or Mic`} className="flex w-fit shrink-0 rounded-md border border-slate-700 bg-slate-900 p-0.5">
+          {auxChoices(p).map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              role="radio"
+              aria-checked={lit === c.label}
+              disabled={!editable}
+              title={`${c.label}: ${formatValue(p, c.raw)}`}
+              onClick={() => s.setParam(p.index, c.raw)}
+              className={cn(
+                "whitespace-nowrap rounded px-2 py-0.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
+                lit === c.label ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent"
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {note && <p className="text-[11px] leading-snug text-amber-300/90">{note}</p>}
+    </div>
+  );
+}
+
 export function ParamRow({ param: p, label }: { param: SchemaParam; label?: string }) {
+  // (where the schema's range reaches a microphone's level: 1.1.0 on)
+  if (isAuxLevel(p) && auxChoices(p).length) return <AuxLevel param={p} label={label} />;
+  // the Doubler's Second offset: the firmware's rule for it, in one line under it
+  if (p.key === SECOND_KEY && p.type === "value")
+    return (
+      <div className="flex flex-col gap-1">
+        <Fader param={p} label={label} />
+        <p className="text-[11px] leading-snug text-slate-500">{SECOND_RULE}</p>
+      </div>
+    );
   switch (p.type) {
     case "switch":
       return <Toggle param={p} label={label} />;
