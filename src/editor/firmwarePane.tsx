@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -26,13 +25,12 @@ export const FirmwarePane = () => {
     updateDisplayFirmware(file);
   }, [file, updateDisplayFirmware]);
   return (
-    <Card className="w-full p-3">
+    <Card className="w-[1200px] p-3">
       <CardHeader>
         <CardTitle>Display firmware</CardTitle>
-        <CardDescription>Update display firmware</CardDescription>
       </CardHeader>
       <CardContent>
-        <Label htmlFor="display-tft">Firmware file(.tft)</Label>
+        <Label htmlFor="display-tft">Firmware file (.tft)</Label>
         <Input
           id="display-tft"
           type="file"

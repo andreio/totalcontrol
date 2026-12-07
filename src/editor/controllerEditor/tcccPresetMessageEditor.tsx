@@ -1,19 +1,13 @@
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   IControllerMessageState,
-  LoopToggle,
-  LoopToggleToText,
+  LOOP_MESSAGE_STATES,
   RACK_CHANNELS,
   RACK_LOOPS,
 } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 import { loopName } from "@/lib/utils";
+import { LoopStateControl } from "../loopStateControl";
+import { Hint } from "./messageFields";
 
 export const TCCCPresetMessageEditor = ({
   state,
@@ -23,74 +17,35 @@ export const TCCCPresetMessageEditor = ({
   presetIndex: number;
 }) => {
   const { setControllerMessage, getRackLoopNames } = useStateContext();
+  const loopNames = getRackLoopNames();
 
   return (
-    <div className="grid grid-cols-5 gap-3">
-      {Array.from({ length: RACK_LOOPS }).map((_, index) => (
-        <div className="flex flex-col gap-3 w-60" key={`loop-${index}`}>
-          <span>{loopName(getRackLoopNames(), index)}</span>
-          <Select
-            value={state.loops[index].toString()}
-            onValueChange={(toggle) => {
+    <>
+      <div className="grid w-fit grid-cols-5 gap-2">
+        {Array.from({ length: RACK_LOOPS + RACK_CHANNELS }).map((_, index) => (
+          <LoopStateControl
+            key={`loop-${index}`}
+            name={
+              index < RACK_LOOPS
+                ? loopName(loopNames, index)
+                : `Channel: ${loopName(loopNames, index)}`
+            }
+            value={state.loops[index]}
+            states={LOOP_MESSAGE_STATES}
+            onChange={(toggle) => {
               const loops = [...state.loops];
-              loops[index] = +toggle;
+              loops[index] = toggle;
               setControllerMessage(presetIndex, {
                 ...state,
                 loops,
               });
             }}
-          >
-            <SelectTrigger className="bg-slate-900">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={LoopToggle.unchanged.toString()}>
-                {LoopToggleToText[LoopToggle.unchanged]}
-              </SelectItem>
-              <SelectItem value={LoopToggle.set.toString()}>
-                {LoopToggleToText[LoopToggle.set]}
-              </SelectItem>
-              <SelectItem value={LoopToggle.unset.toString()}>
-                {LoopToggleToText[LoopToggle.unset]}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      ))}
-      {Array.from({ length: RACK_CHANNELS }).map((_, index) => (
-        <div className="flex flex-col gap-3 w-60" key={`channel-${index}`}>
-          <span>
-            Channel: {loopName(getRackLoopNames(), RACK_LOOPS + index)}
-          </span>
-          <Select
-            value={state.loops[RACK_LOOPS + index].toString()}
-            onValueChange={(toggle) => {
-              const loops = [...state.loops];
-              loops[RACK_LOOPS + index] = +toggle;
-              setControllerMessage(presetIndex, {
-                ...state,
-                loops,
-              });
-            }}
-          >
-            <SelectTrigger className="bg-slate-900">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={LoopToggle.unchanged.toString()}>
-                {LoopToggleToText[LoopToggle.unchanged]}
-              </SelectItem>
-              <SelectItem value={LoopToggle.set.toString()}>
-                {" "}
-                {LoopToggleToText[LoopToggle.set]}
-              </SelectItem>
-              <SelectItem value={LoopToggle.unset.toString()}>
-                {LoopToggleToText[LoopToggle.unset]}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      ))}
-    </div>
+          />
+        ))}
+      </div>
+      <Hint>
+        Keep leaves a loop as it is. On and Off set it, whatever it was before.
+      </Hint>
+    </>
   );
 };

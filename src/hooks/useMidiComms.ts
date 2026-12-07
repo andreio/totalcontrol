@@ -9,8 +9,12 @@ export const defaultContext: IMidiCommsContext = {
   sendControllerPreset() {},
   sendRackLoopNames() {},
   sendRackPreset() {},
+  reloadControllerPreset() {},
+  reloadRackPreset() {},
   requestControllerPresetIds() {},
   requestRackPresetIds() {},
+  requestViews() {},
+  sendView() {},
   ping() {},
   requestFactoryReset() {},
   init() {

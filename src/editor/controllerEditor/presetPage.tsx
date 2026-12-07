@@ -2,7 +2,9 @@ import { Input } from "@/components/ui/input";
 import { PresetMessage } from "./presetMessage";
 import { useStateContext } from "@/hooks/useStateContext";
 import { PresetMode, PresetModeToHint, PresetModeToText } from "@/consts";
-import { cn } from "@/lib/utils";
+import { cn, isUtilityPreset } from "@/lib/utils";
+import { InfoIcon } from "lucide-react";
+import { QuickLink } from "./quickLink";
 
 const PRESET_MODES = [PresetMode.scene, PresetMode.onOff];
 
@@ -14,7 +16,7 @@ export const PresetPage = () => {
     <div>
       <div className="p-3 flex flex-col gap-3 bg-slate-800 rounded-sm my-3">
         <div className="flex gap-3 items-center">
-          <span>Short Name:</span>
+          <span>Short name:</span>
           <Input
             type="text"
             className="bg-slate-900 w-40"
@@ -25,7 +27,7 @@ export const PresetPage = () => {
               state.setControllerPresetName(value)
             }
           ></Input>
-          <span>Bank Name:</span>
+          <span>Bank name:</span>
           <Input
             type="text"
             className="bg-slate-900 w-40"
@@ -89,6 +91,14 @@ export const PresetPage = () => {
             </span>
           </div>
         </div>
+        <QuickLink />
+        {isUtilityPreset(currentState) && (
+          <p className="flex items-center gap-2 text-sm text-slate-300">
+            <InfoIcon className="size-4 shrink-0" />
+            Only View, Bank, Preset, Delay or Tap Tempo messages: this preset
+            leaves the loops alone and doesn't become the active preset.
+          </p>
+        )}
       </div>
       {Array.from({ length: 8 }).map((_, index) => {
         return <PresetMessage key={index} index={index} />;

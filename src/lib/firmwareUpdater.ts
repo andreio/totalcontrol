@@ -6,26 +6,20 @@ const BUFFER_SIZE = 4096;
 
 export class FirmwareUpdater {
   private port: SerialPort | undefined;
-  private writer:
-    | WritableStreamDefaultWriter<Uint8Array<ArrayBufferLike>>
-    | undefined;
-  private reader:
-    | ReadableStreamDefaultReader<Uint8Array<ArrayBufferLike>>
-    | undefined;
+  private writer: WritableStreamDefaultWriter<Uint8Array> | undefined;
+  private reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   private iterations = 0;
   private iterationIndex = 0;
-  private fileBuffer: ArrayBuffer = new ArrayBuffer();
+  private fileBuffer: ArrayBuffer = new ArrayBuffer(0);
   constructor() {}
   private async connect() {
     this.port = await navigator.serial.requestPort();
     await this.port.open({ baudRate: BAUD_RATE, bufferSize: BUFFER_SIZE });
     this.writer = this.port.writable?.getWriter();
     this.reader = this.port.readable?.getReader();
-    console.log(this.writer);
-    console.log(this.reader);
   }
 
-  private getSliceIndexes() {
+  private getSliceIndexes(): [number, number] {
     const index = this.iterationIndex * BUFFER_SIZE;
     return [index, index + BUFFER_SIZE];
   }
@@ -78,7 +72,7 @@ export class FirmwareUpdater {
   }
 
   async close() {
-    this.fileBuffer = new ArrayBuffer();
+    this.fileBuffer = new ArrayBuffer(0);
     this.writer?.releaseLock();
     this.reader?.releaseLock();
     await this.port?.close();

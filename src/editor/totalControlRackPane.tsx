@@ -6,21 +6,23 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Edit2, MonitorUpIcon } from "lucide-react";
+import { Edit2, MonitorDownIcon, MonitorUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useStateContext } from "@/hooks/useStateContext";
 import { RackPresetEditor } from "./rackEditor/rackPresetEditor";
 import { useMidiCommsContext } from "@/hooks/useMidiComms";
+import { SaveStatusText } from "./saveStatusText";
 
 export const TotalControlRackPane = () => {
   const state = useStateContext();
   const rackState = state.getRackState();
-  const { sendRackPreset } = useMidiCommsContext();
+  const { sendRackPreset, reloadRackPreset } = useMidiCommsContext();
   return (
     <div className="flex flex-col w-[1200px] gap-3 p-3">
       <Collapsible className="mb-3">
-        <CollapsibleTrigger className="flex flex-row content-end">
+        {/* The Button is the trigger: a button inside a button is not HTML. */}
+        <CollapsibleTrigger asChild>
           <Button variant="secondary">
             Edit loop names <Edit2 />
           </Button>
@@ -34,10 +36,22 @@ export const TotalControlRackPane = () => {
           <span>Presets:</span>
           <PresetSelector pane={EDITOR_PANE.RACK} />
         </div>
-        <div className="flex flex-row gap-3 w-60 items-end justify-end">
+        <div className="flex flex-row gap-3 items-center justify-end">
+          <SaveStatusText
+            dirty={state.isRackDirty()}
+            status={state.getRackSaveStatus()}
+          />
+          <Button
+            variant="secondary"
+            title="Read this preset and the names from the rack's presets on the pedal again"
+            onClick={reloadRackPreset}
+          >
+            <MonitorDownIcon />
+            Reload
+          </Button>
           <Button onClick={sendRackPreset}>
             <MonitorUpIcon />
-            Save Preset
+            Save preset
           </Button>
         </div>
       </div>
@@ -52,7 +66,7 @@ export const TotalControlRackPane = () => {
             maxLength={8}
             onChange={({ target: { value } }) => state.setRackPresetName(value)}
           ></Input>
-          <span>Bank Name:</span>
+          <span>Bank name:</span>
           <Input
             type="text"
             className="bg-slate-900 w-40"

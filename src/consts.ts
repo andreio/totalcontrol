@@ -1,9 +1,21 @@
+// The values are the bytes the pedal stores: keep the order.
 export enum MsgType {
   "none",
   "pc",
   "cc",
+  // Loops: one state per rack loop.
   "tccc",
+  // Rack preset.
   "tcpc",
+  "note",
+  "realtime",
+  "delay",
+  "bank",
+  "preset",
+  "pcScroll",
+  "ccScroll",
+  "tae",
+  "mode",
 }
 export enum MsgAction {
   "none",
@@ -14,6 +26,10 @@ export enum MsgAction {
   "tap",
   // Fires when an On/Off preset is pressed again and turns off.
   "secondPress",
+  // Fires on a second press within about 300 ms, instead of Press.
+  "doubleTap",
+  // Fires when another preset becomes the active preset.
+  "onLeave",
 }
 
 // What pressing a preset again does ("Press again"). Sent to the pedal as bit 0
@@ -38,19 +54,50 @@ export enum LoopState {
 export enum EDITOR_PANE {
   CONTROL = "CONTROL_PANE",
   RACK = "RACK_PANE",
+  VIEWS = "VIEWS_PANE",
   FIRMWARE = "FIRMWARE",
   DISPLAY = "DISPLAY",
 }
 
-export const MsgTypeToText = {
+export const MsgTypeToText: Record<MsgType, string> = {
   [MsgType.none]: "None",
   [MsgType.pc]: "Program Change",
   [MsgType.cc]: "Control Change",
-  [MsgType.tccc]: "TC Change",
-  [MsgType.tcpc]: "TC Program Change",
+  [MsgType.tccc]: "Loops",
+  [MsgType.tcpc]: "Rack Preset",
+  [MsgType.note]: "Note",
+  [MsgType.realtime]: "Start / Stop",
+  [MsgType.delay]: "Delay",
+  [MsgType.bank]: "Bank",
+  [MsgType.preset]: "Preset",
+  [MsgType.pcScroll]: "PC Scroll",
+  [MsgType.ccScroll]: "CC Scroll",
+  [MsgType.tae]: "BOSS TAE",
+  [MsgType.mode]: "View",
 };
 
-export const MsgActionToText = {
+// The type select, in this order.
+export const MSG_TYPE_GROUPS: { label: string; types: MsgType[] }[] = [
+  {
+    label: "MIDI",
+    types: [
+      MsgType.cc,
+      MsgType.pc,
+      MsgType.note,
+      MsgType.pcScroll,
+      MsgType.ccScroll,
+      MsgType.realtime,
+      MsgType.tae,
+    ],
+  },
+  { label: "Rack", types: [MsgType.tccc, MsgType.tcpc] },
+  {
+    label: "Pedal",
+    types: [MsgType.delay, MsgType.bank, MsgType.preset, MsgType.mode],
+  },
+];
+
+export const MsgActionToText: Record<MsgAction, string> = {
   [MsgAction.none]: "None",
   [MsgAction.press]: "Press",
   [MsgAction.release]: "Release",
@@ -58,6 +105,15 @@ export const MsgActionToText = {
   [MsgAction.longPressRelease]: "Long Press Release",
   [MsgAction.tap]: "Tap Tempo",
   [MsgAction.secondPress]: "2nd Press",
+  [MsgAction.doubleTap]: "Double Tap",
+  [MsgAction.onLeave]: "On Leave",
+};
+
+export const MsgActionToHint: Partial<Record<MsgAction, string>> = {
+  [MsgAction.doubleTap]:
+    "Fires on a quick second press, instead of Press. A preset with a Double Tap message waits about 300 ms before its other actions fire.",
+  [MsgAction.onLeave]:
+    "Fires when another preset becomes the active preset. A bank change alone doesn't count.",
 };
 
 export const PresetModeToText = {
@@ -74,11 +130,142 @@ export const PresetModeToHint = {
 
 export const PRESET_OPTION_ON_OFF = 0x01;
 
-export const LoopToggleToText = {
-  [LoopToggle.unchanged]: "Unchanged",
+// What a preset's quick link or a slot of a view points at. The values are
+// the bytes the pedal stores.
+export enum TargetType {
+  "none",
+  "loop",
+  "rackPreset",
+  // One fixed controller preset, whichever bank the pedal shows.
+  "preset",
+  // Preset 1-8 of the bank the pedal shows: it follows bank changes.
+  "bankPreset",
+  // A function of the pedal on a switch of its own: see VIEW_FUNCTIONS.
+  "function",
+}
+
+export const TargetTypeToText: Record<TargetType, string> = {
+  [TargetType.none]: "None",
+  [TargetType.loop]: "Loop",
+  [TargetType.rackPreset]: "Rack preset",
+  [TargetType.preset]: "Preset",
+  [TargetType.bankPreset]: "Bank preset",
+  [TargetType.function]: "Function",
+};
+
+// The target of a Function slot: the position in the list is the value the
+// pedal stores.
+export const VIEW_FUNCTIONS = [
+  "Bank down",
+  "Bank up",
+  "Next view",
+  "Tap tempo",
+  "Save",
+];
+
+// Momentary: bit 6 of the type byte of a link or of a slot. The press toggles
+// the target and the release toggles it back. Only a loop and a rack preset
+// can have it.
+export const TARGET_MOMENTARY = 0x40;
+export const MOMENTARY_TYPES = [TargetType.loop, TargetType.rackPreset];
+export const MOMENTARY_HINT =
+  "Momentary: the press toggles it, the release toggles it back.";
+
+// A quick link is None, a loop or a rack preset: the position in the list is
+// the type's value.
+export const LINK_TYPE_OPTIONS = ["None", "Loop", "Rack preset"];
+// The type select of a slot of a view, in this order.
+export const VIEW_SLOT_TYPES = [
+  TargetType.none,
+  TargetType.loop,
+  TargetType.rackPreset,
+  TargetType.preset,
+  TargetType.bankPreset,
+  TargetType.function,
+];
+
+export const LinkTypeToHint: Partial<Record<TargetType, string>> = {
+  [TargetType.none]:
+    "Link the button to a loop or a rack preset: a press toggles it, and the pedal shows its name and icon on the button.",
+  [TargetType.loop]:
+    "A press toggles the loop. The pedal shows the loop's name on the button, lit while the loop is on.",
+  [TargetType.rackPreset]:
+    "A press toggles the rack preset. The pedal shows its name on the button, lit while it is on.",
+};
+
+// Three views of 8 slots, one slot per footswitch.
+export const VIEWS = 3;
+export const VIEW_SLOTS = 8;
+
+export type IViewSlot = {
+  type: TargetType;
+  // Kept apart from the type here; one byte with it on the pedal.
+  momentary: boolean;
+  // Loop 0-8, rack preset 0-127, controller preset 0-127, bank preset 0-7,
+  // function 0-4.
+  target: number;
+};
+
+export const LoopToggleToText: Record<LoopToggle, string> = {
+  [LoopToggle.unchanged]: "Keep",
   [LoopToggle.set]: "On",
   [LoopToggle.unset]: "Off",
+  [LoopToggle.toggle]: "Toggle",
 };
+
+// The states a loop control offers. A stored state that is not offered (a
+// Toggle written by something else) is still shown.
+export const LOOP_MESSAGE_STATES = [
+  LoopToggle.unchanged,
+  LoopToggle.set,
+  LoopToggle.unset,
+];
+export const RACK_PRESET_LOOP_STATES = [LoopToggle.set, LoopToggle.unset];
+
+// The option byte of a message (omni): the position in each list is the value
+// the pedal stores.
+export const RACK_OPTIONS = ["Apply", "Toggle"];
+// Except Rack: Toggle is stored as 2. Older editors kept the option byte when
+// the type changed, so a Rack message may hold a 1 left over from an
+// all-channels PC: 0 and 1 both mean Apply.
+export const RACK_OPTION_TOGGLE = 2;
+export const NOTE_OPTIONS = ["Note On", "Note Off"];
+export const NOTE_OPTION_OFF = 1;
+export const REALTIME_OPTIONS = ["Start", "Stop", "Continue"];
+export const BANK_OPTIONS = ["Up", "Down", "Jump"];
+export const BANK_OPTION_JUMP = 2;
+export const PRESET_OPTIONS = ["Engage", "Toggle"];
+export const SCROLL_OPTIONS = ["Up", "Down"];
+export const TAE_STATES = ["Off", "On", "Toggle"];
+export const TAE_STATE_TOGGLE = 2;
+export const FOOTSWITCH_MODES = [
+  "Presets",
+  "Loops",
+  "Rack",
+  "View 1",
+  "View 2",
+  "View 3",
+];
+// The modes from this one on are the views.
+export const FOOTSWITCH_MODE_VIEW_1 = 3;
+
+// BOSS WAZA Tube Amp Expander: the function is the message's ccNumber.
+export const TAE_FUNCTIONS = [
+  "RIG",
+  "FX LOOP",
+  "AMP CTL",
+  "COMP",
+  "DELAY",
+  "REVERB",
+  "SPEAKER OUT EQ",
+  "LINE OUT EQ",
+];
+export const TAE_FUNCTION_RIG = 0;
+export const TAE_FUNCTION_DELAY = 4;
+export const TAE_RIGS = 10;
+
+// A Delay message keeps its time in ccValue, in steps of 10 ms.
+export const DELAY_STEP_MS = 10;
 
 export interface IMidiContext {
   output?: MIDIOutput;
@@ -91,10 +278,16 @@ export interface IMidiCommsContext {
   sendControllerPreset(): void;
   requestRackPreset(presetIndex: number): void;
   sendRackPreset(): void;
+  // Reload: the shown preset again, and then the names of all of them.
+  reloadControllerPreset(): void;
+  reloadRackPreset(): void;
   requestRackLoopNames(): void;
   sendRackLoopNames(): void;
   requestControllerPresetIds(): void;
   requestRackPresetIds(): void;
+  // Asks for all three views.
+  requestViews(): void;
+  sendView(view: number, slots: IViewSlot[]): void;
   ping(): void;
   init(): boolean;
   requestFactoryReset(): void;
@@ -115,20 +308,49 @@ export enum CONTROLLER_FIRMWARE_UPDATE_ACK_CODE {
   STEP_FIRMWARE_READY = 4,
 }
 
+// A write to the pedal: sent, answered, or not answered in time.
+export type SaveStatus = "idle" | "saving" | "saved" | "noAnswer";
+
 export interface IStateContext {
+  // Nothing that was read from the pedal is true any more (a factory reset):
+  // back to how the editor starts, without edits and without views.
+  forgetPedal(): void;
+  // What the pedal sent: it replaces the shown preset and its edits.
   setControllerState(state: IControllerState): void;
   getControllerState(): IControllerState;
   setControllerCurrent(index: number): void;
   setControllerPresetName(name: string): void;
   setControllerTogglePresetName(name: string): void;
   setControllerPresetMode(mode: PresetMode): void;
+  setControllerLink(
+    linkType: TargetType,
+    linkTarget: number,
+    linkMomentary: boolean
+  ): void;
+  // The shown preset has edits the pedal doesn't have.
+  isControllerDirty(): boolean;
+  getControllerSaveStatus(): SaveStatus;
+  setControllerSaveStatus(status: SaveStatus): void;
+  // The pedal has this state now.
+  confirmControllerSaved(state: IControllerState): void;
+  // The copies that Copy keeps for Paste, in the editor only.
+  getMessageCopy(): IControllerMessageState | undefined;
+  setMessageCopy(message: IControllerMessageState): void;
+  getPresetCopy(): IPresetCopy | undefined;
+  setPresetCopy(preset: IPresetCopy): void;
+  pasteControllerPreset(preset: IPresetCopy): void;
   setControllerBankName(name: string): void;
   setControllerMessage(
     index: number,
     messageState: IControllerMessageState
   ): void;
+  // What the pedal sent: it replaces the shown preset and its edits.
   setRackState(state: IRackState): void;
   getRackState(): IRackState;
+  isRackDirty(): boolean;
+  getRackSaveStatus(): SaveStatus;
+  setRackSaveStatus(status: SaveStatus): void;
+  confirmRackSaved(state: IRackState): void;
   setRackCurrent(index: number): void;
   setRackPresetName(name: string): void;
   setRackBankName(name: string): void;
@@ -139,6 +361,9 @@ export interface IStateContext {
   getAllRackPresetIds(): PresetId[];
   setAllControllerPresetIds(presetIds: PresetId[]): void;
   setAllRackPresetIds(presetIds: PresetId[]): void;
+  // A view is undefined until the pedal has sent it.
+  getViews(): (IViewSlot[] | undefined)[];
+  setView(view: number, slots: IViewSlot[]): void;
   setDisplayFirmwareUpdateState(
     state: CONTROLLER_FIRMWARE_UPDATE_ACK_CODE
   ): void;
@@ -151,7 +376,16 @@ export interface IControllerState {
   toggleName: string;
   bankName: string;
   mode: PresetMode;
+  // The quick link: None, a loop or a rack preset. Sent to the pedal as two
+  // bytes after the options byte.
+  linkType: TargetType;
+  linkTarget: number;
+  // Kept apart from the type here; one byte with it on the pedal.
+  linkMomentary: boolean;
 }
+
+// What Copy takes of a preset: all of it but its place and its bank's name.
+export type IPresetCopy = Omit<IControllerState, "index" | "bankName">;
 
 export type IControllerMessageState = {
   action: MsgAction;
@@ -159,7 +393,9 @@ export type IControllerMessageState = {
   ccNumber: number;
   ccValue: number;
   pcNumber: number;
-  omni: boolean;
+  // The option byte. PC: 1 = all channels. The other types: see the lists
+  // above (RACK_OPTIONS and the ones after it).
+  omni: number;
   midiChannel: number;
   loops: LoopToggle[];
   rackPreset: number;
@@ -187,6 +423,8 @@ export enum SYSEX_REQUESTS {
   PING,
   RESET,
   SEND_DISPLAY_FIRMWARE,
+  REQUEST_VIEW_STATE,
+  SEND_VIEW_STATE,
 }
 export enum SYSEX_RESPONSES {
   RECEIVE_CONTROLLER_PRESET_STATE,
@@ -196,6 +434,7 @@ export enum SYSEX_RESPONSES {
   RECEIVE_RACK_LOOP_NAMES,
   PONG,
   RECEIVE_CONTROLLER_FIRMWARE_UPDATE_ACK,
+  RECEIVE_VIEW_STATE,
 }
 
 export const CONTROLLER_FIRMWARE_UPDATE_ACK_MSG = {
@@ -213,11 +452,36 @@ export const EMPTY_MESSAGE_STATE = {
   ccValue: 0,
   pcNumber: 0,
   midiChannel: 0,
-  omni: false,
+  omni: 0,
   rackPreset: 0,
   rackBank: 0,
   loops: Array.from({ length: 9 }).map(() => LoopToggle.unchanged),
 };
+
+// What a message holds when its type is chosen; every other field is 0. The
+// pedal's own message page uses the same values.
+export const MSG_TYPE_DEFAULTS: Partial<
+  Record<MsgType, Partial<IControllerMessageState>>
+> = {
+  [MsgType.note]: { ccValue: 100 },
+  [MsgType.delay]: { ccValue: 25 },
+  [MsgType.pcScroll]: { pcNumber: 0, rackPreset: 127 },
+  [MsgType.ccScroll]: { pcNumber: 0, rackPreset: 127, ccValue: 1 },
+  [MsgType.tae]: {
+    ccNumber: TAE_FUNCTION_DELAY,
+    omni: TAE_STATE_TOGGLE,
+    ccValue: 1,
+  },
+};
+
+// The types that send on the message's own MIDI channel.
+export const MSG_TYPES_WITH_CHANNEL = [
+  MsgType.pc,
+  MsgType.cc,
+  MsgType.note,
+  MsgType.pcScroll,
+  MsgType.ccScroll,
+];
 
 export const EMPTY_CONTROLLER_STATE: IControllerState = {
   messages: Array.from({ length: 8 }).map((_, index) => ({
@@ -229,7 +493,14 @@ export const EMPTY_CONTROLLER_STATE: IControllerState = {
   toggleName: "",
   bankName: "",
   mode: PresetMode.scene,
+  linkType: TargetType.none,
+  linkTarget: 0,
+  linkMomentary: false,
 };
+
+export const UNREAD_VIEWS: (IViewSlot[] | undefined)[] = Array.from({
+  length: VIEWS,
+}).map(() => undefined);
 
 export const EMPTY_RACK_STATE: IRackState = {
   index: 0,
@@ -253,6 +524,7 @@ export const DEFAULT_LOOP_NAMES = [
 export const RACK_LOOPS = 7;
 export const RACK_CHANNELS = 2;
 export const PRESETS_TO_BANK = 8;
+export const BANKS = 16;
 
 // The rack link: the pedal and the rack talk on MIDI channel 15 with CC 8
 // (ping), 23 and 24 (loop states). Message channels are stored 0-15 and shown

@@ -15,16 +15,19 @@ import {
 } from "@/consts";
 import { useMidiCommsContext } from "@/hooks/useMidiComms";
 import { useStateContext } from "@/hooks/useStateContext";
+import { cn } from "@/lib/utils";
 import React from "react";
 
 export const PresetSelector = ({
   pane,
   onPresetSelect,
   presetIndex,
+  className,
 }: {
   pane: EDITOR_PANE;
   onPresetSelect?: (presetIndex: number) => void;
   presetIndex?: number;
+  className?: string;
 }) => {
   const state = useStateContext();
   const { requestControllerPreset, requestRackPreset } = useMidiCommsContext();
@@ -44,11 +47,13 @@ export const PresetSelector = ({
       groupedPresets.push(presets.splice(0, PRESETS_TO_BANK));
     }
 
-    const selectedValue = presetIndex
-      ? presetIndex
-      : pane === EDITOR_PANE.CONTROL
-      ? controllerState.index
-      : rackState.index;
+    // presetIndex 0 is a preset too.
+    const selectedValue =
+      presetIndex !== undefined
+        ? presetIndex
+        : pane === EDITOR_PANE.CONTROL
+        ? controllerState.index
+        : rackState.index;
 
     const onSelect = (key: string) => {
       const select =
@@ -69,7 +74,7 @@ export const PresetSelector = ({
   ]);
   return (
     <Select value={selectedValue.toString()} onValueChange={onSelect}>
-      <SelectTrigger className="w-[280px] bg-slate-900 ">
+      <SelectTrigger className={cn("w-[280px] bg-slate-900", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -87,6 +92,9 @@ export const PresetSelector = ({
                   value={presetIndex.toString()}
                   key={`selectPreset-${presetIndex}`}
                 >
+                  {/* A rack preset has a number on the pedal: "012". */}
+                  {pane === EDITOR_PANE.RACK &&
+                    `${presetIndex.toString().padStart(3, "0")} `}
                   {`${BUTTON_LABELS[presetIndex % 8]}.${presetName}`}
                 </SelectItem>
               ))}

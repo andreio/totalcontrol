@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# the AmpliFIRE editor built on its own (vite.namplifire.config.ts)
+dist-namplifire

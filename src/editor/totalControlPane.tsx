@@ -1,16 +1,36 @@
 import { Button } from "@/components/ui/button";
-import { ArrowBigDown, ArrowBigUp, MonitorUpIcon } from "lucide-react";
+import {
+  ArrowBigDown,
+  ArrowBigUp,
+  ClipboardCheckIcon,
+  ClipboardPasteIcon,
+  MonitorDownIcon,
+  MonitorUpIcon,
+} from "lucide-react";
 import { PresetPage } from "./controllerEditor/presetPage";
 import { useMidiCommsContext } from "@/hooks/useMidiComms";
 import { useStateContext } from "@/hooks/useStateContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BUTTON_LABELS, EDITOR_PANE } from "@/consts";
+import { BANKS, BUTTON_LABELS, EDITOR_PANE, PRESETS_TO_BANK } from "@/consts";
+import { presetCopyOf } from "@/lib/utils";
 import { PresetSelector } from "./presetSelector";
+import { SaveStatusText } from "./saveStatusText";
 
 export const TotalControlPane = () => {
   const state = useStateContext();
-  const { sendControllerPreset, requestControllerPreset } =
-    useMidiCommsContext();
+  const {
+    sendControllerPreset,
+    requestControllerPreset,
+    reloadControllerPreset,
+  } = useMidiCommsContext();
+  const presetCopy = state.getPresetCopy();
+  // The same footswitch, one bank up or down. Nothing past the last bank.
+  const stepBank = (banks: number) => {
+    const index = state.getControllerState().index + banks * PRESETS_TO_BANK;
+    if (index >= 0 && index < BANKS * PRESETS_TO_BANK) {
+      requestControllerPreset(index);
+    }
+  };
   return (
     <Tabs
       defaultValue="A"
@@ -31,11 +51,7 @@ export const TotalControlPane = () => {
             className="w-full"
             size="sm"
             variant="ghost"
-            onClick={() =>
-              requestControllerPreset(
-                Math.min(state.getControllerState().index + 9, 127)
-              )
-            }
+            onClick={() => stepBank(1)}
           >
             Bank up
             <ArrowBigUp />
@@ -48,11 +64,7 @@ export const TotalControlPane = () => {
             className="w-full"
             size="sm"
             variant="ghost"
-            onClick={() =>
-              requestControllerPreset(
-                Math.max(state.getControllerState().index - 9, 0)
-              )
-            }
+            onClick={() => stepBank(-1)}
           >
             Bank down
             <ArrowBigDown />
@@ -72,15 +84,61 @@ export const TotalControlPane = () => {
                       (index % 8)
                   ].presetName
                 }
+                {state.isControllerDirty() &&
+                  index === state.getControllerState().index % 8 && (
+                    <span
+                      title="Unsaved changes"
+                      className="ml-2 size-2 shrink-0 rounded-full bg-amber-400"
+                    />
+                  )}
               </TabsTrigger>
             ))}
           </TabsList>
         </div>
-        <div className="flex items-center justify-end">
-          <Button onClick={sendControllerPreset}>
-            <MonitorUpIcon />
-            Save
-          </Button>
+        <div className="flex flex-col items-end justify-center gap-2">
+          <div className="flex items-center gap-3">
+            <SaveStatusText
+              dirty={state.isControllerDirty()}
+              status={state.getControllerSaveStatus()}
+            />
+            <Button onClick={sendControllerPreset}>
+              <MonitorUpIcon />
+              Save
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              title="Read this preset and the names from the pedal again"
+              onClick={reloadControllerPreset}
+            >
+              <MonitorDownIcon />
+              Reload
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                state.setPresetCopy(presetCopyOf(state.getControllerState()))
+              }
+            >
+              <ClipboardCheckIcon />
+              Copy preset
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!presetCopy}
+              title="Replaces all of this preset but its bank name. Save sends it to the pedal."
+              onClick={() =>
+                presetCopy && state.pasteControllerPreset(presetCopy)
+              }
+            >
+              <ClipboardPasteIcon />
+              Paste preset
+            </Button>
+          </div>
         </div>
         {/* <div>State: {JSON.stringify(state.get())}</div> */}
       </div>

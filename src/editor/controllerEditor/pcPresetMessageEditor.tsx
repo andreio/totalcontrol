@@ -36,11 +36,11 @@ export const PCPresetMessageEditor = ({
         <span>Send to all channels:</span>
         <Switch
           className="bg-slate-900"
-          checked={state.omni}
+          checked={!!state.omni}
           onCheckedChange={(val) =>
             setMessage(presetIndex, {
               ...state,
-              omni: val,
+              omni: +val,
               type: MsgType.pc,
             })
           }

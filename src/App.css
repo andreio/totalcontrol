@@ -15,6 +15,17 @@ html {
   height: 100%;
 }
 
+/* An open Select, menu or dialog locks the page's scrolling (Radix, through
+   react-remove-scroll) by setting overflow: hidden on body, with a margin
+   where the scrollbar was. Here body is a flex item as wide as its content,
+   so that took the scrollbars away and let body snap to the window's width:
+   the page jumped sideways. The lock keeps its hands off body's box instead;
+   it still swallows the wheel, touches and clicks outside the open list. */
+html body[data-scroll-locked] {
+  overflow: visible !important;
+  margin-right: 0 !important;
+}
+
 /* The Display pane is a full-window editor: it takes everything below the
    app's header and scrolls inside itself. Other panes are unaffected. */
 #root:has(> .display-pane-host) {
