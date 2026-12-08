@@ -101,9 +101,9 @@ const sent = (t: VirtualTransport, op: number, from = 0) => t.written.slice(from
 
 // ------------------------------------------------------------------ the schema, the chain
 
-test("the shipped schema (0xa21dcbde, the merged image's Room) and the Room's first (0x4413ad68) and the one before (0xf16697aa), kept", () => {
-  assert.equal(schema.hash, 0xa21dcbde);
-  assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [505, 330, 42]);
+test("the shipped schema (0x920b634d, the merged image's Room) and the Room's first (0x4413ad68) and the one before (0xf16697aa), kept", () => {
+  assert.equal(schema.hash, 0x920b634d);
+  assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [506, 330, 42]);
   assert.equal(room1.hash, 0x4413ad68);
   assert.deepEqual([room1.params.length, room1.nPreset, room1.blocks.length], [492, 322, 42]);
   assert.ok(roomOf(room1));

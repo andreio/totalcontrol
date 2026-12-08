@@ -6,9 +6,12 @@
 
 import { REPORT, FORBIDDEN, ProtocolError } from "./protocol.ts";
 import { ReportQueue, type Transport } from "./transport.ts";
+import type { FlashPort, FlashWire } from "./flash.ts";
 
 export const AMPLIFIRE_VID = 0x04d8;
 export const AMPLIFIRE_PID = 0x003f;
+/** The controller in its own bootloader (started with a footswitch held): nothing to do there. */
+export const AMPLIFIRE_BOOTLOADER_PID = 0x003c;
 
 // The parts of WebHID used here (TypeScript's DOM library does not have them).
 interface HidInputReportEvent extends Event {
@@ -61,12 +64,31 @@ export async function knownPedal(): Promise<HidDevice | undefined> {
   return (await h.getDevices()).find(isAmplifire);
 }
 
-/** The browser's chooser, showing AmpliFIREs only. Must be called from a click. */
-export async function choosePedal(): Promise<HidDevice | undefined> {
+/** The browser's chooser, showing AmpliFIREs only. Must be called from a click. `bootloader`:
+ * a controller in its own bootloader too (the Firmware section, to say so). */
+export async function choosePedal(bootloader = false): Promise<HidDevice | undefined> {
   const h = hid();
   if (!h) return undefined;
-  const picked = await h.requestDevice({ filters: [{ vendorId: AMPLIFIRE_VID, productId: AMPLIFIRE_PID }] });
-  return picked.find(isAmplifire);
+  const filters = [{ vendorId: AMPLIFIRE_VID, productId: AMPLIFIRE_PID }, ...(bootloader ? [{ vendorId: AMPLIFIRE_VID, productId: AMPLIFIRE_BOOTLOADER_PID }] : [])];
+  const picked = await h.requestDevice({ filters });
+  return picked.find((d) => isAmplifire(d) || (bootloader && d.vendorId === AMPLIFIRE_VID && d.productId === AMPLIFIRE_BOOTLOADER_PID));
+}
+
+/** An AmpliFIRE back after its controller restarted, if the page may still use it (a device with
+ * no serial number, as this one, usually loses the page's permission when it goes away: then
+ * none is found and he picks it again). Waits up to `ms`. */
+export async function pedalBack(ms: number, old?: HidDevice): Promise<HidDevice | undefined> {
+  const h = hid();
+  if (!h) return undefined;
+  const end = performance.now() + ms;
+  // (the controller detaches, waits two seconds and restarts: give it that before looking)
+  await new Promise((r) => setTimeout(r, 2500));
+  while (performance.now() < end) {
+    const d = (await h.getDevices()).find((x) => isAmplifire(x) && x !== old);
+    if (d) return d;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return undefined;
 }
 
 /** Calls `fn` when an AmpliFIRE is plugged in (one the page may use). Returns the undo. */
@@ -85,6 +107,8 @@ export class HidTransport implements Transport {
   readonly label = "USB";
   onGone: ((why: string) => void) | null = null;
   private readonly device: HidDevice;
+  /** Only the Firmware section's transport may send the firmware update's reports (B1-B3). */
+  private readonly update: boolean;
   private readonly queue = new ReportQueue();
   private closed = false;
   private readonly onReport = (e: Event) => {
@@ -97,12 +121,14 @@ export class HidTransport implements Transport {
     }
   };
 
-  private constructor(device: HidDevice) {
+  private constructor(device: HidDevice, update: boolean) {
     this.device = device;
+    this.update = update;
   }
 
-  /** Opens the device (another program holding it, such as the stock editor, makes this fail). */
-  static async open(device: HidDevice): Promise<HidTransport> {
+  /** Opens the device (another program holding it, such as the stock editor, makes this fail).
+   * `update`: the Firmware section's, which may send the firmware update's reports. */
+  static async open(device: HidDevice, opts: { update?: boolean } = {}): Promise<HidTransport> {
     if (!device.opened) {
       try {
         await device.open();
@@ -112,7 +138,7 @@ export class HidTransport implements Transport {
         );
       }
     }
-    const t = new HidTransport(device);
+    const t = new HidTransport(device, !!opts.update);
     device.addEventListener("inputreport", t.onReport);
     hid()?.addEventListener("disconnect", t.onDisconnect);
     return t;
@@ -120,7 +146,7 @@ export class HidTransport implements Transport {
 
   async write(report: Uint8Array): Promise<void> {
     if (this.closed) throw new ProtocolError("the pedal is not connected");
-    if (FORBIDDEN.includes(report[0])) {
+    if (FORBIDDEN.includes(report[0]) && !this.update) {
       throw new ProtocolError(`report ${report[0].toString(16)} is the firmware update's: never sent from here`);
     }
     const data = new Uint8Array(REPORT);
@@ -162,5 +188,30 @@ export class HidTransport implements Transport {
     } catch {
       // already gone
     }
+  }
+}
+
+/** The pedal's controller for the Firmware section: its own transport, which may send the update's
+ * reports; after the controller restarts, the pedal found again, or picked again by him
+ * (`pickAgain`: the page asks for a click, then the browser's list). */
+export class HidFlashPort implements FlashPort {
+  device: HidDevice;
+  private readonly pickAgain: () => Promise<HidDevice | undefined>;
+
+  constructor(device: HidDevice, pickAgain: () => Promise<HidDevice | undefined>) {
+    this.device = device;
+    this.pickAgain = pickAgain;
+  }
+
+  async open(): Promise<FlashWire> {
+    const t = await HidTransport.open(this.device, { update: true });
+    return { write: (r) => t.write(r), read: (ms) => t.read(ms), now: () => t.now(), close: () => t.close() };
+  }
+
+  async reopen(): Promise<boolean> {
+    const d = (await pedalBack(15000, this.device)) ?? (await this.pickAgain());
+    if (!d) return false;
+    this.device = d;
+    return true;
   }
 }

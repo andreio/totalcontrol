@@ -2,8 +2,8 @@
 // send jack, the Setup page's sections (the hardware's maps behind Advanced), the footswitch
 // lists, the stomp targets, plain errors, the credits, pedals of the images before (0xd085bcd0,
 // 0xf16697aa, the Room's first 0x4413ad68, the merged 0xde24022c, the input's 0xa8aba9ca (firmware
-// 1.0.0, input.test.ts), 1.1.0's 0x3601c24c (the pans, pan.test.ts): the shipped schema is 1.1.1's,
-// 0xa21dcbde, doubler.test.ts),
+// 1.0.0, input.test.ts), 1.1.0's 0x3601c24c (the pans, pan.test.ts), 1.1.1's 0xa21dcbde (the
+// Doubler's offset, doubler.test.ts): the shipped schema is 1.1.2's, 0x920b634d, startup.test.ts),
 // and the worst figures held until they are cleared.
 //
 //   node --test tests/amplifire/editor.test.ts
@@ -28,12 +28,16 @@ const ROOM1 = "../../src/amplifire/schemas/schema-4413ad68.json";
 const MERGED = "../../src/amplifire/schemas/schema-de24022c.json";
 const INPUT = "../../src/amplifire/schemas/schema-a8aba9ca.json";
 const PANS = "../../src/amplifire/schemas/schema-3601c24c.json";
+const DOUBLER = "../../src/amplifire/schemas/schema-a21dcbde.json";
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
-  assert.equal(schema.hash, 0xa21dcbde);
-  assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [505, 330, 42]);
+  assert.equal(schema.hash, 0x920b634d);
+  assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [506, 330, 42]);
   const kept = readdirSync(new URL("../../src/amplifire/schemas/", import.meta.url));
-  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  const doubler = Schema.parse(read(DOUBLER));
+  assert.equal(doubler.hash, 0xa21dcbde);
+  assert.deepEqual([doubler.params.length, doubler.nPreset, doubler.blocks.length], [505, 330, 42]);
   assert.ok(!kept.includes("schema-81adc59f.json"), "1.1.0's first schema, on no pedal: not kept");
   const pans = Schema.parse(read(PANS));
   assert.equal(pans.hash, 0x3601c24c);
@@ -53,7 +57,7 @@ test("the shipped schema is the newest image's; the ones before are kept for the
 });
 
 test("a pedal of an image before: edited with its own schema, not refused", async () => {
-  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c]] as const) {
+  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde]] as const) {
     const old = Schema.parse(read(path));
     // the editor's new schema against it: no editing (what connect.ts then switches away from)
     const fakeOld = new FakePedal(old);

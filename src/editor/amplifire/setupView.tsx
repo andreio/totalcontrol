@@ -6,13 +6,14 @@
 // calibration, the diagnostics' settings) is under "Advanced / hardware", closed at first.
 
 import React from "react";
-import { ChevronRight, RotateCcw, Save } from "lucide-react";
+import { Check, ChevronRight, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { groupParams, type SchemaParam } from "@/amplifire/schema";
 import { expressionTable, settingsSections, switchLabel, switchLists, type SettingsSection } from "@/amplifire/settings";
 import { INPUT_HELP, inputExplanation, inputOf, resetInput } from "@/amplifire/input";
+import { START_LAST_TEXT, startOf } from "@/amplifire/startup";
 import { getSession, useParam, useView, useEditable } from "./store";
 import { ParamGroups } from "./blockEditor";
 import { BackupRestore } from "./library";
@@ -253,9 +254,98 @@ function InputSettings({ section }: { section: SettingsSection }) {
           <RotateCcw />
           Back to defaults
         </Button>
-        <span className="text-[11px] text-slate-500">Heard at once; Store settings keeps them.</span>
+        <span className="text-[11px] text-slate-500">Heard at once, and saved on the pedal by themselves.</span>
       </div>
     </>
+  );
+}
+
+/** The system's settings; where the schema has "Start on" (1.1.2 on), it beside the start preset as
+ * one two-way choice: Start preset n, or The last one used (the number dimmed then). */
+function SystemSettings({ section }: { section: SettingsSection }) {
+  const s = getSession();
+  const view = useView();
+  const editable = useEditable();
+  const st = React.useMemo(() => startOf(s.schema), [s]);
+  const last = useParam(st?.last.index);
+  const start = useParam(st?.start.index);
+  if (!st) return <ParamGroups groups={groupParams(section.params)} columns={1} />;
+  const rest = section.params.filter((p) => p !== st.start && p !== st.last);
+  const lastUsed = last === st.lastUsed;
+  const name = view.presets?.[start]?.state === "ok" ? view.presets[start].name.trim() : "";
+  const radio = (on: boolean, raw: number) => (
+    <input
+      type="radio"
+      name="start-on"
+      className="accent-sky-500"
+      checked={on}
+      disabled={!editable}
+      onChange={() => s.setParam(st.last.index, raw)}
+    />
+  );
+  return (
+    <>
+      <div role="radiogroup" aria-label={st.last.name} className="flex flex-col gap-1.5">
+        <span className="text-[12px] text-slate-400">{st.last.name}</span>
+        <label className="flex items-center gap-2 text-[12px] text-slate-200">
+          {radio(!lastUsed, st.fixed)}
+          Start preset
+          <span className={cn("flex items-center gap-2", lastUsed && "opacity-40")}>
+            <span className="flex h-7 items-center rounded-md border border-slate-700 bg-slate-900">
+              <button
+                type="button"
+                disabled={!editable || lastUsed || start <= st.start.min}
+                className="h-full w-6 text-slate-400 hover:text-slate-100 disabled:opacity-30"
+                onClick={() => s.setParam(st.start.index, start - 1)}
+                aria-label="Start preset down"
+              >
+                -
+              </button>
+              <span className="w-8 text-center tabular-nums text-slate-100">{start + 1}</span>
+              <button
+                type="button"
+                disabled={!editable || lastUsed || start >= st.start.max}
+                className="h-full w-6 text-slate-400 hover:text-slate-100 disabled:opacity-30"
+                onClick={() => s.setParam(st.start.index, start + 1)}
+                aria-label="Start preset up"
+              >
+                +
+              </button>
+            </span>
+            <span className="truncate text-slate-400">{name}</span>
+          </span>
+        </label>
+        <label className="flex items-center gap-2 text-[12px] text-slate-200">
+          {radio(lastUsed, st.lastUsed)}
+          The last one used
+        </label>
+        <span className="text-[11px] leading-snug text-slate-500">{START_LAST_TEXT}</span>
+      </div>
+      {rest.length > 0 && <ParamGroups groups={groupParams(rest)} columns={1} />}
+    </>
+  );
+}
+
+/** The settings save themselves on the pedal: their state, quietly. */
+export function SettingsSaved() {
+  const view = useView();
+  const state = view.settingsSave;
+  return (
+    <span
+      className={cn("flex items-center gap-1.5 text-[12px]", state === "failed" ? "text-amber-300" : "text-slate-400")}
+      title="A setting you change is saved on the pedal two seconds after the last change"
+    >
+      {state === "failed" ? (
+        "Not saved on the pedal (see the message above)"
+      ) : state === "saved" && !view.flags.has("settings") ? (
+        <>
+          <Check className="size-3.5 text-green-400" />
+          Saved on the pedal
+        </>
+      ) : (
+        "Saving on the pedal..."
+      )}
+    </span>
   );
 }
 
@@ -263,12 +353,9 @@ const advancedOpen = { now: false };
 
 export function SetupView() {
   const s = getSession();
-  const view = useView();
-  const editable = useEditable();
   const sendDim = useSendTaken();
   const [open, setOpen] = React.useState(advancedOpen.now);
   const sections = React.useMemo(() => settingsSections(s.schema), [s]);
-  const changed = view.flags.has("settings");
   const hasExpr = s.has("expr") && !!s.schema.param("panel.ex_min0");
   const plain = sections.filter((x) => !x.advanced);
   const advanced = sections.filter((x) => x.advanced);
@@ -282,6 +369,8 @@ export function SetupView() {
           <ExpressionSettings section={x} />
         ) : x.id === "input" ? (
           <InputSettings section={x} />
+        ) : x.id === "system" ? (
+          <SystemSettings section={x} />
         ) : (
           <ParamGroups groups={groupParams(x.params)} columns={wide(x) ? 3 : 1} dim={x.id === "outputs" ? sendDim : undefined} />
         )}
@@ -301,21 +390,8 @@ export function SetupView() {
           <span className="text-[14px] font-semibold text-slate-100">Settings</span>
           <span className="text-[12px] text-slate-500">The same in every preset</span>
         </div>
-        <div className="ml-auto flex items-center gap-3">
-          {changed && (
-            <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
-              <span className="size-1.5 rounded-full bg-amber-400" />
-              Not stored
-            </span>
-          )}
-          <Button size="sm" variant="secondary" disabled={!editable || view.settingsStored !== "ok"} onClick={() => void s.revertSettings()}>
-            <RotateCcw />
-            Back to stored
-          </Button>
-          <Button size="sm" disabled={!editable} onClick={() => void s.storeSettings()} title="Keep these settings after the pedal is switched off">
-            <Save />
-            Store settings
-          </Button>
+        <div className="ml-auto">
+          <SettingsSaved />
         </div>
       </div>
       {plain.filter((x) => x.id === "footswitches").map(card)}

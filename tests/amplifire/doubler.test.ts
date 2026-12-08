@@ -52,7 +52,7 @@ test("the made schema (the Room's first image with the Doubler added) is the mer
   assert.deepEqual(fields(made), fields(merged));
   assert.deepEqual(made.blocks.map((b) => [b.id, b.first, b.count]), merged.blocks.map((b) => [b.id, b.first, b.count]));
   assert.equal(made.proto.op.big_rename, merged.proto.op.big_rename);
-  // and the shipped one (0xa21dcbde, firmware 1.1.1) has the delay as the merged image has it, but
+  // and the shipped one (0x920b634d, firmware 1.1.2; 1.1.1 took the Offset to 110 ms) has the delay as the merged image has it, but
   // for the Offset's top: 110 ms (it was 80)
   const delay = (x: Schema) => fields(x).filter((f) => f.startsWith("delay."));
   const offset = (x: Schema) => delay(x).find((f) => f.startsWith("delay.d_offset "))!;
@@ -62,7 +62,7 @@ test("the made schema (the Room's first image with the Doubler added) is the mer
 });
 
 test("the schema with the Doubler: its seventh mode and six parameters, every index in its place", () => {
-  assert.ok(schema.hash === 0xa21dcbde, "the shipped schema");
+  assert.ok(schema.hash === 0x920b634d, "the shipped schema");
   assert.deepEqual(mode.values, ["Digital", "Analog", "Tape", "Ping-pong", "Multi-tap", "Reverse", "Doubler"]);
   assert.ok(schema.params.every((p, i) => p.index === i));
   assert.deepEqual(schema.blockParams(delay).slice(-6).map((p) => [p.id, p.name]), [

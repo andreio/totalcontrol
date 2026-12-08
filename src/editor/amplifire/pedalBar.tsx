@@ -349,6 +349,7 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
               ["setup", "Setup"],
               // the developer's view, when asked for (About)
               ...(advanced ? [["diag", "Diagnostics"]] : []),
+              ["firmware", "Firmware"],
               ["about", "About"],
             ].map(([v, label]) => (
               <button
@@ -397,8 +398,9 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
   );
 }
 
-/** What the pane shows while no pedal is connected. */
-export function ConnectPanel() {
+/** What the pane shows while no pedal is connected. `onFirmware`: to the Firmware section (a pedal
+ * on Atomic's firmware, or one where no firmware answers). */
+export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
   const view = useView();
   const hid = hidSupport();
   const [busy, setBusy] = React.useState(false);
@@ -424,6 +426,11 @@ export function ConnectPanel() {
           {view.phase === "lost" ? "The pedal went away" : view.phase === "refused" ? "This pedal cannot be edited here" : "Connect your AmpliFIRE 12"}
         </div>
         {trouble && view.message && <p className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[13px] text-amber-200">{view.message}</p>}
+        {view.phase === "refused" && (view.dspSilent || (view.versions && view.versions.dsp[0] >= 3)) && onFirmware && (
+          <Button className="self-start" onClick={onFirmware}>
+            {view.dspSilent ? "Write a firmware to it" : "Install the NAM firmware"}
+          </Button>
+        )}
         {!hid.ok && (
           <p className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[13px] text-amber-200">
             {hid.why} You can still try the editor without a pedal.
@@ -444,8 +451,8 @@ export function ConnectPanel() {
         </div>
       </div>
       <ul className="flex flex-col gap-3 border-l border-slate-800 pl-6 text-[12px] leading-relaxed text-slate-400">
-        <li>Needs Chrome or Edge on a computer, and a pedal running the NAM firmware.</li>
-        <li>Changes are heard at once. Only Store, Store settings, uploads, erases and restores write to the pedal's memory. The firmware is never changed.</li>
+        <li>Needs Chrome or Edge on a computer, and a pedal running the NAM firmware. A pedal still on Atomic's firmware gets it under Firmware.</li>
+        <li>Changes are heard at once. Only Store, the settings (saved by themselves), uploads, erases and restores write to the pedal's memory. Only Firmware changes the firmware, when you ask.</li>
         <li>One program at a time can use the pedal: close any other AmpliFIRE editor first.</li>
       </ul>
     </section>

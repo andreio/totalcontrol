@@ -25,3 +25,8 @@ dist-ssr
 
 # the AmpliFIRE editor built on its own (vite.namplifire.config.ts)
 dist-namplifire
+
+# the AmpliFIRE firmware files the namplifire build serves (scripts/copy-amplifire-firmware.mjs):
+# binaries, never in git
+/public-namplifire
+/public/firmware

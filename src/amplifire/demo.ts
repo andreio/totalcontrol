@@ -6,6 +6,7 @@
 import { RealtimeFakeTransport, FakePedal } from "./fakePedal.ts";
 import { FakeGuitar } from "./fakePlayer.ts";
 import { pansOf } from "./pan.ts";
+import { NAM_VERSION } from "./firmwareManifest.ts";
 import { cabRecord, prepare } from "./irprep.ts";
 import { checkWord, MAGIC as NAM_MAGIC } from "./namModel.ts";
 import { buildBig } from "./protocol.ts";
@@ -101,8 +102,9 @@ const KEPT_OFF = 1 << 11;
 const LATE_AT = 150;
 
 export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
-  // (the image whose schema it is: 1.1.0 brought the pans)
-  const pedal = new FakePedal(schema, { firmware: pansOf(schema) ? [1, 1, 0] : [1, 0, 0] });
+  // (the image whose schema it is: the firmware the Firmware section offers; 1.0.0 before the pans)
+  const shippedVersion = NAM_VERSION.split(".").map(Number) as [number, number, number];
+  const pedal = new FakePedal(schema, { firmware: pansOf(schema) ? shippedVersion : [1, 0, 0] });
   const set = (key: string, value: number) => {
     const p = schema.param(key);
     if (p) pedal.values[p.index] = Math.min(p.max, Math.max(p.min, Math.round(value / p.step)));
@@ -293,7 +295,7 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
       const preLast = mem.get(ld) ?? 2150;
       pedal.account = {
         frame_typ: 6050 + Math.round(60 * r()),
-        frame_lim: Math.round(0.92 * 8333),
+        frame_lim: 7665, // (the Standard build's: firmware.ts BUILD_FIGURES)
         pre_need: 3900,
         pre_lim: 4978,
         pre_last: preLast,

@@ -36,8 +36,8 @@ export function AboutView() {
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-400">
             <li>What you change is heard at once and stays until the pedal is switched off.</li>
-            <li>Store keeps a preset; Store settings keeps the settings. Nothing else is written to the pedal's memory unless you upload, erase or restore.</li>
-            <li>The editor never changes the pedal's firmware.</li>
+            <li>Store keeps a preset; the pedal's settings are saved on it by themselves. Nothing else is written to the pedal's memory unless you upload, erase or restore.</li>
+            <li>The editor changes the pedal's firmware only under Firmware, when you ask.</li>
           </ul>
           <p className="text-[12px] text-slate-500">AmpliFIRE is a product of Atomic. This project is not made, endorsed or supported by Atomic.</p>
         </Card>

@@ -14,6 +14,7 @@ import { useAutoConnect } from "./connect";
 import { SetupView } from "./setupView";
 import { DiagView } from "./diagView";
 import { AboutView } from "./aboutView";
+import { FirmwareView } from "./firmwareView";
 import { useAdvanced } from "./prefs";
 
 /** The value App.tsx's pane selector uses for this pane. */
@@ -49,7 +50,7 @@ function PaneBody() {
     // side padding is narrower below 1440 px, so that the whole chain fits (chainView.tsx).
     <div className="flex w-full max-w-[1680px] flex-col gap-4 px-4 text-slate-200 [contain:inline-size] min-[1440px]:px-6">
       <PedalBar tab={tab} setTab={setTab} />
-      {offline && <ConnectPanel />}
+      {offline && tab !== "firmware" && <ConnectPanel onFirmware={() => setTab("firmware")} />}
       {tab === "sound" && (
         <>
           <div className={connected ? "" : "pointer-events-none opacity-50"} aria-disabled={!connected}>
@@ -78,6 +79,7 @@ function PaneBody() {
         ))}
       {tab === "setup" && (connected ? <SetupView /> : !offline && <p className="text-[13px] text-slate-400">Connect the pedal to edit its settings.</p>)}
       {tab === "diag" && advanced && (connected || view.phase === "mismatch") && <DiagView />}
+      {tab === "firmware" && <FirmwareView onGo={setTab} />}
       {tab === "about" && <AboutView />}
     </div>
   );

@@ -6,7 +6,7 @@ const RULES: [RegExp, string][] = [
   [/No device selected|NotFoundError|user cancel/i, ""],
   [
     /Atomic's own firmware/,
-    "This AmpliFIRE runs Atomic's original firmware. The editor works only with the NAM firmware. Nothing was changed on the pedal.",
+    "This AmpliFIRE runs Atomic's original firmware. The editor works only with the NAM firmware, which Firmware installs. Nothing was changed on the pedal.",
   ],
   [
     /DSP is silent|does not answer B4|does not answer B5|nothing answers/i,

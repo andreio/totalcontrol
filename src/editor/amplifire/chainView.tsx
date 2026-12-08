@@ -549,7 +549,7 @@ function LimitsRow() {
       <span className={cn("text-[11px]", off ? "text-amber-300/90" : "text-slate-500")}>
         Off: nothing is held back; too much switched on breaks the sound.
       </span>
-      {view.flags.has("settings") && <span className="text-[11px] text-slate-500">Store settings (Setup) keeps it.</span>}
+      {view.settingsSave !== "saved" && view.settingsSave !== "failed" && <span className="text-[11px] text-slate-500">Saving on the pedal...</span>}
       {warning && (
         <span role="alert" className="ml-auto flex items-center gap-1.5 text-[12px] font-medium text-red-300">
           <AlertTriangle className="size-3.5 shrink-0" />

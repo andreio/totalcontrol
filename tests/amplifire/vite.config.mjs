@@ -33,7 +33,11 @@ export default defineConfig({
       transformIndexHtml: () => [
         {
           tag: "script",
-          children: "Object.defineProperty(Navigator.prototype, 'hid', { get: () => undefined });",
+          // (AMPLIFIRE_FAKE_HID=1: a WebHID with no device in it and a chooser that finds none, for
+          // the Firmware section's pictures: nothing can be reached either way)
+          children: process.env.AMPLIFIRE_FAKE_HID
+            ? "Object.defineProperty(Navigator.prototype, 'hid', { get: () => ({ getDevices: async () => [], requestDevice: async () => { throw new DOMException('No device selected.', 'NotFoundError'); }, addEventListener() {}, removeEventListener() {} }) });"
+            : "Object.defineProperty(Navigator.prototype, 'hid', { get: () => undefined });",
           injectTo: "head-prepend",
         },
         {
@@ -45,5 +49,7 @@ export default defineConfig({
     },
   ],
   resolve: { alias: { "@": path.resolve(root, "./src") } },
+  // the firmware files, as the namplifire build serves them (scripts/copy-amplifire-firmware.mjs)
+  publicDir: path.resolve(root, "public-namplifire"),
   server: { hmr: false },
 });

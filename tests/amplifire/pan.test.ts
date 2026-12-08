@@ -18,6 +18,7 @@ import { PAN_HELP, PAN_KEYS, PAN_MOVES, isPan, panGains, panState, panText, pans
 import { parseRecord } from "../../src/amplifire/protocol.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
+import { NAM_VERSION } from "../../src/amplifire/firmwareManifest.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const schema = Schema.parse(read("../../src/amplifire/schema.json"));
@@ -30,7 +31,7 @@ const until = async (ok: () => boolean, what: string) => {
 };
 
 test("the schema: the two pans behind the preset level; everything after them two places on, by the same ids", () => {
-  assert.equal(schema.hash, 0xa21dcbde);
+  assert.equal(schema.hash, 0x920b634d);
   assert.equal(before.hash, 0xa8aba9ca);
   const pans = pansOf(schema)!;
   const show = (p: typeof pans.guitar) => [p.key, p.index, p.name, p.short, p.min, p.max, p.step, p.default, p.type, p.block];
@@ -39,13 +40,17 @@ test("the schema: the two pans behind the preset level; everything after them tw
   assert.equal(schema.param("out.level")!.index, 314);
   assert.ok(pans.reverb.index < schema.nPreset, "stored in each preset");
   assert.deepEqual(schema.blockParams(schema.block("out")!).map((p) => p.key), ["out.level", "out.pan", "out.rev_pan"]);
-  // the rest as it was, two places on behind out.level: the stored records go by the ids
-  assert.equal(schema.params.length, before.params.length + 2);
+  // the rest as it was, two places on behind out.level in 1.1.0's schema (the pans' own; 1.1.2 later
+  // put "Start on" behind sys.limits, startup.test.ts): the stored records go by the ids
+  const pans110 = Schema.parse(read("../../src/amplifire/schemas/schema-3601c24c.json"));
+  assert.equal(pans110.params.length, before.params.length + 2);
   for (const p of before.params) {
-    const q = schema.param(p.key)!;
+    const q = pans110.param(p.key)!;
     assert.equal(q.index, p.index + (p.index > 314 ? 2 : 0), p.key);
     assert.equal(q.id16, p.id16, p.key);
+    assert.equal(schema.param(p.key)!.id16, p.id16, `${p.key} in the shipped schema`);
   }
+  assert.deepEqual([pans110.param("out.pan")!.index, pans110.param("out.rev_pan")!.index], [315, 316]);
 });
 
 test("a pan said and typed as the pedal says it; a drag rests on the centre; the balance law", () => {
@@ -173,7 +178,7 @@ test("a preset round trip with the pans; a 1.0.0 record on 1.1.0, and the other 
   assert.equal(old.values.length, before.params.length);
 });
 
-test("a pedal on 1.0.0 edited with its own schema, no pans; the demo pedal on 1.1.0 with a preset panned as he asked", async () => {
+test("a pedal on 1.0.0 edited with its own schema, no pans; the demo pedal on the offered firmware with a preset panned as he asked", async () => {
   const { session: s } = await rig(before);
   try {
     assert.equal(s.getView().hello?.schemaHash, 0xa8aba9ca);
@@ -184,7 +189,7 @@ test("a pedal on 1.0.0 edited with its own schema, no pans; the demo pedal on 1.
   }
   const demo = startDemo(schema);
   try {
-    assert.deepEqual(demo.pedal.opts.firmware, [1, 1, 0]);
+    assert.deepEqual(demo.pedal.opts.firmware, NAM_VERSION.split(".").map(Number), "the firmware the Firmware section offers (1.1.0 brought the pans)");
     const k = demo.pedal.presets.findIndex((w) => parseRecord(schema, w)?.name.trim() === "Room Plate");
     const rec = parseRecord(schema, demo.pedal.presets[k])!;
     const { guitar, reverb } = pansOf(schema)!;

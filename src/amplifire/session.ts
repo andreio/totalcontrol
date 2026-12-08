@@ -32,6 +32,7 @@ import type { Bank, Schema } from "./schema.ts";
 import type { Transport } from "./transport.ts";
 import { hasRoomStore, roomSlots, sideTaps, SIDE_WORDS, type RoomPlace } from "./room.ts";
 import { decodeSummary, SUM_WORDS, type RoomSummary } from "./roomSummary.ts";
+import { startOf } from "./startup.ts";
 
 export const POLL_MS = 50;
 export const METER_MS = 100;
@@ -48,6 +49,14 @@ export const BUSY_METER_MS = 1000;
  * runs out by itself this long after it was last renewed: however a measurement ends (a stop, a
  * closed view, an error), the usual pace comes back. */
 export const LISTEN_LEASE_MS = 1500;
+
+/** The pedal's settings save themselves: stored this long after the last change of one (a run
+ * of changes stores once). */
+export const SETTINGS_SAVE_MS = 2000;
+
+/** Settings the firmware does not keep over a restart (forced off at power-up whatever is
+ * stored) or that are actions: a change of one stores nothing. */
+export const NOT_KEPT_SETTINGS = ["sys_diag.page", "sys_diag.act", "tuner.on"];
 
 /** One read of METERS as a measurement sees it: when it came (the transport's clock, ms), the
  * output's two peaks, the headroom input channel's peak, the clip flags. */
@@ -149,7 +158,14 @@ export interface SessionView {
   message: string;
   transport: string;
   hello: Hello | null;
+  /** The controller's version reply (B5): kept when the pedal is refused too (Atomic's firmware,
+   * another protocol), for the Firmware section. */
   versions: Versions | null;
+  /** DSP 1 did not answer the controller when connecting: no firmware runs. */
+  dspSilent: boolean;
+  /** The settings saving themselves: as stored ("saved"), a change waiting ("waiting"), being
+   * stored ("saving"), or the store refused ("failed"). */
+  settingsSave: "saved" | "waiting" | "saving" | "failed";
   /** The values on screen are the pedal's (read after connecting and after a preset change). */
   ready: boolean;
   preset: number;
@@ -179,6 +195,8 @@ const EMPTY: SessionView = {
   transport: "",
   hello: null,
   versions: null,
+  dspSilent: false,
+  settingsSave: "saved",
   ready: false,
   preset: 0,
   presetName: "",
@@ -222,6 +240,14 @@ export class Session {
   /** The listening lease: until when (performance.now()) METERS is read as fast as it comes. */
   private listenUntil = 0;
   private wasListening = false;
+  /** A setting changed and not stored yet, and when it is stored (SETTINGS_SAVE_MS after the last). */
+  private settingsDirty = false;
+  private settingsDueAt = 0;
+  /** A poll of this connection has been read (the settings flag at the first is the pedal's own). */
+  private lastCounterSeen = false;
+  /** Work that holds the store back (a level match): the settings wait for it. */
+  private holds = 0;
+  settingsSaveMs = SETTINGS_SAVE_MS;
   /** While listening: the reads not yet shown, held together, and when the meters were last shown. */
   private heldWords: Record<string, number> | null = null;
   private metersShownAt = 0;
@@ -460,6 +486,8 @@ export class Session {
     this.nextAccount = 0;
     this.listenUntil = 0;
     this.heldWords = null;
+    this.settingsDirty = false;
+    this.lastCounterSeen = false;
     this.cabCache.clear();
     this.lastCounter = -1;
     t.onGone = (why) => {
@@ -491,11 +519,21 @@ export class Session {
       const why = e instanceof Error ? e.message : String(e);
       await t.close();
       this.pedal = null;
-      this.update({ phase: e instanceof LinkTimeout ? "lost" : "refused", message: friendly(why) });
+      this.update({ phase: e instanceof LinkTimeout ? "lost" : "refused", message: friendly(why), versions: p.versionsSeen ?? null, dspSilent: p.silentSeen });
     }
   }
 
   async disconnect() {
+    // a setting changed and not stored yet is stored before letting go (a firmware write, another pedal)
+    if (this.settingsDirty && this.pedal && this.view.phase === "connected") {
+      const p = this.pedal;
+      this.settingsDirty = false;
+      try {
+        await this.saveSettings(p);
+      } catch {
+        // gone meanwhile: nothing to do
+      }
+    }
     this.gen++;
     this.listenUntil = 0;
     const p = this.pedal;
@@ -604,6 +642,13 @@ export class Session {
           await this.readStored(p, this.view.preset);
           continue;
         }
+        // the settings save themselves, after the last change, when nothing else holds the link
+        const saving = this.settingsDirty && this.view.phase === "connected" && this.view.ready && !busy && this.holds === 0;
+        if (saving && now >= this.settingsDueAt) {
+          this.settingsDirty = false;
+          await this.saveSettings(p);
+          continue;
+        }
         if (now >= this.nextPoll) {
           this.nextPoll = now + (busy ? BUSY_POLL_MS : POLL_MS);
           await this.doPoll(p);
@@ -691,6 +736,7 @@ export class Session {
           warning ? this.nextWarn : Infinity,
           diagnosing ? this.nextDiag : Infinity,
           tuning && this.tunerParams?.by === "request" ? this.nextTuner : Infinity,
+          saving ? this.settingsDueAt : Infinity,
           this.pendingDue()
         );
         await this.sleep(Math.max(1, due - performance.now()));
@@ -760,10 +806,16 @@ export class Session {
     const touched: number[] = [];
     let counted = 0;
     let presetChanged = false;
+    let settingEvents = 0;
     for (const ev of st.events) {
       if (ev.kind === "param") {
         counted++;
         const i = ev.index;
+        // a setting changed on the pedal (a knob, a footswitch, a gesture): saved as the editor's are
+        if (i >= this.schema.nPreset && i < this.values.length) {
+          settingEvents++;
+          this.markSettings(i);
+        }
         if (i < this.values.length && !this.pending.has(i) && !this.gestures.has(i)) {
           this.values[i] = ev.value;
           touched.push(i);
@@ -787,6 +839,10 @@ export class Session {
     if (!presetChanged && (v.preset !== st.preset || (v.flags.has("edited") && !st.flags.has("edited")))) {
       this.storedWanted = true;
     }
+    // the pedal says its settings are not stored, and no event said which: saved too (the cause
+    // unknown; not at the first poll of a connection, whatever the pedal held before)
+    if (st.flags.has("settings") && !v.flags.has("settings") && !settingEvents && this.lastCounterSeen) this.markSettings(-1);
+    this.lastCounterSeen = true;
     const same =
       v.preset === st.preset && v.flags.size === st.flags.size && [...st.flags].every((f) => v.flags.has(f));
     if (!same) this.update({ preset: st.preset, flags: st.flags });
@@ -803,7 +859,59 @@ export class Session {
     this.values[index] = r;
     this.pending.set(index, r);
     this.changed([index]);
+    if (index >= this.schema.nPreset) this.markSettings(index);
     this.wake();
+  }
+
+  /** A setting changed (index; -1: the pedal says so, not which): the settings are stored
+   * SETTINGS_SAVE_MS after the last such change. One the firmware does not keep stores nothing. */
+  private markSettings(index: number) {
+    if (index >= 0 && NOT_KEPT_SETTINGS.includes(this.schema.params[index]?.key ?? "")) return;
+    this.settingsDirty = true;
+    this.settingsDueAt = performance.now() + this.settingsSaveMs;
+    if (this.view.settingsSave !== "waiting") this.update({ settingsSave: "waiting" });
+    this.wake();
+  }
+
+  /** Holds the settings' own store back while work runs that must have the link to itself (a
+   * level match); returns the release. */
+  holdSettings(): () => void {
+    this.holds++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.holds--;
+      this.wake();
+    };
+  }
+
+  /** Stores the settings as they are (the values on their way first). With "Start on: Last used",
+   * the preset the pedal remembered in its stored settings is kept: it is set in use first (the
+   * pedal writes it into the stored settings alone, so the settings in use still have the older). */
+  private async saveSettings(p: Pedal) {
+    this.update({ settingsSave: "saving" });
+    try {
+      await this.flush(p);
+      await this.keepRemembered(p);
+      await p.store("settings");
+      this.update({ settingsStored: "ok", settingsSave: this.settingsDirty ? "waiting" : "saved" });
+    } catch (e) {
+      if (e instanceof LinkTimeout) throw e;
+      this.update({ settingsSave: "failed" });
+      this.notify("error", `The settings could not be saved on the pedal: ${e instanceof Refused ? refusedText(e.statusName) : e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private async keepRemembered(p: Pedal) {
+    const st = startOf(this.schema);
+    if (!st || this.values[st.last.index] !== st.lastUsed) return;
+    const words = await p.blobRead("settings");
+    const rec = words ? parseRecord(this.schema, words) : undefined;
+    const kept = rec?.kind === "settings" ? rec.values.get(st.start.id16 & 0xffff) : undefined;
+    if (kept === undefined || kept === this.values[st.start.index]) return;
+    this.values[st.start.index] = await p.set(st.start.index, kept);
+    this.changed([st.start.index]);
   }
 
   /** While a control is held, what the pedal reports for it does not move it. */
@@ -1003,8 +1111,11 @@ export class Session {
   /** The settings as they are now become the stored settings. */
   async storeSettings() {
     const ok = await this.guarded("Storing the settings", async (p) => {
+      this.settingsDirty = false;
       await this.flush(p);
+      await this.keepRemembered(p);
       await p.store("settings");
+      this.update({ settingsSave: "saved" });
       return true;
     });
     if (ok) {
@@ -1015,6 +1126,7 @@ export class Session {
 
   /** The stored settings become the current ones again. */
   async revertSettings() {
+    this.settingsDirty = false;
     await this.guarded("Loading the stored settings", async (p) => {
       this.pending.clear();
       await p.load("settings");
@@ -1305,9 +1417,10 @@ export class Session {
       this.values[lo.index] = await p.get(lo.index);
       this.values[hi.index] = await p.get(hi.index);
       this.changed([lo.index, hi.index]);
+      this.markSettings(lo.index);
       return true;
     });
-    if (ok) this.notify("info", `Expression pedal ${pedal + 1} calibrated. Store the settings to keep it.`);
+    if (ok) this.notify("info", `Expression pedal ${pedal + 1} calibrated. It is saved on the pedal by itself.`);
   }
 }
 

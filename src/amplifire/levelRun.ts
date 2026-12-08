@@ -219,6 +219,17 @@ export class LevelRun {
    * nothing stored). */
   async start() {
     const s = this.s;
+    // (the settings' own store waits for the run: it has the link)
+    const release = s.holdSettings();
+    try {
+      await this.run();
+    } finally {
+      release();
+    }
+  }
+
+  private async run() {
+    const s = this.s;
     this.snapshot = snapshotOf(s);
     this.globals = GLOBAL_LEVELS.map((k) => s.schema.param(k)).map((p) => (p ? s.values[p.index] : 0));
     this.offs.push(
@@ -442,6 +453,16 @@ export class LevelRun {
    * current, and keeps the old levels for an undo. */
   async apply() {
     if (this.step.kind !== "done") return;
+    const release = this.s.holdSettings();
+    try {
+      await this.applyHeld();
+    } finally {
+      release();
+    }
+  }
+
+  private async applyHeld() {
+    if (this.step.kind !== "done") return;
     const s = this.s;
     const rows = this.step.plan.filter((r) => r.after !== r.before);
     const snap = snapshotOf(s);
@@ -466,6 +487,15 @@ export async function undoLast(
 ): Promise<{ undone: number[]; notes: string[] } | null> {
   const u = lastRuns.get(s);
   if (!u || s.getView().phase !== "connected") return null;
+  const release = s.holdSettings();
+  try {
+    return await undoHeld(s, u, progress);
+  } finally {
+    release();
+  }
+}
+
+async function undoHeld(s: Session, u: Applied, progress: (done: number, total: number) => void): Promise<{ undone: number[]; notes: string[] }> {
   const snap = snapshotOf(s);
   progress(0, u.rows.length);
   const { stored, notes } = await writeLevels(

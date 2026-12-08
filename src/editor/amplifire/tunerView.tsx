@@ -227,7 +227,7 @@ export function TunerView() {
             <span className="text-[11px] leading-snug text-slate-500">Mute: the guitar is silent while you tune (the AUX input still plays). Thru: you hear it.</span>
           </div>
         )}
-        <span className="border-t border-slate-800 pt-2 text-[11px] leading-snug text-slate-500">Store settings (Setup) keeps them.</span>
+        <span className="border-t border-slate-800 pt-2 text-[11px] leading-snug text-slate-500">Saved on the pedal by themselves.</span>
       </section>
     </div>
   );

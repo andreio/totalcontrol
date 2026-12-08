@@ -365,11 +365,11 @@ test("the .rir file: format 2 carries the summaries behind the sides; both forma
   assert.throws(() => roomFile(x, "naïve"), /printable ASCII/);
 });
 
-/** The merged image's mkrevir.py (read only; the frozen tree beside its schema,
- * build/next/early/tree/tools, or $AMPLIFIRE_NEXT): its .rir file of format 2 for the synthetic
+/** The firmware tree's mkrevir.py (read only; ~/projects/amplifire-nam/tools, or $AMPLIFIRE_NEXT;
+ * until 2026-12-08 a frozen staging tree in its build/, which a cleanup removed): its .rir file of format 2 for the synthetic
  * room, or why there is none. Nothing is written there (-B, sys.dont_write_bytecode). */
 function liveRir(): Buffer | string {
-  const tools = process.env.AMPLIFIRE_NEXT || join(homedir(), "projects/amplifire-nam/build/next/early/tree/tools");
+  const tools = process.env.AMPLIFIRE_NEXT || join(homedir(), "projects/amplifire-nam/tools");
   if (!existsSync(join(tools, "mkrevir.py"))) return `no ${join(tools, "mkrevir.py")}`;
   const out = join(DIR, "live.rir");
   const code =

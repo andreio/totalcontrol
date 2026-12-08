@@ -1,7 +1,7 @@
 // The pedal's input since schema 0xa8aba9ca (amplifire-nam schema/blocks/in.toml, 2026-12-06): the
 // guitar's trim and the hand-over between its two channels in Setup, "Back to defaults" for them,
 // the hand-over marked on the quiet channel's meter, and the red light for real clipping only, on
-// this schema (kept for firmware 1.0.0; 1.1.0's 0x3601c24c and the shipped 0xa21dcbde, 1.1.1, have them as it has) and on
+// this schema (kept for firmware 1.0.0; 1.1.0's 0x3601c24c, 1.1.1's 0xa21dcbde and the shipped 0x920b634d, 1.1.2, have them as it has) and on
 // the one before (0xde24022c), which has neither the settings nor the clip flag's new meaning.
 //
 //   node --test tests/amplifire/input.test.ts
@@ -38,7 +38,7 @@ const until = async (ok: () => boolean, what: string) => {
 };
 
 test("the five settings, as the schema has them; a schema before them has none", () => {
-  assert.equal(schema.hash, 0xa21dcbde);
+  assert.equal(schema.hash, 0x920b634d);
   const show = (k: string) => {
     const x = schema.param(k)!;
     return [x.name, x.unit, x.min * x.step, x.max * x.step, x.default * x.step];

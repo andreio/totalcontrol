@@ -247,6 +247,9 @@ export class Link {
 export class Pedal extends Link {
   hello?: Hello;
   versionsSeen?: Versions | null;
+  /** DSP 1 did not answer the controller's ping: no firmware runs (the Firmware section offers
+   * to write one). */
+  silentSeen = false;
 
   // ---- who is there
   /** True once DSP 1 has sent the PIC a good frame (our firmware does at start-up). */
@@ -302,6 +305,7 @@ export class Pedal extends Link {
       if (!alive) await this.t.sleep(400);
     }
     if (!alive) {
+      this.silentSeen = true;
       throw new ProtocolError(
         "The pedal's USB answers but its DSP is silent: no firmware running, or it is still starting."
       );

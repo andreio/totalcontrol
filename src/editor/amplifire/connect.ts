@@ -9,7 +9,19 @@ import { getMarks, getSession, knownSchema, shipped, switchSchema } from "./stor
 
 let demo: Demo | null = null;
 
+/** While the Firmware section writes, nothing else may open the pedal (it restarts on the way). */
+let flashing = false;
+export const setFlashing = (on: boolean) => {
+  flashing = on;
+};
+export const isFlashing = () => flashing;
+
+/** The pedal's USB device as last connected (the Firmware section writes through it). */
+let lastDevice: HidDevice | null = null;
+export const pedalDevice = () => lastDevice;
+
 export async function connectDevice(d: HidDevice) {
+  lastDevice = d;
   let s = getSession();
   demo?.stop();
   demo = null;
@@ -53,7 +65,7 @@ export async function connectDemo() {
 export function useAutoConnect() {
   React.useEffect(() => {
     const s = getSession();
-    const idle = () => ["idle", "lost"].includes(s.getView().phase);
+    const idle = () => ["idle", "lost"].includes(s.getView().phase) && !flashing;
     if (hidSupport().ok && idle()) {
       void knownPedal().then((d) => {
         if (d && idle()) void connectDevice(d);
