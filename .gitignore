@@ -28,5 +28,5 @@ dist-namplifire
 
 # the AmpliFIRE firmware files the namplifire build serves (scripts/copy-amplifire-firmware.mjs):
 # binaries, never in git
-/public-namplifire
+/public-namplifire/firmware
 /public/firmware
