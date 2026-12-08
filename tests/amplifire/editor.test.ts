@@ -162,7 +162,7 @@ test("the credits: every project with its licence and a link; the placeholders m
   assert.match(MIT_TEXT, /^Permission is hereby granted, free of charge/);
   assert.ok(!CONTACT_IS_PLACEHOLDER && /^[^@\s]+@oed\.ro$/.test(CONTACT_EMAIL), "the owner's address, set 2026-12-08");
   assert.equal(MADE_BY.url, "https://oed.ro");
-  assert.match(MADE_BY_TEXT, /oed\.ro/, "the owner's line, 2026-12-08");
+  assert.match(MADE_BY_TEXT, /oed\.ro/i, "the owner's line, 2026-12-08");
 });
 
 test("the worst figures: held until cleared, not for two seconds", async () => {

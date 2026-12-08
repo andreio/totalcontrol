@@ -10,7 +10,7 @@ export const CONTACT_IS_PLACEHOLDER = CONTACT_EMAIL.endsWith(".invalid");
 /** Who made it (the page's "made by" section). */
 export const MADE_BY = { name: "OED", url: "https://oed.ro" };
 /** The line under the "made by" link (the owner's, 2026-12-08). */
-export const MADE_BY_TEXT = "Developed in collaboration with oed.ro.";
+export const MADE_BY_TEXT = "Developed in collaboration with OED.ro.";
 
 export interface Credit {
   /** The pedal's block (or part) it went into. */

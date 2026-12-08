@@ -8,15 +8,16 @@ import { AmplifirePane } from "@/editor/amplifire/amplifirePane";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <main className="flex min-h-screen flex-col items-center bg-slate-950 py-6">
+    <main className="flex min-h-screen flex-col items-center bg-slate-950 pb-14 pt-6">
       <AmplifirePane />
-      {/* the owner, 2026-12-08: "developed in collaboration with oed.ro", with a link back to the site */}
-      <footer className="mt-6 pb-2 text-center text-[12px] text-slate-500">
-        Developed in collaboration with{" "}
-        <a href="https://oed.ro/" className="text-sky-300 hover:underline">
-          oed.ro
-        </a>
-      </footer>
     </main>
+    {/* the owner, 2026-12-08: "Show the developed in collaboration with OED.ro at the bottom so it's visible
+        everywhere": fixed to the window's bottom edge, over every tab and state, with the link back to the site */}
+    <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 py-2 text-center text-[12px] text-slate-400 backdrop-blur">
+      Developed in collaboration with{" "}
+      <a href="https://oed.ro/" className="font-medium text-sky-300 hover:underline">
+        OED.ro
+      </a>
+    </footer>
   </StrictMode>
 );
