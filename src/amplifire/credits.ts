@@ -3,8 +3,8 @@
 // files (the links and the licences as read in each repository); NAM's MIT notices from its
 // repositories' LICENSE files (2026-12-04).
 
-/** The address people write to. A PLACEHOLDER: the owner puts the real address here. */
-export const CONTACT_EMAIL = "CONTACT-ADDRESS-TO-BE-SET@example.invalid";
+/** The address people write to (the owner's, 2026-12-08). */
+export const CONTACT_EMAIL = "totaltotal@oed.ro";
 export const CONTACT_IS_PLACEHOLDER = CONTACT_EMAIL.endsWith(".invalid");
 
 /** Who made it (the page's "made by" section). */

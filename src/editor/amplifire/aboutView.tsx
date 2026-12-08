@@ -82,8 +82,8 @@ export function AboutView() {
       <div className="flex flex-col gap-4">
         <Card title="Made by">
           <A href={MADE_BY.url}>{MADE_BY.name}</A>
-          {/* PLACEHOLDER (credits.ts MADE_BY_TEXT): the owner's text about OED */}
-          <p className="text-[13px] text-amber-300/90">{MADE_BY_TEXT}</p>
+          {/* credits.ts MADE_BY_TEXT: the owner's text about OED; not shown while it is still the bracketed placeholder */}
+          {!/^\[.*\]$/.test(MADE_BY_TEXT) && <p className="text-[13px] text-slate-300">{MADE_BY_TEXT}</p>}
         </Card>
         <Card title="Contact">
           {/* PLACEHOLDER (credits.ts CONTACT_EMAIL): the owner sets the address */}

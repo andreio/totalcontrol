@@ -160,7 +160,7 @@ test("the credits: every project with its licence and a link; the placeholders m
   assert.ok(CREDITS.some((c) => c.project === "hx-stomp-nam" && c.licence === "GPL-3.0"));
   assert.ok(NAM_COPYRIGHTS.every((l) => /Steven Atkinson/.test(l)));
   assert.match(MIT_TEXT, /^Permission is hereby granted, free of charge/);
-  assert.ok(CONTACT_IS_PLACEHOLDER && CONTACT_EMAIL.endsWith(".invalid"), "the address is the owner's to set");
+  assert.ok(!CONTACT_IS_PLACEHOLDER && /^[^@\s]+@oed\.ro$/.test(CONTACT_EMAIL), "the owner's address, set 2026-12-08");
   assert.equal(MADE_BY.url, "https://oed.ro");
   assert.match(MADE_BY_TEXT, /^\[.*\]$/, "marked as a placeholder");
 });
