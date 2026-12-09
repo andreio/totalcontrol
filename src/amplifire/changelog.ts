@@ -18,6 +18,7 @@ export const CHANGELOG: ReadonlyArray<{
       "Fuzz Face Ge with Source set to Guitar now reacts to a wah switched on in front of it as a real chain does: the fuzz loads the wah and moves its sweep, and the guitar's volume acts in front of the wah.",
       "Fix the Doubler when Detune is set back to 0 or Looseness is raised while detuned: a double could run ahead of the guitar.",
       "If the parameter table cannot be copied at start-up, the pedal now still plays and shows SDRAM BAD instead of stopping.",
+      "Editor: moving pictures for the rotary speaker (the horn and the drum at their speeds and ramps) and for the reverb (each type's decay over time, its early reflections, the Hall's bass and treble).",
     ],
   },
   {

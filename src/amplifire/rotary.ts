@@ -69,6 +69,25 @@ export function rotaryMixFollow(schema: Schema, p: SchemaParam, next: number, va
   return [];
 }
 
+/** The rotors' time constants at Ramp time 100 % (fx-rotary.md 3: a 122XB measured), seconds to 63 %
+ * of a change of speed, up and down; Ramp time scales all four. */
+export const ROTOR_TAU = { horn: { up: 0.3, down: 0.33 }, drum: { up: 1.83, down: 1.6 } };
+
+/** Where the rotors are headed at the speed switch's value (Hz): Slow and Fast as rotorSpeeds; Stop 0,
+ * which they coast to on their slowing-down time constants. */
+export function rotorTargets(speed: number, slowHz: number, fastHz: number): { horn: number; drum: number } {
+  return rotorSpeeds(speed, slowHz, fastHz) ?? { horn: 0, drum: 0 };
+}
+
+/** A rotor's speed (Hz) dt seconds on, as the model moves it (fx-rotary.md 3: v += a (target - v) a
+ * cycle, the time constant up or down by the direction, times Ramp time; snapped to the target within
+ * 0.05 rpm). */
+export function rotorStep(v: number, target: number, dt: number, tau: { up: number; down: number }, ramp: number): number {
+  const t = (target > v ? tau.up : tau.down) * Math.max(0.01, ramp);
+  const next = target + (v - target) * Math.exp(-dt / t);
+  return Math.abs(next - target) * 60 < 0.05 ? target : next;
+}
+
 /** The rotors' speeds (Hz) at the speed switch's value (Slow, Fast; Stop: null, they coast to a halt). */
 export function rotorSpeeds(speed: number, slowHz: number, fastHz: number): { horn: number; drum: number } | null {
   if (speed === 0) return { horn: slowHz, drum: slowHz * DRUM_SLOW };

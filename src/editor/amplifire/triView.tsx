@@ -2,11 +2,12 @@
 // slow wave (a third of a turn apart), as wide as its intensity; the left output takes the
 // left and centre voices, the right one the centre and right voices. Drawn by hand each
 // frame (no re-render); still when the person asked for less motion or the mode is Static. In the
-// Rotary mode (firmware 1.3) the block is the rotary speaker instead: its rotors' speeds.
+// Rotary mode (firmware 1.3) the block is the rotary speaker instead: its horn and drum seen from above,
+// turning at the speeds set and changing speed as the model does (RotaryPicture).
 
 import React from "react";
 import type { SchemaParam } from "@/amplifire/schema";
-import { DRUM_RAMP_S, HORN_RAMP_S, rotorSpeeds } from "@/amplifire/rotary";
+import { DRUM_RAMP_S, HORN_RAMP_S, ROTOR_TAU, rotorStep, rotorTargets } from "@/amplifire/rotary";
 import { getSession, useParams, useReducedMotion } from "./store";
 import { useWidth } from "./geometry";
 
@@ -59,7 +60,7 @@ export function TriView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced]);
 
-  if (/^rotary$/i.test(mode)) return <RotaryHeadline />;
+  if (/^rotary$/i.test(mode)) return <RotaryPicture />;
   if (P.voices.some((p) => !p)) return null;
   const H = 132;
   const laneY = (i: number) => 28 + i * 36;
@@ -114,28 +115,156 @@ export function TriView() {
   );
 }
 
-/** The rotary speaker: the speed it is switched to and what the horn and the drum turn at, and how
- * long they take to get there (Ramp time scales both: fx-rotary.md 3). */
-function RotaryHeadline() {
+/** The rotor's colour: the tri chorus's sky blue, warming towards amber as the amplifier is driven. */
+function driveTint(drive: number): string {
+  const t = Math.min(1, Math.max(0, drive)) * 0.85;
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
+  return `rgb(${mix(56, 251)}, ${mix(189, 191)}, ${mix(248, 36)})`;
+}
+
+const hzText = (x: number) => `${x < 1 ? x.toFixed(2) : x.toFixed(1)} Hz \u00b7 ${Math.round(x * 60)} rpm`;
+
+/** The rotary speaker seen from above: the horn (left) and the drum (right) turning at the speeds the
+ * parameters give (the drum at 40/48 of the horn's Slow, 342/400 of its Fast), each changing speed on
+ * its own time constants times Ramp time, coasting to a halt on Stop; a microphone each side, its
+ * level swinging as the rotors turn by Depth; one rotor fainter by Horn/drum; warmer by Drive. Follows
+ * the editor's values, not the pedal's rotors. Still (and dimmed) while the block is off, still for
+ * less motion: the speeds then are the ones set. */
+function RotaryPicture() {
   const s = getSession();
   const P = React.useMemo(() => {
     const get = (k: string) => s.schema.param(k);
-    return { speed: get("tri.rt_speed"), slow: get("tri.rt_slow"), fast: get("tri.rt_fast"), ramp: get("tri.rt_ramp") };
+    return {
+      on: get("tri.on"),
+      speed: get("tri.rt_speed"),
+      slow: get("tri.rt_slow"),
+      fast: get("tri.rt_fast"),
+      ramp: get("tri.rt_ramp"),
+      bal: get("tri.rt_bal"),
+      depth: get("tri.rt_depth"),
+      drive: get("tri.rt_drive"),
+    };
   }, [s]);
   const values = useParams(Object.values(P).flatMap((p) => (p ? [p.index] : [])));
-  if (!P.speed) return null;
+  const reduced = useReducedMotion();
+  const [ref, w] = useWidth<HTMLDivElement>();
   const v = (p: SchemaParam | undefined, d: number) => (p ? values[p.index] * p.step : d);
-  const speed = values[P.speed.index];
-  const name = P.speed.values[speed] ?? "";
-  const r = rotorSpeeds(speed, v(P.slow, 0.8), v(P.fast, 6.67));
+  const on = !P.on || values[P.on.index] !== 0;
+  const speed = P.speed ? values[P.speed.index] : 0;
+  const target = rotorTargets(speed, v(P.slow, 0.8), v(P.fast, 6.67));
   const ramp = v(P.ramp, 100) / 100;
-  const secs = (x: number) => (x < 10 ? x.toFixed(1) : Math.round(x).toString());
-  const hz = (x: number) => `${x < 1 ? x.toFixed(2) : x.toFixed(1)} Hz (${Math.round(x * 60)} rpm)`;
+  const bal = v(P.bal, 0) / 100;
+  const depth = v(P.depth, 100) / 100;
+  const tint = driveTint(v(P.drive, 0) / 100);
+  const hornW = Math.max(0.15, Math.min(1, 1 + bal));
+  const drumW = Math.max(0.15, Math.min(1, 1 - bal));
+  const H = 132;
+  const cy = 60;
+  const geo = { cxH: 48 + (w - 96) * 0.3, cxD: 48 + (w - 96) * 0.72, rH: 34, rD: 40 };
+  const live = React.useRef({ target, ramp, depth, hornW, drumW, geo });
+  live.current = { target, ramp, depth, hornW, drumW, geo };
+  // the rotors' speeds and angles, kept from frame to frame (they start turning at the speed set)
+  const motion = React.useRef({ horn: target.horn, drum: target.drum, aH: 0, aD: 0 });
+  const horn = React.useRef<SVGGElement>(null);
+  const drum = React.useRef<SVGGElement>(null);
+  const meters = [React.useRef<SVGRectElement>(null), React.useRef<SVGRectElement>(null)];
+  const texts = [React.useRef<SVGTextElement>(null), React.useRef<SVGTextElement>(null)];
+
+  React.useEffect(() => {
+    if (reduced || !on) return;
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const m = motion.current;
+      const L = live.current;
+      m.horn = rotorStep(m.horn, L.target.horn, dt, ROTOR_TAU.horn, L.ramp);
+      m.drum = rotorStep(m.drum, L.target.drum, dt, ROTOR_TAU.drum, L.ramp);
+      m.aH = (m.aH + 360 * m.horn * dt) % 360;
+      m.aD = (m.aD + 360 * m.drum * dt) % 360;
+      horn.current?.setAttribute("transform", `rotate(${m.aH} ${L.geo.cxH} ${cy})`);
+      drum.current?.setAttribute("transform", `rotate(${m.aD} ${L.geo.cxD} ${cy})`);
+      // each microphone: louder as a rotor's mouth faces it, by Depth (left at 180 degrees, right at 0)
+      [180, 0].forEach((mic, i) => {
+        const facing = (a: number) => (1 + Math.cos(((a - mic) * Math.PI) / 180)) / 2;
+        const g = (L.hornW * (1 - L.depth * (1 - facing(m.aH))) + L.drumW * (1 - L.depth * (1 - facing(m.aD)))) / (L.hornW + L.drumW);
+        meters[i].current?.setAttribute("height", String(56 * g));
+        meters[i].current?.setAttribute("y", String(cy + 28 - 56 * g));
+      });
+      texts[0].current && (texts[0].current.textContent = `horn ${hzText(m.horn)}`);
+      texts[1].current && (texts[1].current.textContent = `drum ${hzText(m.drum)}`);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+    // the refs are stable; the values come through `live`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, on]);
+
+  if (!P.speed) return null;
+  const name = P.speed.values[speed] ?? "";
+  const m = motion.current;
+  const still = reduced || !on;
+  // (still: the speeds set, the rotors where they stopped)
+  const shown = still ? target : m;
+  const meterLow = 56 * (1 - depth);
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-slate-400">
-      <span className="text-[20px] font-semibold text-slate-100">{name}</span>
-      {r ? <span>{`horn ${hz(r.horn)}, drum ${hz(r.drum)}`}</span> : <span>the rotors coast to a halt where they are</span>}
-      <span>{`a change of speed takes the horn about ${secs(HORN_RAMP_S * ramp)} s, the drum about ${secs(DRUM_RAMP_S * ramp)} s`}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline gap-3 overflow-hidden whitespace-nowrap text-[12px] text-slate-400">
+        <span className="text-[20px] font-semibold text-slate-100">{name}</span>
+        <span>{`a change of speed takes the horn about ${(HORN_RAMP_S * ramp).toFixed(1)} s, the drum about ${(DRUM_RAMP_S * ramp).toFixed(1)} s`}</span>
+      </div>
+      <div ref={ref} className={on ? "w-full" : "w-full opacity-50"} style={{ height: H }}>
+        {w > 0 && (
+          <svg width={w} height={H} className="block" aria-label={`Rotary speaker, ${name}: horn ${hzText(target.horn)}, drum ${hzText(target.drum)}`}>
+            <rect width={w} height={H} rx={6} className="fill-slate-950" />
+            <rect x={36} y={8} width={w - 72} height={cy * 2 - 16} rx={10} className="fill-none stroke-slate-800" />
+            {/* the microphones, left and right, and the level each hears: the band is Depth's swing */}
+            {[0, 1].map((i) => {
+              const x = i === 0 ? 12 : w - 24;
+              return (
+                <g key={i}>
+                  <rect x={x} y={cy - 28} width={12} height={56} rx={2} className="fill-slate-900" />
+                  <rect x={x} y={cy - 28 + 0} width={12} height={56 - meterLow} rx={2} className="fill-sky-400/10" />
+                  <rect ref={meters[i]} x={x + 3} y={cy - 28 + meterLow / 2} width={6} height={56 - meterLow / 2} rx={1} style={{ fill: tint }} opacity={0.8} />
+                  <text x={x + 6} y={cy + 42} textAnchor="middle" className="fill-slate-500 text-[11px]">
+                    {i === 0 ? "L" : "R"}
+                  </text>
+                </g>
+              );
+            })}
+            {/* the horn: its mouth and, opposite, the dummy that balances it */}
+            <g opacity={hornW}>
+              <circle cx={geo.cxH} cy={cy} r={geo.rH} className="fill-none stroke-slate-700" strokeDasharray="2 4" />
+              <g ref={horn} transform={`rotate(${m.aH} ${geo.cxH} ${cy})`}>
+                <line x1={geo.cxH - geo.rH + 8} x2={geo.cxH + geo.rH - 12} y1={cy} y2={cy} style={{ stroke: tint }} strokeWidth={4} strokeLinecap="round" />
+                <path d={`M ${geo.cxH + geo.rH - 14} ${cy - 3} L ${geo.cxH + geo.rH} ${cy - 11} L ${geo.cxH + geo.rH} ${cy + 11} L ${geo.cxH + geo.rH - 14} ${cy + 3} Z`} style={{ fill: tint }} />
+                <rect x={geo.cxH - geo.rH + 2} y={cy - 4} width={8} height={8} rx={2} className="fill-slate-500" />
+              </g>
+              <circle cx={geo.cxH} cy={cy} r={3} className="fill-slate-300" />
+            </g>
+            {/* the drum: its scoop, the opening that throws the sound */}
+            <g opacity={drumW}>
+              <circle cx={geo.cxD} cy={cy} r={geo.rD} className="fill-slate-900 stroke-slate-700" />
+              <g ref={drum} transform={`rotate(${m.aD} ${geo.cxD} ${cy})`}>
+                <path
+                  d={`M ${geo.cxD} ${cy} L ${geo.cxD + geo.rD * Math.cos(-0.5)} ${cy + geo.rD * Math.sin(-0.5)} A ${geo.rD} ${geo.rD} 0 0 1 ${geo.cxD + geo.rD * Math.cos(0.5)} ${cy + geo.rD * Math.sin(0.5)} Z`}
+                  style={{ fill: tint }}
+                  opacity={0.75}
+                />
+              </g>
+              <circle cx={geo.cxD} cy={cy} r={3} className="fill-slate-300" />
+            </g>
+            <text ref={texts[0]} x={geo.cxH} y={H - 5} textAnchor="middle" className="fill-slate-500 text-[10px] tabular-nums">
+              {`horn ${hzText(shown.horn)}`}
+            </text>
+            <text ref={texts[1]} x={geo.cxD} y={H - 5} textAnchor="middle" className="fill-slate-500 text-[10px] tabular-nums">
+              {`drum ${hzText(shown.drum)}`}
+            </text>
+          </svg>
+        )}
+      </div>
     </div>
   );
 }

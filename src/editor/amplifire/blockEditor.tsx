@@ -26,6 +26,7 @@ import { LoopNote, useSendTaken } from "./loopView";
 import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
 import { ModView } from "./modView";
+import { ReverbView } from "./reverbView";
 import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
 import { CELL_NOTE, modGroups, shapeOptions, type ControlGroup } from "@/amplifire/mod";
 
@@ -42,7 +43,7 @@ function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
 }
 
 /** The blocks that have a picture drawn for them, by id. */
-const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView, mod: ModView };
+const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView, mod: ModView, reverb: ReverbView };
 
 /** Whether each block's fine tuning is open, kept while the pane lives. */
 const fineOpen = new Map<string, boolean>();
