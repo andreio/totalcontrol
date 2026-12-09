@@ -36,6 +36,7 @@ import { blockChanged } from "./changes";
 import { useBlockRun, useBlockRuns } from "./running";
 import { arrange, placingParams } from "@/amplifire/chain";
 import { InputTab } from "./inputView";
+import { chooseEnum } from "./controls";
 import { LoopPill } from "./loopView";
 import { panState, panText, pansOf } from "@/amplifire/pan";
 
@@ -145,12 +146,11 @@ function UnitLed({ unit, on }: { unit: ChainUnit; on: boolean }) {
 /** The model, mode or engine chosen on the chain itself. As wide as its longest name, so
  * that the units keep their widths whatever is chosen. */
 function UnitChooser({ unit }: { unit: ChainUnit }) {
-  const s = getSession();
   const raw = useParam(unit.chooser?.index);
   const editable = useEditable();
   const p = unit.chooser!;
   return (
-    <Select value={String(raw)} disabled={!editable} onValueChange={(v) => s.setParam(p.index, Number(v))}>
+    <Select value={String(raw)} disabled={!editable} onValueChange={(v) => chooseEnum(p, Number(v))}>
       <SelectTrigger
         className="mt-auto h-6 w-full min-w-fit gap-1 border-slate-700/70 bg-slate-950/60 px-1 text-[11px] text-slate-200 hover:border-slate-500 min-[1680px]:px-1.5 [&>span]:line-clamp-none [&>svg]:hidden min-[1680px]:[&>svg]:block"
         aria-label={`${unit.block.name}: ${p.name}`}

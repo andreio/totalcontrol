@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { buildChain, layoutParams } from "../../src/amplifire/chain.ts";
 import { startDemo } from "../../src/amplifire/demo.ts";
 import { Marks } from "../../src/amplifire/marks.ts";
-import { MOD_GROUPS, modAlso, modGroups, modLine, shapeOptions } from "../../src/amplifire/mod.ts";
+import { MOD_GROUPS, TYPICAL_RATE_HZ, modAlso, modGroups, modLine, modRateFollow, shapeOptions } from "../../src/amplifire/mod.ts";
 import { parseRecord } from "../../src/amplifire/protocol.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 
@@ -97,4 +97,22 @@ test("schemas without the block: nothing of it; the demo's two presets on the de
   } finally {
     old.stop();
   }
+});
+
+test("Rate follows the mode while it holds the typical one: 4 Hz Tremolo and Harmonic, 1 Hz Phaser and Uni-Vibe; one he set is left alone", () => {
+  const mode = dev.param("mod.mode")!;
+  const rate = dev.param("mod.rate")!;
+  assert.equal(rate.default * rate.step, 4);
+  assert.deepEqual(TYPICAL_RATE_HZ, { Phaser: 1, "Uni-Vibe": 1 });
+  const go = (from: string, to: string, hz: number) => modRateFollow(dev, mode, mode.values.indexOf(to), at({ mode: from, rate: Math.round(hz / rate.step) }));
+  assert.deepEqual(go("Tremolo", "Phaser", 4), [{ index: rate.index, raw: 100 }]);
+  assert.deepEqual(go("Uni-Vibe", "Harmonic", 1), [{ index: rate.index, raw: 400 }]);
+  assert.deepEqual(go("Phaser", "Tremolo", 1), [{ index: rate.index, raw: 400 }]);
+  assert.deepEqual(go("Tremolo", "Harmonic", 4), [], "the same typical rate");
+  assert.deepEqual(go("Phaser", "Uni-Vibe", 1), [], "the same typical rate");
+  assert.deepEqual(go("Tremolo", "Phaser", 6.5), [], "a Rate he set, into the Phaser");
+  assert.deepEqual(go("Phaser", "Tremolo", 0.6), [], "a Rate he set, out of the Phaser");
+  assert.deepEqual(go("Harmonic", "Uni-Vibe", 1), [], "1 Hz is not the Harmonic's typical: he set it");
+  assert.deepEqual(modRateFollow(dev, rate, 100, at({ mode: "Tremolo" })), [], "another parameter");
+  assert.deepEqual(modRateFollow(released, released.param("tri.mode")!, 1, Int16Array.from(released.params, (p) => p.default)), [], "1.2.0: no Mod block");
 });

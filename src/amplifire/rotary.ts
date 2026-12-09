@@ -50,6 +50,25 @@ export function rotaryWhen(schema: Schema, p: SchemaParam): ParamWhen | null {
   return { param: r.mode.key, index: r.mode.index, values: r.mode.values.map((_, i) => i).filter((i) => i !== r.value) };
 }
 
+/** Mix in the Rotary mode (the owner, 2026-12-09: "put 100"): the rotary alone. */
+export const ROTARY_MIX = 100;
+
+/** What the editor sets beside a change of tri.mode to `next` (the firmware keeps one default, the
+ * tri chorus's 50): into Rotary, a Mix still at the tri chorus's default goes to 100; out of it, a Mix
+ * still at 100 goes back to the default. A Mix set to anything else is left alone. Empty on a schema
+ * without the mode, and for every other parameter. */
+export function rotaryMixFollow(schema: Schema, p: SchemaParam, next: number, values: ArrayLike<number>): { index: number; raw: number }[] {
+  const r = rotaryMode(schema);
+  const mix = schema.param("tri.mix");
+  if (!r || !mix || p.index !== r.mode.index || values[p.index] === next) return [];
+  const rotary = Math.round(ROTARY_MIX / mix.step);
+  const into = next === r.value;
+  const from = values[p.index] === r.value;
+  if (into && values[mix.index] === mix.default && rotary !== mix.default) return [{ index: mix.index, raw: rotary }];
+  if (from && !into && values[mix.index] === rotary && rotary !== mix.default) return [{ index: mix.index, raw: mix.default }];
+  return [];
+}
+
 /** The rotors' speeds (Hz) at the speed switch's value (Slow, Fast; Stop: null, they coast to a halt). */
 export function rotorSpeeds(speed: number, slowHz: number, fastHz: number): { horn: number; drum: number } | null {
   if (speed === 0) return { horn: slowHz, drum: slowHz * DRUM_SLOW };

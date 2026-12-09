@@ -27,6 +27,8 @@ import { isExpressionRef, isToggleRef, suggestedTargets, toggleTargets } from "@
 import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
 import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
 import { SECOND_KEYS, SECOND_RULE, SHORTCUT_LABEL, SHORTCUT_TEXT, doublerShortcut } from "@/amplifire/doubler";
+import { rotaryMixFollow } from "@/amplifire/rotary";
+import { modRateFollow } from "@/amplifire/mod";
 import { getSession, isCount, useEditable, useParam } from "./store";
 import { ChevronsUpDown } from "lucide-react";
 
@@ -489,7 +491,6 @@ export function Toggle({ param: p, label, compact }: { param: SchemaParam; label
 /** `options`: the values offered, where a mode leaves some out (all by default); `checked`: the one
  * shown chosen, where another value plays as it. */
 export function Segmented({ param: p, label, options, checked }: { param: SchemaParam; label?: string; options?: number[]; checked?: number }) {
-  const s = getSession();
   const raw = useParam(p.index);
   const editable = useEditable();
   const on = checked ?? raw;
@@ -502,7 +503,7 @@ export function Segmented({ param: p, label, options, checked }: { param: Schema
           role="radio"
           aria-checked={on === i}
           disabled={!editable}
-          onClick={() => s.setParam(p.index, i)}
+          onClick={() => chooseEnum(p, i)}
           className={cn(
             "whitespace-nowrap rounded px-2 py-0.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
             on === i ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent"
@@ -539,9 +540,14 @@ export function EnumItems({ param: p }: { param: SchemaParam }) {
   );
 }
 
-/** An enum chosen in a list. */
+/** An enum chosen in the editor. A mode change brings the value its mode wants where the firmware has
+ * one default for all (rotary.ts: the rotary's Mix; mod.ts: the Mod's Rate), each sent as an ordinary
+ * set right after it. */
 export function chooseEnum(p: SchemaParam, value: number) {
-  getSession().setParam(p.index, value);
+  const s = getSession();
+  const follow = [...rotaryMixFollow(s.schema, p, value, s.values), ...modRateFollow(s.schema, p, value, s.values)];
+  s.setParam(p.index, value);
+  for (const f of follow) s.setParam(f.index, f.raw);
 }
 
 /** A choice: buttons side by side when the names are few and short, else a list

@@ -38,6 +38,27 @@ export const MOD_GROUPS: Record<string, ControlGroup[]> = {
   ],
 };
 
+/** Each mode's typical Rate (Hz), where it is not the schema's default (4 Hz: the tremolo's, 4-6, and
+ * the Harmonic's): fx-mod.md 6 and open point 11, "the Uni-Vibe and the Phase 90 want about 1 Hz". */
+export const TYPICAL_RATE_HZ: Record<string, number> = { Phaser: 1.0, "Uni-Vibe": 1.0 };
+
+/** What the editor sets beside a change of mod.mode to `next` (the owner, 2026-12-09: one Rate
+ * default in the firmware, the editor fits it to the mode): a Rate still at the typical value of the
+ * mode it leaves goes to the typical value of the mode it comes to; one he set is left alone. Empty
+ * on a schema without the block, and for every other parameter. */
+export function modRateFollow(schema: Schema, p: SchemaParam, next: number, values: ArrayLike<number>): { index: number; raw: number }[] {
+  const mode = schema.param("mod.mode");
+  const rate = schema.param("mod.rate");
+  if (!mode || !rate || p.index !== mode.index || values[p.index] === next) return [];
+  const typical = (raw: number) => {
+    const hz = TYPICAL_RATE_HZ[mode.values[raw] ?? ""];
+    return hz === undefined ? rate.default : Math.min(rate.max, Math.max(rate.min, Math.round(hz / rate.step)));
+  };
+  const from = typical(values[p.index]);
+  const to = typical(next);
+  return values[rate.index] === from && to !== from ? [{ index: rate.index, raw: to }] : [];
+}
+
 /** Said under Cell speed (Tremolo, Photocell). */
 export const CELL_NOTE = "1.0: the cell as its data sheets have it, softer and about 10 dB quieter; 4.0: close to a square wave.";
 

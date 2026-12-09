@@ -13,7 +13,7 @@ import { buildChain, layoutParams } from "../../src/amplifire/chain.ts";
 import { startDemo } from "../../src/amplifire/demo.ts";
 import { Marks } from "../../src/amplifire/marks.ts";
 import { parseRecord } from "../../src/amplifire/protocol.ts";
-import { ROTARY_GROUPS, ROTARY_SHARED, isRotary, rotaryMode, rotaryWhen, rotorSpeeds } from "../../src/amplifire/rotary.ts";
+import { ROTARY_GROUPS, ROTARY_SHARED, isRotary, rotaryMixFollow, rotaryMode, rotaryWhen, rotorSpeeds } from "../../src/amplifire/rotary.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 
 const read = (path: string) => Schema.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -106,4 +106,28 @@ test("the rotors' speeds the headline says; the demo's rotary preset, on the dev
   } finally {
     old.stop();
   }
+});
+
+test("Mix follows the mode while untouched: 50 to 100 into Rotary, 100 to 50 out of it; one he set is left alone", () => {
+  const mode = dev.param("tri.mode")!;
+  const mix = dev.param("tri.mix")!;
+  const v = (m: string, x: number) => {
+    const out = Int16Array.from(dev.params, (p) => p.default);
+    out[mode.index] = mode.values.indexOf(m);
+    out[mix.index] = x;
+    return out;
+  };
+  const go = (from: string, to: string, x: number) => rotaryMixFollow(dev, mode, mode.values.indexOf(to), v(from, x));
+  assert.equal(mix.default, 50);
+  assert.deepEqual(go("Preset", "Rotary", 50), [{ index: mix.index, raw: 100 }]);
+  assert.deepEqual(go("Rotary", "Manual", 100), [{ index: mix.index, raw: 50 }]);
+  assert.deepEqual(go("Preset", "Rotary", 70), [], "a Mix he set, into Rotary");
+  assert.deepEqual(go("Rotary", "Both", 80), [], "a Mix he set, out of Rotary");
+  assert.deepEqual(go("Static", "Manual", 50), [], "between the tri chorus's own modes");
+  assert.deepEqual(go("Rotary", "Rotary", 50), [], "no change of mode");
+  assert.deepEqual(rotaryMixFollow(dev, mix, 100, v("Preset", 50)), [], "another parameter");
+  // 1.2.0's schema: no Rotary, nothing follows
+  const rm = released.param("tri.mode")!;
+  const rv = Int16Array.from(released.params, (p) => p.default);
+  for (let i = 0; i < rm.values.length; i++) assert.deepEqual(rotaryMixFollow(released, rm, i, rv), []);
 });
