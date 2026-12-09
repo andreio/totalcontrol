@@ -25,6 +25,7 @@ import { ExpressionAssign, InputNote } from "./inputView";
 import { LoopNote, useSendTaken } from "./loopView";
 import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
+import { MIX_NOTE, ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
 
 /** While the load account keeps the block off (it is switched on): says so, in its header. */
 function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
@@ -175,6 +176,41 @@ function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaP
   );
 }
 
+/** The tri chorus as the rotary speaker (firmware 1.3, rotary.ts): its controls in the groups a
+ * player looks for, each group's knobs beside its switch or choice; anything the groups do not name
+ * after them. */
+function RotaryControls({ params }: { params: SchemaParam[] }) {
+  const byKey = new Map(params.map((p) => [p.key, p]));
+  const groups = ROTARY_GROUPS.map((g) => ({ label: g.label, params: g.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])) }));
+  const named = new Set(ROTARY_GROUPS.flatMap((g) => g.keys));
+  const rest = params.filter((p) => !named.has(p.key));
+  if (rest.length) groups.push({ label: "More", params: rest });
+  return (
+    <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+      {groups
+        .filter((g) => g.params.length)
+        .map((g) => (
+          <div key={g.label} className="flex flex-col gap-2.5">
+            <span className="text-[11px] text-slate-500">{g.label}</span>
+            {g.params
+              .filter((p) => p.type !== "value")
+              .map((p) => (
+                <ParamRow key={p.key} param={p} />
+              ))}
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+              {g.params
+                .filter((p) => p.type === "value")
+                .map((p) => (
+                  <Knob key={p.key} param={p} size="lg" />
+                ))}
+            </div>
+            {g.params.some((p) => p.key === "tri.mix") && <p className="max-w-[220px] text-[11px] leading-snug text-slate-500">{MIX_NOTE}</p>}
+          </div>
+        ))}
+    </div>
+  );
+}
+
 /** A part's own controls (a drive model's, a reverb engine's). */
 function PartSection({ part, values }: { part: SchemaBlock; values: ArrayLike<number> }) {
   const marks = getMarks();
@@ -233,6 +269,8 @@ export function BlockEditor({ blockId }: { blockId: string }) {
     .map((param) => ({ param, label: param.block === block.id ? param.name : `${schema.block(param.block)?.name} ${param.name.toLowerCase()}` }));
   const changed = blockChanged(schema, block, values, view.stored);
   const Picture = PICTURES[block.id];
+  // the tri chorus as the rotary speaker: its controls grouped (the other modes as they are)
+  const rotary = block.id === "tri" && isRotary(schema, values);
   const isAmp = unit?.slot?.bank === "nam";
   const revert = () => {
     if (!view.stored) return;
@@ -275,7 +313,7 @@ export function BlockEditor({ blockId }: { blockId: string }) {
       {feeds && <InputNote unit={feeds} />}
       {block.id === "loop" && <LoopNote />}
       {bands.length > 0 && <BandStrip bands={bands} />}
-      <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />
+      {rotary ? <RotaryControls params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)} /> : <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />}
       {feeds && layout.main.filter((p) => p.type === "value").map((p) => <ExpressionAssign key={p.key} target={p} />)}
       {shownParts.map((part) => (
         <PartSection key={part.id} part={part} values={values} />

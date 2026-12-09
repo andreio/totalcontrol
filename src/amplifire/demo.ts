@@ -6,6 +6,7 @@
 import { RealtimeFakeTransport, FakePedal } from "./fakePedal.ts";
 import { FakeGuitar } from "./fakePlayer.ts";
 import { pansOf } from "./pan.ts";
+import { rotaryMode } from "./rotary.ts";
 import { NAM_VERSION } from "./firmwareManifest.ts";
 import { DEV_FIRMWARE } from "./devFirmware.ts";
 import { cabRecord, prepare } from "./irprep.ts";
@@ -170,6 +171,11 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     // the Doubler block with Detune (firmware 1.3; a schema without the block leaves its values
     // out): a micropitch beside a short echo
     ["Micro Double", () => { set("dbl.on", 1); set("dbl.voices", 1); set("dbl.offset", 15); set("dbl.second", 50); set("dbl.loose", 0); set("dbl.detune", 9); set("delay.on", 1); set("delay.time", 320); set("delay.fbk", 20); set("delay.mix", 18); set("reverb.on", 1); set("nam.model", 1); set("cab.ir", 1); }],
+    // the rotary speaker (firmware 1.3: the tri chorus's Rotary mode; a schema without it has no such
+    // preset): the rotary alone (Mix 100), its amplifier driven a little, no cabinet, as for an organ
+    ...(rotaryMode(schema)
+      ? ([["Rotary Drive", () => { set("tri.on", 1); set("tri.mode", rotaryMode(schema)!.value); set("tri.mix", 100); set("tri.rt_speed", 0); set("tri.rt_drive", 35); set("cab.on", 0); set("nam.model", 1); set("reverb.on", 1); }]] as [string, () => void][])
+      : []),
   ];
   const nameOf = (bank: "cab" | "nam", key: string) => {
     const p = schema.param(key);

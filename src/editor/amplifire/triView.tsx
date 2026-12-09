@@ -1,10 +1,12 @@
 // The tri chorus's three voices, left, centre and right, each swept by its own phase of one
 // slow wave (a third of a turn apart), as wide as its intensity; the left output takes the
 // left and centre voices, the right one the centre and right voices. Drawn by hand each
-// frame (no re-render); still when the person asked for less motion or the mode is Static.
+// frame (no re-render); still when the person asked for less motion or the mode is Static. In the
+// Rotary mode (firmware 1.3) the block is the rotary speaker instead: its rotors' speeds.
 
 import React from "react";
 import type { SchemaParam } from "@/amplifire/schema";
+import { DRUM_RAMP_S, HORN_RAMP_S, rotorSpeeds } from "@/amplifire/rotary";
 import { getSession, useParams, useReducedMotion } from "./store";
 import { useWidth } from "./geometry";
 
@@ -57,6 +59,7 @@ export function TriView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced]);
 
+  if (/^rotary$/i.test(mode)) return <RotaryHeadline />;
   if (P.voices.some((p) => !p)) return null;
   const H = 132;
   const laneY = (i: number) => 28 + i * 36;
@@ -107,6 +110,32 @@ export function TriView() {
           </svg>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The rotary speaker: the speed it is switched to and what the horn and the drum turn at, and how
+ * long they take to get there (Ramp time scales both: fx-rotary.md 3). */
+function RotaryHeadline() {
+  const s = getSession();
+  const P = React.useMemo(() => {
+    const get = (k: string) => s.schema.param(k);
+    return { speed: get("tri.rt_speed"), slow: get("tri.rt_slow"), fast: get("tri.rt_fast"), ramp: get("tri.rt_ramp") };
+  }, [s]);
+  const values = useParams(Object.values(P).flatMap((p) => (p ? [p.index] : [])));
+  if (!P.speed) return null;
+  const v = (p: SchemaParam | undefined, d: number) => (p ? values[p.index] * p.step : d);
+  const speed = values[P.speed.index];
+  const name = P.speed.values[speed] ?? "";
+  const r = rotorSpeeds(speed, v(P.slow, 0.8), v(P.fast, 6.67));
+  const ramp = v(P.ramp, 100) / 100;
+  const secs = (x: number) => (x < 10 ? x.toFixed(1) : Math.round(x).toString());
+  const hz = (x: number) => `${x < 1 ? x.toFixed(2) : x.toFixed(1)} Hz (${Math.round(x * 60)} rpm)`;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-slate-400">
+      <span className="text-[20px] font-semibold text-slate-100">{name}</span>
+      {r ? <span>{`horn ${hz(r.horn)}, drum ${hz(r.drum)}`}</span> : <span>the rotors coast to a halt where they are</span>}
+      <span>{`a change of speed takes the horn about ${secs(HORN_RAMP_S * ramp)} s, the drum about ${secs(DRUM_RAMP_S * ramp)} s`}</span>
     </div>
   );
 }

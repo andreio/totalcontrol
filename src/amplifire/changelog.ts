@@ -13,6 +13,7 @@ export const CHANGELOG: ReadonlyArray<{
       "The Doubler is a block of its own, beside any delay mode, with its own spread and cuts.",
       "Add Detune to the Doubler (0 to 50 cents, the doubles pitched either way) for a micropitch effect; the editor's Micropitch button sets two doubles 15 ms behind, 9 cents apart.",
       "While Detune is above 0 the Doubler's Offset plays at 98 ms at most.",
+      "Add a rotary speaker (horn and drum, with its amplifier's drive) as the tri chorus's Rotary mode, sharing the chorus's Mix and Stereo.",
     ],
   },
   {

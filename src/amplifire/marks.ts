@@ -18,6 +18,7 @@ import {
   type SchemaBlock,
   type SchemaParam,
 } from "./schema.ts";
+import { rotaryWhen } from "./rotary.ts";
 
 export interface BlockMarks {
   /** What the block puts out on the signal path; "": it is not on the path. */
@@ -93,7 +94,8 @@ export class Marks {
     };
     return {
       tier: p.tier ?? hint("tier") ?? "main",
-      when: p.when !== undefined ? p.when : hint("when") ?? null,
+      // (the tri chorus's own parameters that the rotary does not use: shown in the other modes)
+      when: (p.when !== undefined ? p.when : hint("when") ?? null) ?? rotaryWhen(this.schema, p),
       slot: p.slot ?? hint("slot") ?? "",
       knob: p.knob ?? hint("knob") ?? "",
       running: p.running !== undefined ? p.running : hint("running") ?? null,
