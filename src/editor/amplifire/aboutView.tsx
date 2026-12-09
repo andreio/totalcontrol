@@ -1,16 +1,18 @@
-// About: what the editor is and is not, who made it, the projects the pedal's effects are
+// About: the editor, its changelog, who made it, the projects the pedal's effects are
 // ported from with their licences and links (src/amplifire/credits.ts), Neural Amp Modeler's
 // MIT notice, where to write. Also the switch for the advanced views (diagnostics).
 
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { CHANGELOG } from "@/amplifire/changelog";
 import { CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "@/amplifire/credits";
+import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 import { useAdvanced } from "./prefs";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section className="flex min-w-0 flex-col gap-3 border-t border-slate-800 py-4">
       <h3 className="text-[14px] font-semibold text-slate-100">{title}</h3>
       {children}
     </section>
@@ -27,19 +29,38 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 export function AboutView() {
   const [advanced, setAdvanced] = useAdvanced();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
-      <div className="flex flex-col gap-4">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card title="NAMplifire">
           <p className="text-[13px] leading-relaxed text-slate-300">
-            An editor for the Atomic AmpliFIRE 12 running the NAM firmware: amp models from Neural Amp Modeler, cabinets, effects, presets and
-            settings, straight over USB in Chrome or Edge.
+            USB editor for the Atomic AmpliFIRE 12 with NAM firmware. Manage amp models, cabinet IRs, effects and presets in Chrome or Edge.
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-400">
-            <li>What you change is heard at once and stays until the pedal is switched off.</li>
-            <li>Store keeps a preset; the pedal's settings are saved on it by themselves. Nothing else is written to the pedal's memory unless you upload, erase or restore.</li>
-            <li>The editor changes the pedal's firmware only under Firmware, when you ask.</li>
+            <li>Preset edits are heard immediately. Press Store to keep them.</li>
+            <li>Pedal settings save automatically.</li>
+            <li>Install or update pedal firmware from the Firmware tab.</li>
           </ul>
           <p className="text-[12px] text-slate-500">AmpliFIRE is a product of Atomic. This project is not made, endorsed or supported by Atomic.</p>
+        </Card>
+        <Card title="Changelog">
+          <p className="text-[12px] text-slate-400">Firmware offered in the Firmware tab: {NAM_VERSION}.</p>
+          <ol className="flex flex-col gap-4">
+            {CHANGELOG.map((release) => (
+              <li key={release.version} className="border-t border-slate-800 pt-4 first:border-0 first:pt-0">
+                <h4 className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-slate-200">
+                  {release.version}
+                  {release.unreleased ? (
+                    <span className="text-[11px] font-normal text-amber-300">Unreleased</span>
+                  ) : release.version === NAM_VERSION ? (
+                    <span className="text-[11px] font-normal text-slate-400">Available</span>
+                  ) : null}
+                </h4>
+                <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-300">
+                  {release.changes.map((change) => <li key={change}>{change}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
         </Card>
         <Card title="Credits and licences">
           <p className="text-[12px] text-slate-500">The pedal's effects are ported from these projects (or checked against them), each under its own licence.</p>
@@ -79,7 +100,7 @@ export function AboutView() {
           <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-400">{MIT_TEXT}</p>
         </Card>
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card title="Made by">
           <A href={MADE_BY.url}>{MADE_BY.name}</A>
           {/* credits.ts MADE_BY_TEXT: the owner's text about OED; not shown while it is still the bracketed placeholder */}
@@ -96,7 +117,7 @@ export function AboutView() {
             Show the diagnostics view
             <Switch checked={advanced} onCheckedChange={setAdvanced} aria-label="Show the diagnostics view" className="data-[state=checked]:bg-sky-500" />
           </label>
-          <span className="text-[12px] text-slate-500">For finding faults: the pedal's load, levels, warnings and the store.</span>
+          <span className="text-[12px] text-slate-500">DSP load, signal levels, warnings and storage status.</span>
         </Card>
       </div>
     </div>

@@ -2,6 +2,16 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## NAMplifire engineering
+
+Every user-visible NAMplifire firmware or editor change must update
+[`src/amplifire/changelog.ts`](src/amplifire/changelog.ts), which supplies the About page,
+in the same work. Follow the firmware repository's
+[engineering checklist](../amplifire-nam/docs/firmware.md#editor-changelog-and-releases)
+for release status, schema sync and editor builds.
+
+## Vite setup
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh

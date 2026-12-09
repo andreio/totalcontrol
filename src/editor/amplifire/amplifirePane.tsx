@@ -48,7 +48,7 @@ function PaneBody() {
     // The pane is as wide as the window, whatever is in it (the page's body grows with its
     // content otherwise): what is too wide, a table or the chain, scrolls in its own box. Its
     // side padding is narrower below 1440 px, so that the whole chain fits (chainView.tsx).
-    <div className="flex w-full max-w-[1680px] flex-col gap-4 px-4 text-slate-200 [contain:inline-size] min-[1440px]:px-6">
+    <div className="flex w-full max-w-[1680px] flex-col gap-3 px-4 text-slate-200 [contain:inline-size] min-[1440px]:px-6">
       <PedalBar tab={tab} setTab={setTab} />
       {offline && tab !== "firmware" && <ConnectPanel onFirmware={() => setTab("firmware")} />}
       {tab === "sound" && (
@@ -58,13 +58,13 @@ function PaneBody() {
           </div>
           {view.phase === "connecting" && <p className="text-center text-[13px] text-slate-400">{view.message}...</p>}
           {connected && (
-            <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
+            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               <BlockEditor key={block} blockId={block} />
               <Library />
             </div>
           )}
           {view.phase === "mismatch" && (
-            <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
+            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div />
               <Library />
             </div>
@@ -75,7 +75,7 @@ function PaneBody() {
         (connected && getSession().tunerParams ? (
           <TunerView />
         ) : (
-          !offline && <p className="text-[13px] text-slate-400">The tuner can be used once the pedal is connected with the same schema.</p>
+          !offline && <p className="text-[13px] text-slate-400">Connect a pedal with supported firmware to use the tuner.</p>
         ))}
       {tab === "setup" && (connected ? <SetupView /> : !offline && <p className="text-[13px] text-slate-400">Connect the pedal to edit its settings.</p>)}
       {tab === "diag" && advanced && (connected || view.phase === "mismatch") && <DiagView />}

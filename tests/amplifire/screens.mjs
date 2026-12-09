@@ -61,9 +61,9 @@ try {
   await page.clickEl(`document.querySelector('button[role="combobox"]')`);
   await page.waitFor(`!!${byText('[role="option"]', "AmpliFIRE")}`);
   await page.clickEl(byText('[role="option"]', "AmpliFIRE"));
-  await page.waitFor(`!!${byText("button", "Try it without a pedal")}`);
+  await page.waitFor(`!!${byText("button", "Open demo")}`);
   await shot("0-not-connected");
-  await page.clickEl(byText("button", "Try it without a pedal"));
+  await page.clickEl(byText("button", "Open demo"));
   await page.waitFor(`!!document.querySelector('[aria-label="Signal path"] [role="tab"]') && !document.body.textContent.includes("Reading the cabinet slots")`, 20000);
   await page.sleep(1500);
   await shot("1-amp");

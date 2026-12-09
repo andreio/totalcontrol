@@ -22,6 +22,7 @@ const isCut = (b: Band) => b.type === "lowcut" || b.type === "highcut";
 export function EqCurve({
   bands: all,
   under,
+  underRight,
   range = 18,
   height = 190,
 }: {
@@ -29,6 +30,8 @@ export function EqCurve({
   bands: Band[];
   /** Another response in dB at the frequencies of logFreqs(240), drawn under the curve. */
   under?: Float64Array | null;
+  /** Right cabinet response, when the cabinet is stereo. Both channels share this EQ. */
+  underRight?: Float64Array | null;
   range?: number;
   height?: number;
 }) {
@@ -48,6 +51,7 @@ export function EqCurve({
   const xs = Float64Array.from(FREQS, (f) => freqToX(f, w));
   const ys = Float64Array.from(total, (d) => dbToY(Math.max(-range * 1.2, Math.min(range * 1.2, d)), h, range));
   const both = under ? Float64Array.from(total, (d, i) => d + under[i]) : null;
+  const bothRight = underRight ? Float64Array.from(total, (d, i) => d + underRight[i]) : null;
 
   // the wheel over a bell: its Q
   React.useEffect(() => {
@@ -126,6 +130,9 @@ export function EqCurve({
           {under && (
             <path d={pathOf(xs, Float64Array.from(under, (d) => dbToY(Math.max(-range * 1.2, d), h, range)))} className="stroke-slate-500" strokeWidth={1.25} fill="none" />
           )}
+          {underRight && (
+            <path d={pathOf(xs, Float64Array.from(underRight, (d) => dbToY(Math.max(-range * 1.2, d), h, range)))} className="stroke-amber-400/50" strokeDasharray="3 3" strokeWidth={1.25} fill="none" />
+          )}
           {bands.map((b) =>
             active === bandId(b) ? (
               <path
@@ -141,6 +148,9 @@ export function EqCurve({
           <path d={pathOf(xs, ys)} className="stroke-sky-400" strokeWidth={2} fill="none" />
           {both && (
             <path d={pathOf(xs, Float64Array.from(both, (d) => dbToY(Math.max(-range * 1.2, Math.min(range * 1.2, d)), h, range)))} className="stroke-slate-100" strokeWidth={1.5} fill="none" />
+          )}
+          {bothRight && (
+            <path d={pathOf(xs, Float64Array.from(bothRight, (d) => dbToY(Math.max(-range * 1.2, Math.min(range * 1.2, d)), h, range)))} className="stroke-amber-400" strokeWidth={1.5} fill="none" />
           )}
           </g>
           {bands.map((b, i) => {

@@ -33,7 +33,7 @@ function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
   return (
     <span className="flex items-center gap-1 text-[12px] text-amber-300" title={runLines(run, accountBlocks(getSession().schema)).join("\n")}>
       <ChevronsDown className="size-3.5" strokeWidth={2.5} />
-      {run.kept === "put out" ? "Put out: the chain does not fit" : "Kept off: no room"}
+      {run.kept === "put out" ? "Disabled: DSP limit" : "Bypassed: DSP limit"}
     </span>
   );
 }
@@ -63,7 +63,7 @@ export function ParamGroups({ groups, columns = 2, dim }: { groups: ParamGroup[]
     if (g.kind === "single") singles.push(row(g.param));
     else if (g.kind === "family")
       singles.push(
-        <div key={`f${i}`} className="flex flex-col gap-1.5 rounded-md border border-slate-800/80 px-2 py-1.5">
+        <div key={`f${i}`} className="flex flex-col gap-1.5 border-t border-slate-800 pt-2">
           <span className="text-[11px] text-slate-500">{g.label}</span>
           {g.params.map((p, k) => row(p, g.labels[k]))}
         </div>
@@ -160,7 +160,7 @@ function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaP
           {pans.map((p) => (
             <PanSlider key={p.key} param={p} />
           ))}
-          <p className="max-w-[320px] text-[11px] leading-snug text-slate-500">{PAN_HELP}</p>
+          <details className="max-w-[320px] text-[11px] leading-snug text-slate-400"><summary className="cursor-pointer">About output panning</summary><p className="mt-2">{PAN_HELP}</p></details>
         </div>
       )}
       {rows.length > 0 && (
@@ -183,7 +183,7 @@ function PartSection({ part, values }: { part: SchemaBlock; values: ArrayLike<nu
     marks.schema.blockParams(part).filter((p) => marks.live(p, values))
   );
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/40 p-3">
+    <div className="flex flex-col gap-3 border-t border-slate-800 pt-3">
       <div className="text-[13px] font-medium text-slate-200">{part.name}</div>
       <MainControls main={layout.main} choices={layout.choices} />
       <FineTuning id={part.id} groups={layout.fine} />
@@ -240,7 +240,7 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   };
 
   return (
-    <section aria-label={`${block.name} editor`} className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <section aria-label={`${block.name} editor`} className="flex min-w-0 flex-col gap-4 border border-slate-800 bg-slate-900 p-4">
       <header className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-[17px] font-semibold text-slate-100">{block.name}</h2>
         {unit?.on && <Toggle param={unit.on} compact />}
@@ -286,7 +286,7 @@ export function BlockEditor({ blockId }: { blockId: string }) {
         <div key={part.id} className="flex flex-col gap-3 border-t border-slate-800 pt-3">
           <div className="flex items-baseline gap-2 text-[12px] text-slate-300">
             {part.name}
-            <span className="text-slate-500">pedal setting, the same in every preset</span>
+            <span className="text-slate-500">all presets</span>
           </div>
           <ParamGroups groups={groupParams(schema.blockParams(part))} dim={sendDim} />
         </div>

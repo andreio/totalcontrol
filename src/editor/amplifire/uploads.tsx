@@ -16,9 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  cabRecord,
   cleanName,
   prepare,
+  prepareStereo,
   readAfcb,
   readWav,
   type Cab,
@@ -137,6 +137,8 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
   const [afcb, setAfcb] = React.useState<Cab | null>(null);
   const [error, setError] = React.useState("");
   const [channel, setChannel] = React.useState(0);
+  const [replaceRight, setReplaceRight] = React.useState(false);
+  const stereoSupported = s.schema.block("cab")?.path === "stereo";
   const [opts, setOpts] = React.useState({ doResample: true, doTrim: true, minPhase: true, loudness: "pink-k" as LoudnessRule });
   const [name, setName] = React.useState("");
   const [slot, setSlot] = React.useState(0);
@@ -151,6 +153,8 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
     setWav(null);
     setAfcb(null);
     setResult(null);
+    setChannel(0);
+    setReplaceRight(false);
     setName(cleanName(fileStem(file.name)));
     setSlot(firstEmpty(s.getView().cabs, prefer));
     void file.arrayBuffer().then((buf) => {
@@ -160,29 +164,34 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
           setAfcb(cab);
           setName(cab.name);
         } else {
-          setWav(readWav(buf, 0));
+          const w = readWav(buf, 0);
+          setWav(w);
+          setChannel(w.channels >= 2 && stereoSupported ? -1 : 0);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
     });
-  }, [file, prefer, s]);
+  }, [file, prefer, s, stereoSupported]);
 
   // prepared again whenever the file, the channel or an option changes
   React.useEffect(() => {
     if (!wav || !file) return;
+    setResult(null);
     let live = true;
     const timer = setTimeout(async () => {
       try {
         const buf = await file.arrayBuffer();
-        const data = channel ? readWav(buf, channel) : wav;
-        const r = prepare(data.samples, data.rate, name || fileStem(file.name), opts);
+        const data = channel > 0 ? readWav(buf, channel) : wav;
+        const r = channel === -1
+          ? prepareStereo(wav.samples, readWav(buf, 1).samples, wav.rate, name || fileStem(file.name), { ...opts, minPhase: false })
+          : prepare(data.samples, data.rate, name || fileStem(file.name), opts);
         if (live) {
           setResult(r);
           setError("");
         }
       } catch (e) {
-        if (live) setError(e instanceof Error ? e.message : String(e));
+        if (live) { setResult(null); setError(e instanceof Error ? e.message : String(e)); }
       }
     }, 30);
     return () => {
@@ -194,6 +203,7 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
   }, [wav, file, channel, opts]);
 
   const cab: Cab | null = afcb ?? result?.cab ?? null;
+  const afcbPeak = React.useMemo(() => afcb ? Math.max(...afcb.taps.map(Math.abs), ...(afcb.right?.map(Math.abs) ?? [])) : undefined, [afcb]);
   const stages = result?.stages ?? [];
   const shown = stages.find((x) => x.step === stage) ?? stages[stages.length - 1];
   const input = stages[0];
@@ -202,15 +212,21 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
     const out: { db: Float64Array; className: string }[] = [];
     if (input && wav) out.push({ db: responseDb(input.h, 1, wav.rate), className: "stroke-slate-500" });
     if (cab) out.push({ db: responseDb(cab.taps, cab.gain), className: "stroke-sky-400" });
+    if (cab?.right) out.push({ db: responseDb(cab.right, cab.gain), className: "stroke-amber-400" });
     return out;
   }, [input, wav, cab]);
   const upload = async () => {
     if (!cab) return;
     setBusy(true);
-    const ok = await s.uploadBig("cab", slot, cleanName(name), cabRecord({ ...cab, name: cleanName(name) }));
-    setBusy(false);
-    if (ok) onClose();
+    try {
+      const ok = await s.uploadCab(slot, { ...cab, name: cleanName(name) }, replaceRight);
+      if (ok) onClose();
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
   };
+  const pairError = cab?.right && (!stereoSupported ? "Stereo cabinets require firmware 1.2 or later."
+    : slot + 1 >= s.schema.sizes.cabs ? "Choose a slot with room for its right channel in the next slot." : "");
+  const rightOccupied = !!cab?.right && view.cabs?.[slot + 1]?.state !== "empty";
   return (
     <Dialog open={!!file} onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent className="max-w-3xl">
@@ -218,19 +234,20 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
         <DialogDescription className="text-slate-400">
           {file?.name}
           {wav ? `: ${wav.description}, ${wav.samples.length} samples (${((1000 * wav.samples.length) / wav.rate).toFixed(1)} ms)` : ""}
-          {afcb ? ": a prepared cabinet (.afcb), sent as it is" : ""}
+          {afcb ? ": prepared cabinet (.afcb)" : ""}
         </DialogDescription>
         {error && <p className="rounded-md border border-red-500/40 bg-red-950/40 px-3 py-2 text-[13px] text-red-300">{error}</p>}
         {wav && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-slate-300">
             {wav.channels > 1 && (
               <label className="flex items-center gap-2">
-                Channel
+                Channels
                 <Select value={String(channel)} onValueChange={(v) => setChannel(Number(v))}>
-                  <SelectTrigger className="h-7 w-20 bg-slate-950 text-[12px]">
+                  <SelectTrigger className="h-7 w-36 bg-slate-950 text-[12px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    {stereoSupported && <SelectItem value="-1">Stereo (1 + 2)</SelectItem>}
                     {Array.from({ length: wav.channels }, (_, i) => (
                       <SelectItem key={i} value={String(i)}>
                         {i + 1}
@@ -247,8 +264,8 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
                 ["minPhase", "Minimum phase"],
               ] as const
             ).map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2">
-                <Switch checked={opts[k]} onCheckedChange={(on) => setOpts({ ...opts, [k]: on })} className="data-[state=checked]:bg-sky-500" />
+              <label key={k} className="flex items-center gap-2" title={channel === -1 && k === "minPhase" ? "Stereo IRs keep their original relative phase." : undefined}>
+                <Switch disabled={channel === -1 && k === "minPhase"} checked={channel === -1 && k === "minPhase" ? false : opts[k]} onCheckedChange={(on) => setOpts({ ...opts, [k]: on })} className="data-[state=checked]:bg-sky-500" />
                 {label}
               </label>
             ))}
@@ -296,28 +313,38 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
               {shown && <Waveform h={shown.h} fs={fsOf(shown.step)} ms={30} height={130} label={STAGE_TITLE[shown.step] ?? shown.step} />}
               <Response curves={curves} height={130} />
               <div className="flex gap-4 text-[11px] text-slate-500">
-                <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-slate-500" />The file</span>
-                <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-sky-400" />What the pedal will play</span>
+                <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-slate-500" />{cab?.right ? "Source L" : "Source"}</span>
+                <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-sky-400" />{cab?.right ? "Prepared L" : "Prepared"}</span>
+                {cab?.right && <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-400" />Prepared R</span>}
               </div>
             </div>
           </div>
         )}
-        {afcb && <Waveform h={afcb.taps} ms={21.4} height={120} label={afcb.name} />}
+        {afcb && <div className="flex flex-col gap-1">
+          <Waveform h={afcb.taps} ms={21.4} height={afcb.right ? 80 : 120} label={afcb.right ? "Left impulse response" : afcb.name} scalePeak={afcbPeak} />
+          {afcb.right && <Waveform h={afcb.right} ms={21.4} height={80} label="Right impulse response" scalePeak={afcbPeak} curveClassName="fill-amber-400/50 stroke-amber-400" />}
+        </div>}
+        {cab?.right && <p className="text-[12px] text-slate-300">Stereo: L → slot {slot + 1}, R → slot {slot + 2}. Select slot {slot + 1} in the preset. Timing and relative level are preserved.</p>}
+        {pairError && <p className="text-[12px] text-red-300">{pairError}</p>}
+        {rightOccupied && !pairError && <label className="flex items-center gap-2 text-[12px] text-amber-300">
+          <Switch checked={replaceRight} onCheckedChange={setReplaceRight} />
+          Replace right-channel slot {slot + 2} ({view.cabs?.[slot + 1]?.name.trim() || "occupied"}) too
+        </label>}
         {cab && (
           <div className="flex flex-wrap items-end gap-4 border-t border-slate-800 pt-3">
             <label className="flex flex-col gap-1 text-[12px] text-slate-400">
-              Name on the pedal (12 characters)
+              Name (12 characters)
               <Input className="h-8 w-48 bg-slate-950" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-[12px] text-slate-400">
               Slot
-              <SlotSelect list={view.cabs} value={slot} onChange={setSlot} />
+              <SlotSelect list={view.cabs} value={slot} onChange={k => { setSlot(k); setReplaceRight(false); }} />
             </label>
             <div className="ml-auto flex flex-col items-end gap-1">
-              <span className="text-[11px] text-slate-500">about {transferSeconds(cabRecord(cab).length).toFixed(1)} s over USB</span>
-              <Button disabled={busy || !cleanName(name) || view.phase === "lost"} onClick={upload}>
+              <span className="text-[11px] text-slate-500">about {(transferSeconds(1040) * (cab.right ? 2 : 1)).toFixed(1)} s over USB</span>
+              <Button disabled={busy || !!error || !!pairError || (rightOccupied && !replaceRight) || !cleanName(name) || view.phase === "lost"} onClick={upload}>
                 <Upload />
-                Upload to slot {slot + 1}
+                Upload to {cab.right ? `slots ${slot + 1}–${slot + 2}` : `slot ${slot + 1}`}
               </Button>
             </div>
           </div>

@@ -272,7 +272,7 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
               )}
               {action === "atomic" && (
                 <span>
-                  Atomic's editor then puts the factory amps, cabinets and presets back, to factory state. Back up your presets here first (Back up everything) if you
+                  Atomic's editor then puts the factory amps, cabinets and presets back, to factory state. Back up your presets here first (Back up) if you
                   want them again.
                 </span>
               )}

@@ -22,7 +22,7 @@ import { useSendTaken } from "./loopView";
 
 function Card({ title, note, children, className }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("flex break-inside-avoid flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4", className)}>
+    <section className={cn("flex break-inside-avoid flex-col gap-3 border-t border-slate-800 py-4", className)}>
       <div className="flex items-baseline gap-3">
         <h3 className="text-[14px] font-semibold text-slate-100">{title}</h3>
         {note && <span className="text-[12px] text-slate-500">{note}</span>}
@@ -376,7 +376,7 @@ export function SetupView() {
         )}
         {x.id === "expression" && hasExpr && (
           <div className="flex flex-col gap-2 border-t border-slate-800 pt-3">
-            <span className="text-[12px] text-slate-400">Calibrate a pedal: rock it to each end and take it.</span>
+            <span className="text-[12px] text-slate-400">Move the pedal to each end, capture Heel and Toe, then press Calibrate.</span>
             <ExpressionCalibration />
           </div>
         )}
@@ -385,7 +385,7 @@ export function SetupView() {
     );
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-4 border-b border-slate-800 pb-3">
         <div className="flex items-baseline gap-3">
           <span className="text-[14px] font-semibold text-slate-100">Settings</span>
           <span className="text-[12px] text-slate-500">The same in every preset</span>
@@ -395,7 +395,7 @@ export function SetupView() {
         </div>
       </div>
       {plain.filter((x) => x.id === "footswitches").map(card)}
-      <div className="columns-2 gap-4 space-y-4">
+      <div className="gap-6 space-y-4 md:columns-2">
         {plain.filter((x) => x.id !== "footswitches" && !wide(x)).map(card)}
         <Card title="Backup" note="Presets, settings, cabinets and amp models in one file">
           <BackupRestore />
@@ -409,7 +409,7 @@ export function SetupView() {
             advancedOpen.now = o;
             setOpen(o);
           }}
-          className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-3"
+          className="border-t border-slate-800 py-3"
         >
           <CollapsibleTrigger className="flex items-center gap-1.5 rounded text-[13px] text-slate-400 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500">
             <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
@@ -417,7 +417,7 @@ export function SetupView() {
             <span className="text-[12px] text-slate-600">right by default on an AmpliFIRE 12: change only if you know why</span>
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-3">
-            <div className="columns-2 gap-4 space-y-4">{advanced.map(card)}</div>
+            <div className="gap-6 space-y-4 md:columns-2">{advanced.map(card)}</div>
           </CollapsibleContent>
         </Collapsible>
       )}

@@ -272,12 +272,12 @@ test("one session, its second erase refused: closed, said in a sentence, the res
 });
 
 test("the wrong model refused before anything is erased; a silent pedal written only when he says it is an AmpliFIRE 12", async () => {
-  for (const model of [0, 2]) {
+  for (const model of [0, 99]) {
     const c = new Controller({ model });
     const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) });
     assert.equal(out.ok, false);
     if (!out.ok) {
-      assert.match(out.error, model === 2 ? /AmpliFIRE 6.*AmpliFIRE 12 only: nothing was erased/ : /original AmpliFIRE.*nothing was erased/);
+      assert.match(out.error, model === 0 ? /original AmpliFIRE.*nothing was erased/ : /model 99.*nothing was erased/);
       assert.equal(out.closed, false);
     }
     assert.deepEqual(c.sent, [0xb5], "nothing but the question");
@@ -288,8 +288,10 @@ test("the wrong model refused before anything is erased; a silent pedal written 
   assert.deepEqual(silent.sent, [0xb5]);
   const ok = new Controller({ dsp: null });
   assert.deepEqual(await runFlash(new Port(ok), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, true) }), { ok: true });
-  const af12 = new Controller({ model: 1 });
-  assert.deepEqual(await runFlash(new Port(af12), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) }), { ok: true });
+  for (const model of [1, 2]) {
+    const supported = new Controller({ model });
+    assert.deepEqual(await runFlash(new Port(supported), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) }), { ok: true });
+  }
 });
 
 test("a file checked against the manifest before anything is erased: size, SHA-256, the boot kernel", async () => {
@@ -343,9 +345,10 @@ test("the states from the controller's reply and what each offers", () => {
   const atomic = firmwareState({ controller: { dsp: [6, 2, 0], model: 1 } });
   assert.deepEqual(atomic, { kind: "atomic", version: "6.2.0", latest });
   assert.deepEqual(actions(atomic), ["install"]);
-  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 2 } }), { kind: "unsupported", model: 2 });
+  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 2 } }), atomic);
+  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 0 } }), { kind: "unsupported", model: 0 });
   assert.deepEqual(offers(firmwareState({ controller: { dsp: [6, 2, 0], model: 0 } })), []);
-  assert.match(stateText({ kind: "unsupported", model: 2 }), /AmpliFIRE 6.*AmpliFIRE 12 only/);
+  assert.match(stateText({ kind: "unsupported", model: 0 }), /original AmpliFIRE.*AmpliFIRE 6 and 12 only/);
   assert.deepEqual(firmwareState({ bootloader: true, controller: null }), { kind: "bootloader" });
   assert.deepEqual(offers({ kind: "bootloader" }), []);
   assert.match(stateText({ kind: "bootloader" }), /own bootloader.*without holding a footswitch/);

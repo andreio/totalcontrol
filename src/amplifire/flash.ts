@@ -271,7 +271,7 @@ export interface FlashOptions {
   check?: (w: FlashWire) => Promise<string | null>;
 }
 
-/** The model check before any erase: an AmpliFIRE 12 only. A pedal whose DSP 1 is silent cannot
+/** The model check before any erase: an AmpliFIRE 6 or 12. A pedal whose DSP 1 is silent cannot
  * say its model: written only when he said it is an AmpliFIRE 12 (`unknownOk`). */
 export async function checkModel(
   w: FlashWire,
@@ -279,7 +279,7 @@ export async function checkModel(
 ): Promise<string | null> {
   const c = await askController(w);
   if (c && ![MODEL_AF6, MODEL_AF12].includes(c.model)) {
-    return `This pedal reports itself as ${MODEL_NAMES[c.model] ?? `model ${c.model}`}. This firmware is for the AmpliFIRE 12 only: nothing was erased.`;
+    return `This pedal reports itself as ${MODEL_NAMES[c.model] ?? `model ${c.model}`}. This firmware is for the AmpliFIRE 6 and 12 only: nothing was erased.`;
   }
   if (!c && !unknownOk)
     return "The pedal does not say which model it is (no firmware answers it): nothing was erased.";

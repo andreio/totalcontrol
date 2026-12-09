@@ -35,6 +35,8 @@ export const VERSION = 1;
 export const HEADER_SIZE = 28; // "<4sHH12sfI", then the taps
 export const FLAG_MINPHASE = 1;
 export const FLAG_STOCK = 2;
+export const FLAG_LEFT = 4;
+export const FLAG_RIGHT = 8;
 export const REC_HEADER = 16; // words before the taps in a record for the DSP
 export const BANK_MAGIC = 0x41464342; // "AFCB"
 
@@ -60,6 +62,8 @@ export interface Cab {
   gain: number;
   taps: Float32Array;
   flags: number;
+  right?: Float32Array;
+  pairToken?: number;
 }
 
 /** One step of the preparation: what it did, as text and as numbers. */
@@ -1170,12 +1174,41 @@ export function prepare(x: ArrayLike<number>, fs: number, name: string, opts: Pr
   return { cab: { name: cleanName(name), gain, taps: f32Array(h), flags }, report, stages };
 }
 
+/** Prepare both channels with one onset cut and one gain, retaining their phase/balance. */
+export function prepareStereo(left: ArrayLike<number>, right: ArrayLike<number>, fs: number, name: string, opts: PrepareOptions = {}): PrepareResult {
+  if (opts.minPhase) throw new Error("Stereo cabinets preserve phase; disable minimum phase.");
+  let hs = [Float64Array.from(left), Float64Array.from(right)];
+  if (!left.length || left.length !== right.length || !hs.some(h => h.some(x => x !== 0)))
+    throw new Error("A stereo cabinet needs two equally long channels, not both silent.");
+  if (!hs.every(h => h.every(Number.isFinite))) throw new Error("The impulse response contains nonfinite samples.");
+  const stages: Stage[] = [{ step: "input", h: hs[0] }];
+  if ((opts.doResample ?? true) && fs !== FS) hs = hs.map(h => resample(h, fs).y);
+  stages.push({ step: "resample", h: hs[0] });
+  const envelope = Float64Array.from(hs[0], (x, i) => Math.max(Math.abs(x), Math.abs(hs[1][i])));
+  const [cut, onset] = (opts.doTrim ?? true) ? findOnset(envelope) : [0, 0];
+  const ramp = onset - cut;
+  hs = hs.map(h => h.slice(cut));
+  for (const h of hs) for (let j = 0; j < ramp; j++) h[j] *= 0.5 * (1 - Math.cos(Math.PI * (j + 1) / (ramp + 1)));
+  stages.push({ step: "onset", h: hs[0] });
+  hs = hs.map(h => truncate(h, opts.taps ?? TAPS, opts.fade ?? FADE).h);
+  stages.push({ step: "truncate", h: hs[0] });
+  if (!hs.some(h => h.some(x => x !== 0))) throw new Error("Both channels are silent within the retained taps.");
+  const gain = Math.min(...hs.filter(h => h.some(x => x !== 0)).map(h => loudnessGain(h, opts.loudness ?? "pink-k")[0])) * pow10((opts.trimDb ?? 0) / 20);
+  const report: ReportStep[] = [
+    { step: "stereo", text: "Original left/right phase and balance retained", numbers: {} },
+    { step: "onset", text: `Both channels: ${cut} samples cut, ${ramp}-sample ramp`, numbers: { cut, ramp } },
+    { step: "loudness", text: `One gain for both channels: ${formatFixed(db(gain), 2, true)} dB`, numbers: { gain } },
+  ];
+  return { cab: { name: cleanName(name), gain, taps: f32Array(hs[0]), right: f32Array(hs[1]), flags: 0 }, stages, report };
+}
+
 // ---------------------------------------------------------------- words for the DSP
 
 /** One cabinet as words for the DSP (Python cab_record, h[0] first): 0 tap count,
  * 1 gain (float32), 2 flags, 3 zero, 4-15 name, one character a word, padded with
  * spaces; 16.. the taps as float32, zero-padded to `taps`. */
 export function cabRecord(cab: Cab, taps = TAPS): Uint32Array {
+  if (cab.right) throw new Error("A stereo cabinet needs cabRecords() and two adjacent slots.");
   const n = taps || cab.taps.length;
   const name = cleanName(cab.name).padEnd(NAME_LEN);
   const gainWord = f32Word(cab.gain);
@@ -1184,7 +1217,7 @@ export function cabRecord(cab: Cab, taps = TAPS): Uint32Array {
   words[0] = n;
   words[1] = gainWord;
   words[2] = cab.flags;
-  words[3] = 0;
+  words[3] = cab.pairToken ?? 0;
   for (let i = 0; i < NAME_LEN; i++) words[4 + i] = name.charCodeAt(i);
   for (let i = 0; i < cab.taps.length; i++) words[REC_HEADER + i] = f32Word(cab.taps[i]);
   return words;
@@ -1205,7 +1238,32 @@ export function cabFromRecordBody(body: ArrayLike<number>): Cab {
   }
   const taps = new Float32Array(n);
   for (let i = 0; i < n; i++) taps[i] = f32FromWord(body[REC_HEADER + i]);
-  return { name: cleanName(name), gain: f32FromWord(body[1]), taps, flags: body[2] >>> 0 };
+  const cab: Cab = { name: cleanName(name), gain: f32FromWord(body[1]), taps, flags: body[2] >>> 0 };
+  if (body[3]) cab.pairToken = body[3] >>> 0;
+  return cab;
+}
+
+/** Linked records keep the existing flash format. Publish right first, then left. */
+export function cabRecords(cab: Cab, pairToken?: number): Uint32Array[] {
+  if (!cab.right) return [cabRecord({ ...cab, flags: cab.flags & ~12, pairToken: 0 })];
+  if (cab.right.length !== cab.taps.length) throw new Error("Stereo channels need the same tap count.");
+  const token = pairToken ?? (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
+  if (!Number.isInteger(token) || token < 1 || token > 0xffffffff) throw new Error("Invalid cabinet pair token.");
+  return [cab.taps, cab.right].map((taps, side) => cabRecord({
+    name: cab.name, gain: cab.gain, taps, flags: (cab.flags & ~12) | (side ? FLAG_RIGHT : FLAG_LEFT), pairToken: token,
+  }));
+}
+
+/** Join only a complete adjacent pair. A partial upload must never combine unrelated IRs. */
+export function joinCabRecords(left: ArrayLike<number>, right: ArrayLike<number>): Cab {
+  const l = cabFromRecordBody(left), r = cabFromRecordBody(right);
+  if ((l.flags & 12) !== FLAG_LEFT || (r.flags & 12) !== FLAG_RIGHT ||
+      !l.pairToken || l.pairToken !== r.pairToken || l.taps.length !== r.taps.length)
+    throw new Error("The stereo cabinet pair is incomplete. Upload both channels again.");
+  // Files use one common gain; preserve the actual right response if a record was edited.
+  if (!(l.gain > 0) || !Number.isFinite(r.gain)) throw new Error("Invalid stereo cabinet gain.");
+  return { name: l.name, gain: l.gain, flags: l.flags & ~12, taps: l.taps,
+    right: Float32Array.from(r.taps, x => x * r.gain / l.gain) };
 }
 
 // ---------------------------------------------------------------- the .afcb format
@@ -1217,13 +1275,15 @@ export function readAfcb(bytes: ArrayBuffer | Uint8Array): Cab {
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const version = v.getUint16(4, true);
   const n = v.getUint16(6, true);
-  if (fourcc(data, 0) !== MAGIC || version !== VERSION || data.length !== HEADER_SIZE + 4 * n)
+  if (fourcc(data, 0) !== MAGIC || (version !== 1 && version !== 2) || data.length !== HEADER_SIZE + 4 * n * version)
     throw new Error(`not a version-${VERSION} cabinet file`);
   let name = "";
   for (let i = 8; i < 20; i++) name += String.fromCharCode(data[i]); // cleanName blanks what is not ASCII
   const taps = new Float32Array(n);
   for (let i = 0; i < n; i++) taps[i] = v.getFloat32(HEADER_SIZE + 4 * i, true);
-  return { name: cleanName(name), gain: v.getFloat32(20, true), taps, flags: v.getUint32(24, true) };
+  const cab: Cab = { name: cleanName(name), gain: v.getFloat32(20, true), taps, flags: v.getUint32(24, true) };
+  if (version === 2) cab.right = Float32Array.from({ length: n }, (_, i) => v.getFloat32(HEADER_SIZE + 4 * (n + i), true));
+  return cab;
 }
 
 /** The cabinet -> a .afcb file's bytes (Python write_cab): "AFCB", u16 version, u16 taps,
@@ -1235,17 +1295,22 @@ export function writeAfcb(cab: Cab): Uint8Array {
   if (!Number.isInteger(cab.flags) || cab.flags < 0 || cab.flags > 0xffffffff)
     throw new RangeError("argument out of range");
   f32Check(cab.gain);
-  const out = new Uint8Array(HEADER_SIZE + 4 * n);
+  if (cab.right && cab.right.length !== n) throw new Error("Stereo channels need the same tap count.");
+  const out = new Uint8Array(HEADER_SIZE + 4 * n * (cab.right ? 2 : 1));
   const v = new DataView(out.buffer);
   for (let i = 0; i < 4; i++) out[i] = MAGIC.charCodeAt(i);
-  v.setUint16(4, VERSION, true);
+  v.setUint16(4, cab.right ? 2 : VERSION, true);
   v.setUint16(6, n, true);
   for (let i = 0; i < NAME_LEN; i++) out[8 + i] = name.charCodeAt(i);
   v.setFloat32(20, cab.gain, true);
-  v.setUint32(24, cab.flags, true);
+  v.setUint32(24, cab.flags & ~12, true);
   for (let i = 0; i < n; i++) {
     f32Check(cab.taps[i]);
     v.setFloat32(HEADER_SIZE + 4 * i, cab.taps[i], true);
+  }
+  if (cab.right) for (let i = 0; i < n; i++) {
+    f32Check(cab.right[i]);
+    v.setFloat32(HEADER_SIZE + 4 * (n + i), cab.right[i], true);
   }
   return out;
 }

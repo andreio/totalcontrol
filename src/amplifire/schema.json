@@ -559,7 +559,7 @@
    "name": "Cabinet",
    "of": "cab",
    "part": "",
-   "path": "mono",
+   "path": "stereo",
    "scope": "preset",
    "short": "Cabinet",
    "when": null
@@ -668,7 +668,7 @@
    "name": "Post-EQ",
    "of": "posteq",
    "part": "",
-   "path": "mono",
+   "path": "stereo",
    "scope": "preset",
    "short": "Post-EQ",
    "when": null
@@ -686,7 +686,7 @@
    "name": "Room IR",
    "of": "room",
    "part": "",
-   "path": "mono",
+   "path": "stereo",
    "scope": "preset",
    "short": "Room IR",
    "when": null
@@ -704,7 +704,7 @@
    "name": "FX loop",
    "of": "loop",
    "part": "",
-   "path": "mono",
+   "path": "stereo",
    "scope": "preset",
    "short": "FX loop",
    "when": null
@@ -1876,7 +1876,7 @@
   "P_WAH_TOE": 12,
   "P_WAH_VOICE": 16
  },
- "hash": 2450219853,
+ "hash": 3327575603,
  "hashed": {
   "account": [
    "gate",
@@ -10276,6 +10276,7 @@
     "when": null
    }
   ],
+  "cab_stereo": true,
   "cab_taps": 1024,
   "cabs": 64,
   "nam_words": 16376,

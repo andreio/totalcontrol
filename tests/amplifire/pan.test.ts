@@ -31,7 +31,7 @@ const until = async (ok: () => boolean, what: string) => {
 };
 
 test("the schema: the two pans behind the preset level; everything after them two places on, by the same ids", () => {
-  assert.equal(schema.hash, 0x920b634d);
+  assert.equal(schema.hash, 0xc656c633);
   assert.equal(before.hash, 0xa8aba9ca);
   const pans = pansOf(schema)!;
   const show = (p: typeof pans.guitar) => [p.key, p.index, p.name, p.short, p.min, p.max, p.step, p.default, p.type, p.block];

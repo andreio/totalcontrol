@@ -3,8 +3,8 @@
 // lists, the stomp targets, plain errors, the credits, pedals of the images before (0xd085bcd0,
 // 0xf16697aa, the Room's first 0x4413ad68, the merged 0xde24022c, the input's 0xa8aba9ca (firmware
 // 1.0.0, input.test.ts), 1.1.0's 0x3601c24c (the pans, pan.test.ts), 1.1.1's 0xa21dcbde (the
-// Doubler's offset, doubler.test.ts): the shipped schema is 1.1.2's, 0x920b634d, startup.test.ts),
-// and the worst figures held until they are cleared.
+// Doubler's offset, doubler.test.ts), and 1.1.2's 0x920b634d (startup.test.ts). The shipped schema
+// is 1.2.0's 0xc656c633 (stereo cabinets, cabStereo.test.ts). Also the worst figures held until cleared.
 //
 //   node --test tests/amplifire/editor.test.ts
 import assert from "node:assert/strict";
@@ -29,12 +29,24 @@ const MERGED = "../../src/amplifire/schemas/schema-de24022c.json";
 const INPUT = "../../src/amplifire/schemas/schema-a8aba9ca.json";
 const PANS = "../../src/amplifire/schemas/schema-3601c24c.json";
 const DOUBLER = "../../src/amplifire/schemas/schema-a21dcbde.json";
+const STARTUP = "../../src/amplifire/schemas/schema-920b634d.json";
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
-  assert.equal(schema.hash, 0x920b634d);
+  assert.equal(schema.hash, 0xc656c633);
   assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [506, 330, 42]);
   const kept = readdirSync(new URL("../../src/amplifire/schemas/", import.meta.url));
-  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const file of kept.filter((name) => name.endsWith(".json"))) {
+    const doc = JSON.parse(read(`../../src/amplifire/schemas/${file}`));
+    const old = new Schema(doc);
+    assert.equal(file, `schema-${old.hash.toString(16).padStart(8, "0")}.json`);
+    assert.equal(old.block("cab")?.path === "stereo", doc.hashed.cab_stereo === true, `${file}: cabinet controls match the firmware capability`);
+  }
+  const startup = Schema.parse(read(STARTUP));
+  for (const id of ["cab", "posteq", "room", "loop"]) {
+    assert.equal(startup.block(id)?.path, "mono", `1.1.2 ${id}`);
+    assert.equal(schema.block(id)?.path, "stereo", `1.2.0 ${id}`);
+  }
   const doubler = Schema.parse(read(DOUBLER));
   assert.equal(doubler.hash, 0xa21dcbde);
   assert.deepEqual([doubler.params.length, doubler.nPreset, doubler.blocks.length], [505, 330, 42]);
@@ -57,7 +69,7 @@ test("the shipped schema is the newest image's; the ones before are kept for the
 });
 
 test("a pedal of an image before: edited with its own schema, not refused", async () => {
-  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde]] as const) {
+  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde], [STARTUP, 0x920b634d]] as const) {
     const old = Schema.parse(read(path));
     // the editor's new schema against it: no editing (what connect.ts then switches away from)
     const fakeOld = new FakePedal(old);

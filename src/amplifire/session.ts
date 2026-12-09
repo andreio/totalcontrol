@@ -33,6 +33,7 @@ import type { Transport } from "./transport.ts";
 import { hasRoomStore, roomSlots, sideTaps, SIDE_WORDS, type RoomPlace } from "./room.ts";
 import { decodeSummary, SUM_WORDS, type RoomSummary } from "./roomSummary.ts";
 import { startOf } from "./startup.ts";
+import { cabRecords, cabFromRecordBody, joinCabRecords, type Cab } from "./irprep.ts";
 
 export const POLL_MS = 50;
 export const METER_MS = 100;
@@ -1194,6 +1195,31 @@ export class Session {
       return true;
     });
     if (ok) await this.refreshBank(bank);
+  }
+
+  async uploadCab(slot: number, cab: Cab, replaceRight = false) {
+    const records = cabRecords(cab);
+    if (records.length === 1) return this.uploadBig("cab", slot, cab.name, records[0]);
+    const ok = await this.guarded("Uploading the stereo cabinet", p =>
+      this.job(`Uploading cabinet "${cab.name}" to slots ${slot + 1}–${slot + 2}`, 2 * 77 * PIECE_MS, async progress => {
+        await p.cabPutPair(slot, cab.name, records[0], records[1], (d, t) => progress(d, t), replaceRight);
+        return true;
+      }));
+    // A failed transfer can still have changed the right slot.
+    this.cabCache.clear();
+    await this.refreshBank("cab");
+    return !!ok;
+  }
+
+  async exportCab(slot: number): Promise<Cab | null> {
+    return await this.guarded("Reading the cabinet", async p => {
+      const rec = await p.bigGet("cab", slot);
+      if (!rec) return null;
+      if ((rec.body[2] & 12) !== 4) return cabFromRecordBody(rec.body);
+      const right = slot + 1 < this.schema.sizes.cabs ? await p.bigGet("cab", slot + 1) : null;
+      if (!right) throw new Error("The stereo cabinet is missing its right channel.");
+      return joinCabRecords(rec.body, right.body);
+    }) ?? null;
   }
 
   // ------------------------------------------------------------ the Room IR's responses

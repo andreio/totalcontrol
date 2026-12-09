@@ -136,7 +136,7 @@ function UnitLed({ unit, on }: { unit: ChainUnit; on: boolean }) {
       }}
       className={cn(
         "size-2.5 shrink-0 rounded-full ring-offset-2 ring-offset-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
-        on ? "bg-emerald-400 shadow-[0_0_8px_1px_rgba(52,211,153,0.7)]" : "bg-slate-600 hover:bg-slate-500"
+        on ? "bg-emerald-400" : "bg-slate-600 hover:bg-slate-500"
       )}
     />
   );
@@ -341,12 +341,12 @@ function Unit({
         }
       }}
       className={cn(
-        "group relative z-10 flex min-w-min cursor-pointer rounded-lg border text-left outline-none transition-[transform,background-color,border-color] duration-150 focus-visible:ring-2 focus-visible:ring-sky-400",
+        "group relative z-10 flex min-w-min cursor-pointer rounded-sm border text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400",
         unit.input ? "flex-row" : cn("flex-col gap-1.5", pad),
         isAmp ? "flex-[1.6_1_auto]" : "flex-[1_1_auto]",
         on ? "border-slate-700 bg-slate-800 hover:border-slate-500" : "border-dashed border-slate-700 bg-slate-900/40 hover:border-slate-500",
         on && run.kept && "border-dashed border-amber-500/60 bg-slate-900/60",
-        (selected || inputSelected) && "-translate-y-1 shadow-[0_6px_18px_-6px_rgba(56,189,248,0.45)]",
+        (selected || inputSelected) && "ring-1 ring-sky-500",
         selected && "border-sky-500 bg-slate-800 hover:border-sky-500"
       )}
     >
@@ -448,7 +448,7 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
 
   const y = spans?.cableY ?? 0;
   return (
-    <section aria-label="Signal path" className="relative overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 px-2 pb-2 pt-6 min-[1440px]:px-3 min-[1680px]:px-4">
+    <section aria-label="Signal path" className="relative overflow-x-auto border-y border-slate-800 bg-slate-950 px-2 pb-2 pt-6 min-[1440px]:px-3 min-[1680px]:px-4">
       <div ref={rail} className="relative min-w-min">
         {/* the cable: one line while mono, two from where the path turns stereo */}
         {spans && (
@@ -547,7 +547,7 @@ function LimitsRow() {
         <span className={off ? "font-medium text-amber-300" : "text-slate-400"}>{off ? "Off" : "On"}</span>
       </label>
       <span className={cn("text-[11px]", off ? "text-amber-300/90" : "text-slate-500")}>
-        Off: nothing is held back; too much switched on breaks the sound.
+        {off ? "Overloading the DSP can cause audio dropouts." : "Keeps the effects within the DSP budget."}
       </span>
       {view.settingsSave !== "saved" && view.settingsSave !== "failed" && <span className="text-[11px] text-slate-500">Saving on the pedal...</span>}
       {warning && (

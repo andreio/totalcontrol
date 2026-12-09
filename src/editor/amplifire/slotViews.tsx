@@ -7,7 +7,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cabFromRecordBody, type Cab, FLAG_MINPHASE, FLAG_STOCK } from "@/amplifire/irprep";
+import { cabFromRecordBody, joinCabRecords, type Cab, FLAG_LEFT, FLAG_RIGHT, FLAG_MINPHASE, FLAG_STOCK } from "@/amplifire/irprep";
 import { responseDb } from "@/amplifire/response";
 import { AMP_TONE, ampToneSections, logFreqs, sectionsDb, type Band } from "@/amplifire/eq";
 import type { ChainUnit } from "@/amplifire/chain";
@@ -67,47 +67,78 @@ export function CabView({ unit, bands }: { unit: ChainUnit; bands: Band[] }) {
   const view = useView();
   const raw = useParam(unit.slot!.param.index);
   const entry = view.cabs?.[raw];
-  const [cab, setCab] = React.useState<{ key: string; cab: Cab } | null>(null);
-  const key = entry?.state === "ok" ? `${raw}:${entry.name}` : "";
+  const next = view.cabs?.[raw + 1];
+  const [loaded, setLoaded] = React.useState<{ raw: number; entry: typeof entry; next: typeof next; cab: Cab | null; warning?: string } | null>(null);
   React.useEffect(() => {
-    if (!key) return;
+    if (entry?.state !== "ok") return;
     let live = true;
-    void s.readCab(raw, entry!.name).then((body) => {
-      if (live && body) setCab({ key, cab: cabFromRecordBody(body) });
+    const read = async () => {
+      const body = await s.readCab(raw, entry.name);
+      if (!live) return;
+      if (!body) {
+        setLoaded({ raw, entry, next, cab: null, warning: "Could not read the cabinet." });
+        return;
+      }
+      let cab = cabFromRecordBody(body);
+      let warning: string | undefined;
+      if (s.schema.block("cab")?.path === "stereo") {
+        if ((cab.flags & (FLAG_LEFT | FLAG_RIGHT)) === FLAG_LEFT) {
+          const right = next?.state === "ok" ? await s.readCab(raw + 1, next.name) : null;
+          try {
+            if (!right) throw new Error("Missing right channel.");
+            cab = joinCabRecords(body, right);
+          } catch {
+            warning = "Incomplete stereo pair. The pedal plays the left channel in mono; upload both channels again.";
+          }
+        } else if (cab.flags & FLAG_RIGHT) {
+          warning = raw > 0 ? `Right channel selected alone (mono). Select slot ${raw} for the stereo pair.` : "Unpaired right channel (mono). Upload both channels again.";
+        }
+      }
+      if (live) setLoaded({ raw, entry, next, cab, warning });
+    };
+    void read().catch(() => {
+      if (live) setLoaded({ raw, entry, next, cab: null, warning: "Could not read the cabinet." });
     });
     return () => {
       live = false;
     };
-    // the key says all: slot and name
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const shown = cab && cab.key === key ? cab.cab : null;
+  }, [s, raw, entry, next]);
+  const current = loaded?.raw === raw && loaded.entry === entry && loaded.next === next ? loaded : null;
+  const shown = current?.cab;
   const resp = React.useMemo(() => (shown ? responseDb(shown.taps, shown.gain) : null), [shown]);
+  const rightResp = React.useMemo(() => (shown?.right ? responseDb(shown.right, shown.gain) : null), [shown]);
+  const peak = React.useMemo(() => shown ? Math.max(...shown.taps.map(Math.abs), ...(shown.right?.map(Math.abs) ?? [])) : undefined, [shown]);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-slate-400">
         <SlotPicker unit={unit} />
         {shown ? (
           <span className="tabular-nums">
-            {shown.taps.length.toLocaleString("en-US")} taps, {shown.flags & FLAG_MINPHASE ? "minimum phase" : "phase as recorded"}
+            {shown.right ? `Stereo · slots ${raw + 1}–${raw + 2} · ` : "Mono · "}
+            {shown.taps.length.toLocaleString("en-US")} taps{shown.right ? "/channel" : ""}, {shown.flags & FLAG_MINPHASE ? "minimum phase" : "original phase"}
             {shown.flags & FLAG_STOCK ? ", stock cabinet" : ""}, {signed(db(shown.gain))} dB
           </span>
-        ) : key ? (
-          <span>Reading the cabinet...</span>
+        ) : entry?.state === "ok" ? (
+          !current && <span>Reading cabinet…</span>
         ) : (
-          <span className="text-amber-300">No cabinet in this slot: the signal passes without one.</span>
+          <span className="text-amber-300">{entry?.state === "empty" ? "Empty slot" : "Cabinet unavailable"} — cabinet bypassed.</span>
         )}
       </div>
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+      {current?.warning && <p role="status" className="text-[12px] text-amber-300">{current.warning}</p>}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-1">
-          {shown ? <Waveform h={shown.taps} ms={21.4} height={190} label="Impulse response" /> : <div className="h-[190px] rounded-md bg-slate-950" />}
+          {shown ? <>
+            <Waveform h={shown.taps} ms={21.4} height={shown.right ? 93 : 190} label={shown.right ? "Left impulse response" : "Impulse response"} scalePeak={peak} />
+            {shown.right && <Waveform h={shown.right} ms={21.4} height={93} label="Right impulse response" scalePeak={peak} curveClassName="fill-amber-400/50 stroke-amber-400" />}
+          </> : <div className="h-[190px] rounded-md bg-slate-950" />}
         </div>
         <div className="flex flex-col gap-1">
-          <EqCurve bands={bands} under={resp} range={24} />
-          <div className="flex gap-4 text-[11px] text-slate-500">
+          <EqCurve bands={bands} under={resp} underRight={rightResp} range={24} />
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-slate-500" />Cabinet</span>
             <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-sky-400" />EQ</span>
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-slate-100" />Both</span>
+            <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-slate-100" />{shown?.right ? "L + EQ" : "Cabinet + EQ"}</span>
+            {shown?.right && <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-400" />R + EQ</span>}
           </div>
         </div>
       </div>
@@ -221,7 +252,7 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
         </div>
       </div>
       <ToneCurve />
-      <div className="flex items-end justify-between rounded-xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 px-4 pb-3 pt-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-y border-slate-800 py-4">
         {knobs.map((k) =>
           k.target ? (
             <Knob key={k.ref.key} param={k.target} size="lg" label={k.name} />

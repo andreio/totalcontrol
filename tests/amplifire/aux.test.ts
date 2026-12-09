@@ -27,7 +27,7 @@ const until = async (ok: () => boolean, what: string) => {
 };
 
 test("the level's range: -40 to +40 dB on 1.1.0, to +12 dB on 1.0.0; a setting, in Setup's Outputs and the Output page's", () => {
-  assert.equal(schema.hash, 0x920b634d);
+  assert.equal(schema.hash, 0xc656c633);
   const range = (p: typeof aux) => [p.name, p.unit, p.min * p.step, p.max * p.step, p.default, p.step];
   assert.deepEqual(range(aux), ["AUX level", "dB", -40, 40, 0, 0.1]);
   assert.deepEqual(range(old), ["AUX level", "dB", -40, 12, 0, 0.1]);

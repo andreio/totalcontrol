@@ -40,7 +40,7 @@ test("the repository's schema: the chain is the pedal's", { skip: !marked && !hi
   assert.deepEqual(chain.aside.map((b) => b.id), ["exp"]);
   assert.deepEqual(chain.presetSettings.map((b) => b.id), ["fs"]);
   assert.deepEqual(chain.units.filter((u) => u.input).map((u) => [u.block.id, u.input!.block.id]), [["drive", "gtr"]]);
-  assert.deepEqual(chain.units.filter((u) => u.stereo).map((u) => u.block.id), ["tri", "delay", "reverb", "out"]);
+  assert.deepEqual(chain.units.filter((u) => u.stereo).map((u) => u.block.id), ["cab", "posteq", "room", "loop", "tri", "delay", "reverb", "out"]);
   // the FX loop by its Position: "Before amp" behind the pre-EQ, "After amp" behind the post-EQ
   // (and behind where the Room IR listens)
   assert.deepEqual(placingParams(chain).map((p) => p.key), ["loop.pos"]);

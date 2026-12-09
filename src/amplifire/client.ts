@@ -538,6 +538,21 @@ export class Pedal extends Link {
     return words;
   }
 
+  /** Publish the right record first; the left token makes the pair audible only when complete. */
+  async cabPutPair(slot: number, name: string, left: Uint32Array, right: Uint32Array, progress?: Progress, replaceRight = false) {
+    if (this.schema.block("cab")?.path !== "stereo") throw new ProtocolError("Stereo cabinets require firmware 1.2 or later.");
+    if (!Number.isInteger(slot) || slot < 0 || slot + 1 >= this.schema.sizes.cabs) throw new ProtocolError("A stereo cabinet needs two adjacent slots.");
+    if ((left[2] & 12) !== 4 || (right[2] & 12) !== 8 || !left[3] || left[3] !== right[3] ||
+        left[0] !== this.schema.sizes.cab_taps || right[0] !== left[0]) throw new ProtocolError("Invalid stereo cabinet pair.");
+    const [next] = await this.bigList("cab", slot + 1, 1);
+    if (next.state !== "empty" && !replaceRight) throw new ProtocolError(`Cabinet slot ${slot + 2} is occupied. Confirm replacing it first.`);
+    const words = [left, right].map(body => buildBig(this.schema, this.schema.proto.bank.magic_cab, name, body));
+    if (words.some(w => w.length > this.schema.sizes.cab_words)) throw new ProtocolError("Cabinet does not fit its slots.");
+    const total = words[0].length + words[1].length;
+    await this.bigWrite(words[1], "cab", slot + 1, d => progress?.(d, total));
+    await this.bigWrite(words[0], "cab", slot, d => progress?.(words[1].length + d, total));
+  }
+
   /** A NAM model's words (namModel modelWords) into a slot; returns the record sent. A slot that
    * holds a side of a room response is refused (Occupied, nothing sent) unless `overRoom`: the
    * person said the response may go. */

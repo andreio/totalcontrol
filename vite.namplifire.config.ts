@@ -4,7 +4,8 @@
 // builds it for a folder of another site instead.
 //
 //   node scripts/copy-amplifire-firmware.mjs                 (the firmware files, once per firmware release)
-//   npx vite build --config vite.namplifire.config.ts       -> dist-namplifire/ (copy it to the subdomain's root)
+//   npm run sync:amplifire-schema                          (after rebuilding the firmware's schema)
+//   npm run build:namplifire                               -> dist-namplifire/ (checks the schema first)
 //   npx vite --config vite.namplifire.config.ts             (to try it: http://localhost:5173/)
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";

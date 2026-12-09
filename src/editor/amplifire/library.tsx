@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { asBackup } from "@/amplifire/backup";
-import { cabFromRecordBody, writeAfcb } from "@/amplifire/irprep";
+import { writeAfcb } from "@/amplifire/irprep";
 import { decodeHead, modelKind, type NamHead } from "@/amplifire/models";
 import type { Slot } from "@/amplifire/client";
 import { placeText, placeTrouble, roomOf, roomSide, SIDE_NAMES, sideText } from "@/amplifire/room";
@@ -326,8 +326,8 @@ function Cabinets() {
                 <DropdownMenuItem
                   disabled={slot.state !== "ok"}
                   onSelect={async () => {
-                    const rec = await s.readBig("cab", k);
-                    if (rec) download(`${rec.name.trim() || `cab-${k + 1}`}.afcb`, writeAfcb(cabFromRecordBody(rec.body)), "application/octet-stream");
+                    const cab = await s.exportCab(k);
+                    if (cab) download(`${cab.name.trim() || `cab-${k + 1}`}.afcb`, writeAfcb(cab), "application/octet-stream");
                   }}
                 >
                   <Download />
@@ -628,17 +628,18 @@ export function BackupRestore() {
         size="sm"
         variant="secondary"
         disabled={!can || busy}
+        title="Back up all presets, settings, cabinets, amp models and room IRs"
         onClick={async () => {
           const data = await s.backupAll();
           if (data) download(`amplifire-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data) + "\n", "application/json");
         }}
       >
         <Download />
-        Back up everything
+        Back up
       </Button>
-      <Button size="sm" variant="secondary" disabled={!can || busy} onClick={() => input.current?.click()}>
+      <Button size="sm" variant="secondary" disabled={!can || busy} onClick={() => input.current?.click()} title="Restore a pedal backup from a file">
         <Upload />
-        Restore from a file
+        Restore…
       </Button>
       <input
         ref={input}
@@ -685,10 +686,10 @@ export function Library() {
     ...(rooms ? [["rooms", "Room IRs"]] : []),
   ];
   return (
-    <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3">
-      <TabsList className={cn("grid h-8 bg-slate-950", rooms ? "grid-cols-4" : "grid-cols-3")}>
+    <Tabs value={tab} onValueChange={setTab} className="flex min-w-0 flex-col gap-2 border border-slate-800 bg-slate-900 p-3">
+      <TabsList className={cn("grid h-9 rounded-none border-b border-slate-700 bg-transparent p-0", rooms ? "grid-cols-4" : "grid-cols-3")}>
         {tabs.map(([v, label]) => (
-          <TabsTrigger key={v} value={v} className="h-6 text-[12px] data-[state=active]:bg-slate-800">
+          <TabsTrigger key={v} value={v} className="h-9 rounded-none border-b-2 border-transparent px-1 text-[12px] data-[state=active]:border-sky-400 data-[state=active]:bg-transparent data-[state=active]:shadow-none">
             {label}
           </TabsTrigger>
         ))}

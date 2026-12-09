@@ -101,8 +101,8 @@ const sent = (t: VirtualTransport, op: number, from = 0) => t.written.slice(from
 
 // ------------------------------------------------------------------ the schema, the chain
 
-test("the shipped schema (0x920b634d, the merged image's Room) and the Room's first (0x4413ad68) and the one before (0xf16697aa), kept", () => {
-  assert.equal(schema.hash, 0x920b634d);
+test("the stereo schema (0xc656c633) and the Room's first (0x4413ad68) and the one before (0xf16697aa), kept", () => {
+  assert.equal(schema.hash, 0xc656c633);
   assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [506, 330, 42]);
   assert.equal(room1.hash, 0x4413ad68);
   assert.deepEqual([room1.params.length, room1.nPreset, room1.blocks.length], [492, 322, 42]);
@@ -124,7 +124,7 @@ test("the chain: the Room IR listens behind the post-EQ and acts after the rever
   assert.equal(unit.slot?.bank, "room");
   assert.equal(unit.slot?.param.key, "room.ir");
   assert.equal(unit.actsAfter?.id, "reverb", "as the gate's acts_after = nam");
-  assert.equal(unit.stereo, false, "fed from the mono signal");
+  assert.equal(unit.stereo, true, "stereo through path; the Room IR wet engine listens to its mono sum");
   assert.equal(unit.on?.key, "room.on");
   assert.equal(unit.chooser, undefined);
   // drawn where it listens: behind the post-EQ, in front of the FX loop after the amp (main.asm:

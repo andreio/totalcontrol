@@ -298,7 +298,7 @@ function Identity() {
         <span className="text-[13px] font-medium text-slate-100">AmpliFIRE 12</span>
         <span className="text-[11px] text-slate-500">
           {view.phase === "connected" || view.phase === "mismatch"
-            ? `${view.transport}, firmware ${fw}`
+            ? view.transport === "simulated pedal" ? "Demo mode" : `${view.transport}, firmware ${fw}`
             : view.phase === "connecting"
               ? view.message
               : view.phase === "lost"
@@ -309,7 +309,7 @@ function Identity() {
         </span>
       </div>
       {(view.phase === "connected" || view.phase === "mismatch") && (
-        <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px] text-slate-400" onClick={() => void s.disconnect()} title="Let go of the pedal (another program may then open it)">
+        <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px] text-slate-400" onClick={() => void s.disconnect()} title="Disconnect the pedal">
           Disconnect
         </Button>
       )}
@@ -324,24 +324,9 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
   const live = view.phase === "connected";
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-6 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-slate-800 pb-3">
         <Identity />
-        {live && (
-          <div className="flex items-center gap-3 border-l border-slate-800 pl-6">
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px] tabular-nums text-slate-300">{view.preset + 1}</span>
-            <PresetName />
-            <BPreset />
-            <StoreButtons />
-          </div>
-        )}
-        <div className="ml-auto flex items-center gap-3">
-          {view.jobs.length > 0 && (
-            <div className="w-64">
-              <JobBar job={view.jobs[0]} />
-            </div>
-          )}
-          <Warnings />
-          <nav aria-label="AmpliFIRE views" className="flex rounded-md border border-slate-700 bg-slate-950 p-0.5">
+          <nav aria-label="AmpliFIRE views" className="flex flex-wrap gap-1">
             {[
               ["sound", "Sound"],
               // a pedal whose schema has the tuner
@@ -358,16 +343,29 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
                 aria-current={tab === v}
                 onClick={() => setTab(v)}
                 className={cn(
-                  "rounded px-3 py-1 text-[12px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
-                  tab === v ? "bg-slate-800 text-slate-50" : "text-slate-400 hover:text-slate-100"
+                  "border-b-2 px-3 py-2 text-[12px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
+                  tab === v ? "border-sky-400 text-slate-50" : "border-transparent text-slate-400 hover:text-slate-100"
                 )}
               >
                 {label}
               </button>
             ))}
           </nav>
-        </div>
       </div>
+      {(live || view.phase === "mismatch" || view.jobs.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-1">
+          {live && <>
+            <span className="text-[12px] tabular-nums text-slate-400" title="Preset number">{String(view.preset + 1).padStart(3, "0")}</span>
+            <PresetName />
+            <BPreset />
+            <StoreButtons />
+          </>}
+          <div className="ml-auto flex items-center gap-3">
+            {view.jobs.length > 0 && <div className="w-56"><JobBar job={view.jobs[0]} /></div>}
+            <Warnings />
+          </div>
+        </div>
+      )}
       {view.notice && (
         <div
           role="status"
@@ -419,42 +417,42 @@ export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
   };
   const trouble = view.phase === "lost" || view.phase === "refused";
   return (
-    <section className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
-      <div className="flex flex-col gap-4">
+    <section className="flex max-w-3xl flex-col gap-4 py-5">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2 text-[17px] font-semibold text-slate-100">
           <Cable className="size-5 text-sky-400" />
-          {view.phase === "lost" ? "The pedal went away" : view.phase === "refused" ? "This pedal cannot be edited here" : "Connect your AmpliFIRE 12"}
+          {view.phase === "lost" ? "Connection lost" : view.phase === "refused" ? "Pedal unavailable" : "Connect your AmpliFIRE 12"}
         </div>
         {trouble && view.message && <p className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[13px] text-amber-200">{view.message}</p>}
         {view.phase === "refused" && (view.dspSilent || (view.versions && view.versions.dsp[0] >= 3)) && onFirmware && (
           <Button className="self-start" onClick={onFirmware}>
-            {view.dspSilent ? "Write a firmware to it" : "Install the NAM firmware"}
+            {view.dspSilent ? "Install firmware" : "Install NAM firmware"}
           </Button>
         )}
         {!hid.ok && (
           <p className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[13px] text-amber-200">
-            {hid.why} You can still try the editor without a pedal.
+            {hid.why} Demo mode is available below.
           </p>
         )}
-        <ol className="flex list-decimal flex-col gap-2 pl-5 text-[13px] leading-relaxed text-slate-300">
-          <li>Plug the pedal's USB socket into this computer and switch the pedal on.</li>
-          <li>Click Connect and pick the pedal in the browser's list. Next time it connects by itself.</li>
-        </ol>
+        <p className="text-[13px] leading-relaxed text-slate-300">Power on the pedal, connect it by USB, then select it from the browser's device list.</p>
         <div className="flex items-center gap-3">
           <Button disabled={!hid.ok || busy || view.phase === "connecting"} onClick={connect}>
             <PlugZap />
             {view.phase === "lost" ? "Connect again" : "Connect"}
           </Button>
-          <Button variant="secondary" onClick={() => void connectDemo()} disabled={view.phase === "connecting"} title="A pretend pedal inside this page: nothing is sent anywhere">
-            Try it without a pedal
+          <Button variant="secondary" onClick={() => void connectDemo()} disabled={view.phase === "connecting"} title="Explore the editor with a simulated pedal">
+            Open demo
           </Button>
         </div>
       </div>
-      <ul className="flex flex-col gap-3 border-l border-slate-800 pl-6 text-[12px] leading-relaxed text-slate-400">
-        <li>Needs Chrome or Edge on a computer, and a pedal running the NAM firmware. A pedal still on Atomic's firmware gets it under Firmware.</li>
-        <li>Changes are heard at once. Only Store, the settings (saved by themselves), uploads, erases and restores write to the pedal's memory. Only Firmware changes the firmware, when you ask.</li>
-        <li>One program at a time can use the pedal: close any other AmpliFIRE editor first.</li>
-      </ul>
+      <details className="text-[12px] leading-relaxed text-slate-400">
+        <summary className="w-fit cursor-pointer text-slate-300">Connection help</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
+          <li>Use Chrome or Edge on a computer. Close other AmpliFIRE editors before connecting.</li>
+          <li>NAM firmware is required. Install it from the Firmware tab if your pedal still runs Atomic firmware.</li>
+          <li>Preset edits are heard immediately. Press Store to save them; pedal settings save automatically.</li>
+        </ul>
+      </details>
     </section>
   );
 }

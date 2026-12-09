@@ -25,7 +25,7 @@ const until = async (ok: () => boolean, what: string) => {
 };
 
 test("the setting: Start on, Start preset or Last used, behind Load limits; the settings after it one place on", () => {
-  assert.equal(schema.hash, 0x920b634d);
+  assert.equal(schema.hash, 0xc656c633);
   const st = startOf(schema)!;
   assert.deepEqual([st.last.key, st.last.index, st.last.name, st.last.values, st.last.default], ["sys.start_last", 350, "Start on", ["Start preset", "Last used"], 0]);
   assert.deepEqual([st.fixed, st.lastUsed], [0, 1]);

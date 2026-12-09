@@ -8,11 +8,12 @@ import { FreqGrid } from "./plot";
 import { dbToY, freqToX, pathOf, useWidth } from "./geometry";
 
 /** The taps over time, the first `ms` milliseconds, scaled to their peak. */
-export function Waveform({ h, fs = 48000, ms, height = 120, label }: { h: ArrayLike<number>; fs?: number; ms?: number; height?: number; label?: string }) {
+export function Waveform({ h, fs = 48000, ms, height = 120, label, scalePeak, curveClassName = "fill-sky-400/70 stroke-sky-400" }: { h: ArrayLike<number>; fs?: number; ms?: number; height?: number; label?: string; scalePeak?: number; curveClassName?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const span = Math.min(h.length, Math.round(((ms ?? (1000 * h.length) / fs) * fs) / 1000));
   let peak = 1e-12;
   for (let i = 0; i < span; i++) peak = Math.max(peak, Math.abs(h[i]));
+  if (scalePeak !== undefined) peak = Math.max(peak, scalePeak);
   const step = Math.max(1, Math.floor(span / Math.max(1, w)));
   // min and max a pixel column, so that nothing is lost when there are more taps than pixels
   const top: number[] = [];
@@ -37,7 +38,7 @@ export function Waveform({ h, fs = 48000, ms, height = 120, label }: { h: ArrayL
         <svg width={w} height={height} className="block" aria-label={label ?? "Impulse response"}>
           <rect width={w} height={height} rx={6} className="fill-slate-950" />
           <line x1={0} x2={w} y1={height / 2} y2={height / 2} className="stroke-slate-800" />
-          <path d={d} className="fill-sky-400/70 stroke-sky-400" strokeWidth={0.75} />
+          <path d={d} className={curveClassName} strokeWidth={0.75} />
           <text x={6} y={12} className="fill-slate-500 text-[9px]">
             {label}
           </text>

@@ -222,7 +222,7 @@ export function stateText(s: FirmwareState): string {
     case "bootloader":
       return "The pedal's controller is in its own bootloader (it started with a footswitch held). Nothing can be written now: switch the pedal off, and on again without holding a footswitch, then connect.";
     case "unsupported":
-      return `This pedal reports itself as ${MODEL_NAMES[s.model] ?? `model ${s.model}`}. This firmware is for the AmpliFIRE 12 only: nothing will be written to it.`;
+      return `This pedal reports itself as ${MODEL_NAMES[s.model] ?? `model ${s.model}`}. This firmware is for the AmpliFIRE 6 and 12 only: nothing will be written to it.`;
     case "silent":
       return "The pedal's controller answers, but no firmware answers it: none runs (a write that broke off, for instance). Either firmware can be written whole.";
     case "atomic":
