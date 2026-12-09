@@ -12,7 +12,7 @@ import { layoutParams, type ChainUnit } from "@/amplifire/chain";
 import { resolveBands } from "@/amplifire/eq";
 import { groupParams, type ParamGroup, type SchemaBlock, type SchemaParam } from "@/amplifire/schema";
 import { getChain, getMarks, getSession, useParams, useView, useEditable } from "./store";
-import { Choice, Knob, PanSlider, ParamCell, ParamRow, Toggle } from "./controls";
+import { Choice, Knob, PanSlider, ParamCell, ParamRow, Segmented, Toggle } from "./controls";
 import { PAN_HELP, isPan } from "@/amplifire/pan";
 import { BandStrip, EqCurve } from "./eqView";
 import { DelayView, DoublerView } from "./delayView";
@@ -25,7 +25,9 @@ import { ExpressionAssign, InputNote } from "./inputView";
 import { LoopNote, useSendTaken } from "./loopView";
 import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
-import { MIX_NOTE, ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
+import { ModView } from "./modView";
+import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
+import { CELL_NOTE, modGroups, shapeOptions, type ControlGroup } from "@/amplifire/mod";
 
 /** While the load account keeps the block off (it is switched on): says so, in its header. */
 function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
@@ -40,7 +42,7 @@ function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
 }
 
 /** The blocks that have a picture drawn for them, by id. */
-const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView };
+const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView, mod: ModView };
 
 /** Whether each block's fine tuning is open, kept while the pane lives. */
 const fineOpen = new Map<string, boolean>();
@@ -176,37 +178,63 @@ function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaP
   );
 }
 
-/** The tri chorus as the rotary speaker (firmware 1.3, rotary.ts): its controls in the groups a
- * player looks for, each group's knobs beside its switch or choice; anything the groups do not name
- * after them. */
-function RotaryControls({ params }: { params: SchemaParam[] }) {
+/** Controls in the groups a player looks for (the rotary speaker: rotary.ts; each Mod mode: mod.ts),
+ * each group's choices and switches over its knobs, its note under them; what the groups do not name
+ * after them. `options`: an enum's values where a mode offers fewer than the schema lists; `notes`: a
+ * line said under a group while that parameter is shown. */
+function GroupedControls({
+  groups,
+  params,
+  options,
+  notes,
+}: {
+  groups: ControlGroup[];
+  params: SchemaParam[];
+  options?: (p: SchemaParam) => { options: number[]; checked: number } | null;
+  notes?: Record<string, string>;
+}) {
   const byKey = new Map(params.map((p) => [p.key, p]));
-  const groups = ROTARY_GROUPS.map((g) => ({ label: g.label, params: g.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])) }));
-  const named = new Set(ROTARY_GROUPS.flatMap((g) => g.keys));
+  const shown = groups.map((g) => ({ ...g, params: g.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])) }));
+  const named = new Set(groups.flatMap((g) => g.keys));
   const rest = params.filter((p) => !named.has(p.key));
-  if (rest.length) groups.push({ label: "More", params: rest });
+  if (rest.length) shown.push({ label: "More", keys: [], params: rest });
   return (
     <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
-      {groups
+      {shown
         .filter((g) => g.params.length)
-        .map((g) => (
-          <div key={g.label} className="flex flex-col gap-2.5">
-            <span className="text-[11px] text-slate-500">{g.label}</span>
-            {g.params
-              .filter((p) => p.type !== "value")
-              .map((p) => (
-                <ParamRow key={p.key} param={p} />
-              ))}
-            <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+        .map((g) => {
+          const lines = [g.note, ...g.params.map((p) => notes?.[p.key])].filter((x): x is string => !!x);
+          return (
+            <div key={g.label} className="flex flex-col gap-2.5">
+              <span className="text-[11px] text-slate-500">{g.label}</span>
               {g.params
-                .filter((p) => p.type === "value")
-                .map((p) => (
-                  <Knob key={p.key} param={p} size="lg" />
-                ))}
+                .filter((p) => p.type !== "value")
+                .map((p) => {
+                  const o = p.type === "enum" ? options?.(p) : null;
+                  return o ? (
+                    <div key={p.key} className="flex items-center justify-between gap-3">
+                      <span className="truncate text-[12px] text-slate-400">{p.name}</span>
+                      <Segmented param={p} options={o.options} checked={o.checked} />
+                    </div>
+                  ) : (
+                    <ParamRow key={p.key} param={p} />
+                  );
+                })}
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+                {g.params
+                  .filter((p) => p.type === "value")
+                  .map((p) => (
+                    <Knob key={p.key} param={p} size="lg" />
+                  ))}
+              </div>
+              {lines.map((t) => (
+                <p key={t} className="max-w-[260px] text-[11px] leading-snug text-slate-500">
+                  {t}
+                </p>
+              ))}
             </div>
-            {g.params.some((p) => p.key === "tri.mix") && <p className="max-w-[220px] text-[11px] leading-snug text-slate-500">{MIX_NOTE}</p>}
-          </div>
-        ))}
+          );
+        })}
     </div>
   );
 }
@@ -269,8 +297,9 @@ export function BlockEditor({ blockId }: { blockId: string }) {
     .map((param) => ({ param, label: param.block === block.id ? param.name : `${schema.block(param.block)?.name} ${param.name.toLowerCase()}` }));
   const changed = blockChanged(schema, block, values, view.stored);
   const Picture = PICTURES[block.id];
-  // the tri chorus as the rotary speaker: its controls grouped (the other modes as they are)
-  const rotary = block.id === "tri" && isRotary(schema, values);
+  // the controls grouped as the effect's player looks for them: the tri chorus as the rotary speaker
+  // (its other modes as they are), each of the Mod block's modes
+  const groups = block.id === "tri" && isRotary(schema, values) ? ROTARY_GROUPS : block.id === "mod" ? modGroups(schema, values) : null;
   const isAmp = unit?.slot?.bank === "nam";
   const revert = () => {
     if (!view.stored) return;
@@ -313,7 +342,16 @@ export function BlockEditor({ blockId }: { blockId: string }) {
       {feeds && <InputNote unit={feeds} />}
       {block.id === "loop" && <LoopNote />}
       {bands.length > 0 && <BandStrip bands={bands} />}
-      {rotary ? <RotaryControls params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)} /> : <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />}
+      {groups ? (
+        <GroupedControls
+          groups={groups}
+          params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)}
+          options={(p) => shapeOptions(schema, p, values)}
+          notes={{ "mod.cell": CELL_NOTE }}
+        />
+      ) : (
+        <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />
+      )}
       {feeds && layout.main.filter((p) => p.type === "value").map((p) => <ExpressionAssign key={p.key} target={p} />)}
       {shownParts.map((part) => (
         <PartSection key={part.id} part={part} values={values} />

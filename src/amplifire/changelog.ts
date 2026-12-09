@@ -14,6 +14,10 @@ export const CHANGELOG: ReadonlyArray<{
       "Add Detune to the Doubler (0 to 50 cents, the doubles pitched either way) for a micropitch effect; the editor's Micropitch button sets two doubles 15 ms behind, 9 cents apart.",
       "While Detune is above 0 the Doubler's Offset plays at 98 ms at most.",
       "Add a rotary speaker (horn and drum, with its amplifier's drive) as the tri chorus's Rotary mode, sharing the chorus's Mix and Stereo.",
+      "Add the Mod block between the drive and the pre-EQ: a tremolo (five shapes, among them the blackface Fender's photocell), the 6G12's harmonic tremolo, a phaser (the Phase 90's circuit at four stages) and a Uni-Vibe.",
+      "Fuzz Face Ge with Source set to Guitar now reacts to a wah switched on in front of it as a real chain does: the fuzz loads the wah and moves its sweep, and the guitar's volume acts in front of the wah.",
+      "Fix the Doubler when Detune is set back to 0 or Looseness is raised while detuned: a double could run ahead of the guitar.",
+      "If the parameter table cannot be copied at start-up, the pedal now still plays and shows SDRAM BAD instead of stopping.",
     ],
   },
   {

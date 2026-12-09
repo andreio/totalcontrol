@@ -6,19 +6,20 @@
 // say (they have no `when`): rotaryWhen says it for them. A schema without the mode: nothing here applies.
 
 import type { ParamWhen, Schema, SchemaParam } from "./schema.ts";
+import type { ControlGroup } from "./mod.ts";
 
 /** The tri chorus's parameters that the rotary uses as well. */
 export const ROTARY_SHARED = ["tri.on", "tri.mode", "tri.mix", "tri.stereo"];
 
 /** Its controls as a player looks for them: the speed switch and the speeds, the rotors, the drive,
  * the mix. */
-export const ROTARY_GROUPS: { label: string; keys: string[] }[] = [
+export const MIX_NOTE = "100: the rotary alone; below it the dry sound comes in.";
+export const ROTARY_GROUPS: ControlGroup[] = [
   { label: "Speed", keys: ["tri.rt_speed", "tri.rt_slow", "tri.rt_fast", "tri.rt_ramp"] },
   { label: "Rotors", keys: ["tri.rt_bal", "tri.rt_depth"] },
   { label: "Drive", keys: ["tri.rt_drive"] },
-  { label: "Mix", keys: ["tri.mix", "tri.stereo"] },
+  { label: "Mix", keys: ["tri.mix", "tri.stereo"], note: MIX_NOTE },
 ];
-export const MIX_NOTE = "100: the rotary alone; below it the dry sound comes in.";
 
 /** The drum against the horn (a 147 measured: horn 48 / 400 rpm, drum 40 / 342 rpm), and the time
  * each takes to reach a new speed at Ramp time 100 (95 %, a 122XB measured): fx-rotary.md 3. */

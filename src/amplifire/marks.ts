@@ -19,6 +19,7 @@ import {
   type SchemaParam,
 } from "./schema.ts";
 import { rotaryWhen } from "./rotary.ts";
+import { modAlso } from "./mod.ts";
 
 export interface BlockMarks {
   /** What the block puts out on the signal path; "": it is not on the path. */
@@ -122,6 +123,9 @@ export class Marks {
    * `when` names does too: one that hangs on a hidden one is hidden (the delay's Tempo hangs on
    * Sync, which the Doubler hides). */
   live(p: SchemaParam, values: ArrayLike<number>, seen: Set<number> = new Set()): boolean {
+    // (a condition the schema has no room for: the Mod's Cell speed in its Tremolo alone)
+    const also = modAlso(this.schema, p);
+    if (also && !also.values.includes(values[also.index])) return false;
     const w = this.param(p).when;
     if (!w) return true;
     if (!w.values.includes(values[w.index])) return false;

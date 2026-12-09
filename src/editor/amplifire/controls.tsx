@@ -486,34 +486,35 @@ export function Toggle({ param: p, label, compact }: { param: SchemaParam; label
 }
 
 /** An enum's values as buttons side by side. */
-export function Segmented({ param: p, label }: { param: SchemaParam; label?: string }) {
+/** `options`: the values offered, where a mode leaves some out (all by default); `checked`: the one
+ * shown chosen, where another value plays as it. */
+export function Segmented({ param: p, label, options, checked }: { param: SchemaParam; label?: string; options?: number[]; checked?: number }) {
   const s = getSession();
   const raw = useParam(p.index);
   const editable = useEditable();
+  const on = checked ?? raw;
   return (
     <div role="radiogroup" aria-label={label ?? p.name} className="flex w-fit shrink-0 rounded-md border border-slate-700 bg-slate-900 p-0.5">
-      {p.values.map((v, i) => (
+      {(options ?? p.values.map((_, i) => i)).map((i) => (
         <button
-          key={v}
+          key={p.values[i]}
           type="button"
           role="radio"
-          aria-checked={raw === i}
+          aria-checked={on === i}
           disabled={!editable}
           onClick={() => s.setParam(p.index, i)}
           className={cn(
             "whitespace-nowrap rounded px-2 py-0.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
-            raw === i ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent"
+            on === i ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent"
           )}
         >
-          {v}
+          {p.values[i]}
         </button>
       ))}
     </div>
   );
 }
 
-/** A choice: buttons side by side when the names are few and short, else a list
- * (`className` is the list's). */
 /** An enum's entries for a list. The delay's Doubler, on a schema with the Doubler block, is a
  * shortcut that converts (doubler.ts doublerShortcut): set apart at the end and said as such. */
 export function EnumItems({ param: p }: { param: SchemaParam }) {
@@ -543,6 +544,8 @@ export function chooseEnum(p: SchemaParam, value: number) {
   getSession().setParam(p.index, value);
 }
 
+/** A choice: buttons side by side when the names are few and short, else a list
+ * (`className` is the list's). */
 export function Choice({
   param: p,
   label,

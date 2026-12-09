@@ -1,0 +1,109 @@
+// The Mod block (firmware 1.3; amplifire-nam schema/blocks/mod.toml, docs/notes/fx-mod.md): one of
+// four effects at a time, chosen by mod.mode: a tremolo (five shapes; Photocell the blackface Fender's
+// light cell), the 6G12's harmonic tremolo, the Phase 90 (4 stages its circuit; 6, 8, 12 a plain
+// phaser), the Uni-Vibe. Mono, between the drive and the pre-EQ. What each mode shows comes from the
+// schema's conditions; here only what they cannot say, and how a player looks for the controls.
+// Everything goes by the schema's names: a mode, shape or parameter it does not have is left out.
+
+import type { ParamWhen, Schema, SchemaParam } from "./schema.ts";
+
+export interface ControlGroup {
+  label: string;
+  keys: string[];
+  /** A line under the group (the firmware's own reference points). */
+  note?: string;
+}
+
+/** Each mode's controls as the player of that effect looks for them, by mode name. */
+export const MOD_GROUPS: Record<string, ControlGroup[]> = {
+  Tremolo: [
+    { label: "Tremolo", keys: ["mod.rate", "mod.depth"] },
+    { label: "Shape", keys: ["mod.shape", "mod.cell"] },
+    { label: "Output", keys: ["mod.level"] },
+  ],
+  Harmonic: [
+    { label: "Vibrato", keys: ["mod.rate", "mod.depth"] },
+    { label: "Shape", keys: ["mod.shape"] },
+    { label: "Tone", keys: ["mod.xover"], note: "Where bass and treble split: 387 Hz is the 6G12's." },
+    { label: "Output", keys: ["mod.level"] },
+  ],
+  Phaser: [
+    { label: "Sweep", keys: ["mod.rate", "mod.depth", "mod.manual"], note: "Depth 50: the Phase 90's own swing; Manual: its trimmer." },
+    { label: "Voice", keys: ["mod.stages", "mod.fbk"], note: "4 stages: the Phase 90's circuit; 6, 8, 12: a plain phaser. Feedback 69: the block-logo Phase 90." },
+    { label: "Output", keys: ["mod.mix", "mod.level"], note: "Mix 50: the Phase 90's." },
+  ],
+  "Uni-Vibe": [
+    { label: "Vibe", keys: ["mod.rate", "mod.depth", "mod.manual"], note: "Depth is the Intensity; Manual the lamp's idle." },
+    { label: "Output", keys: ["mod.mix", "mod.level"], note: "Mix 50: Chorus; 100: Vibrato." },
+  ],
+};
+
+/** Said under Cell speed (Tremolo, Photocell). */
+export const CELL_NOTE = "1.0: the cell as its data sheets have it, softer and about 10 dB quieter; 4.0: close to a square wave.";
+
+/** Shapes the Harmonic plays as Sine (fx-mod.md 3 and 6: it has no opto; its triode is its shape). */
+const AS_SINE_IN_HARMONIC = ["Opto", "Photocell"];
+
+/** The mode's name at these values, where the schema has the block. */
+export function modMode(schema: Schema, values: ArrayLike<number>): string | null {
+  const m = schema.param("mod.mode");
+  return m ? m.values[values[m.index]] ?? null : null;
+}
+
+/** The groups of the mode in use; null for a mode this file does not know (shown as the schema has it). */
+export function modGroups(schema: Schema, values: ArrayLike<number>): ControlGroup[] | null {
+  const mode = modMode(schema, values);
+  return mode ? MOD_GROUPS[mode] ?? null : null;
+}
+
+/** A condition besides the schema's own, which has room for one: Cell speed (its `when`: Shape
+ * Photocell) does something in the Tremolo alone, not in the Harmonic, where the Photocell is a sine.
+ * Null for every other parameter, and where the schema has no Tremolo. */
+export function modAlso(schema: Schema, p: SchemaParam): ParamWhen | null {
+  if (p.key !== "mod.cell") return null;
+  const m = schema.param("mod.mode");
+  const t = m ? m.values.indexOf("Tremolo") : -1;
+  return m && t >= 0 ? { param: m.key, index: m.index, values: [t] } : null;
+}
+
+/** The Shape's choices in the mode in use: the Harmonic's without the two it plays as Sine (the one
+ * chosen of those then shows as Sine). Null: every value, as the schema lists them. */
+export function shapeOptions(schema: Schema, p: SchemaParam, values: ArrayLike<number>): { options: number[]; checked: number } | null {
+  if (p.key !== "mod.shape" || modMode(schema, values) !== "Harmonic") return null;
+  const sine = p.values.indexOf("Sine");
+  const options = p.values.map((_, i) => i).filter((i) => !AS_SINE_IN_HARMONIC.includes(p.values[i]));
+  const raw = values[p.index];
+  return { options, checked: options.includes(raw) ? raw : sine };
+}
+
+/** The headline: what the block is now, in the player's words. */
+export function modLine(schema: Schema, values: ArrayLike<number>): string {
+  const v = (k: string) => {
+    const p = schema.param(k);
+    return p ? values[p.index] * p.step : 0;
+  };
+  const name = (k: string) => {
+    const p = schema.param(k);
+    return p ? p.values[values[p.index]] ?? "" : "";
+  };
+  switch (modMode(schema, values)) {
+    case "Tremolo":
+      return name("mod.shape") === "Photocell"
+        ? `Photocell tremolo, the blackface Fender's light cell, ${Math.round(v("mod.depth"))} % deep`
+        : `${name("mod.shape")} tremolo, ${Math.round(v("mod.depth"))} % deep`;
+    case "Harmonic": {
+      const shape = name("mod.shape");
+      return `Harmonic tremolo: bass and treble in turn, split at ${Math.round(v("mod.xover"))} Hz${AS_SINE_IN_HARMONIC.includes(shape) || shape === "Sine" ? "" : `, ${shape.toLowerCase()} wave`}`;
+    }
+    case "Phaser": {
+      const stages = name("mod.stages");
+      return stages === "4" ? "4-stage phaser: the Phase 90's circuit" : `${stages}-stage phaser`;
+    }
+    case "Uni-Vibe": {
+      const mix = v("mod.mix");
+      return `Uni-Vibe, ${mix >= 100 ? "Vibrato" : mix === 50 ? "Chorus" : mix > 50 ? "between Chorus and Vibrato" : "Chorus, the dry sound stronger"}`;
+    }
+    default:
+      return "";
+  }
+}

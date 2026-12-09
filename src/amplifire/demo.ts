@@ -117,6 +117,11 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     const p = schema.param(key);
     if (p) pedal.values[p.index] = Math.min(p.max, Math.max(p.min, Math.round(value / p.step)));
   };
+  /** An enum set by its value's name (left as it is where the schema has no such value). */
+  const pick = (key: string, name: string) => {
+    const p = schema.param(key);
+    if (p && p.values.includes(name)) pedal.values[p.index] = p.values.indexOf(name);
+  };
 
   // cabinets
   const cabs: [string, number][] = [
@@ -175,6 +180,14 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     // preset): the rotary alone (Mix 100), its amplifier driven a little, no cabinet, as for an organ
     ...(rotaryMode(schema)
       ? ([["Rotary Drive", () => { set("tri.on", 1); set("tri.mode", rotaryMode(schema)!.value); set("tri.mix", 100); set("tri.rt_speed", 0); set("tri.rt_drive", 35); set("cab.on", 0); set("nam.model", 1); set("reverb.on", 1); }]] as [string, () => void][])
+      : []),
+    // the Mod block (firmware 1.3; a schema without it has neither): the blackface Fender's photocell
+    // tremolo on a clean amp with spring; the Phase 90's circuit, slow, in front of a crunch
+    ...(schema.param("mod.mode")
+      ? ([
+          ["Photo Trem", () => { set("mod.on", 1); pick("mod.mode", "Tremolo"); pick("mod.shape", "Photocell"); set("mod.rate", 5.5); set("mod.depth", 70); set("mod.cell", 4); set("nam.model", 1); set("cab.ir", 3); set("reverb.on", 1); set("reverb.engine", 3); }],
+          ["Slow Phase", () => { set("mod.on", 1); pick("mod.mode", "Phaser"); pick("mod.stages", "4"); set("mod.rate", 0.6); set("mod.depth", 50); set("mod.mix", 50); set("drive.on", 1); pick("drive.model", "TubeScreamer"); set("nam.model", 0); set("cab.ir", 0); }],
+        ] as [string, () => void][])
       : []),
   ];
   const nameOf = (bank: "cab" | "nam", key: string) => {
