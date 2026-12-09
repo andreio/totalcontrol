@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The schema's marks (src/amplifire/marks.ts) and what the pane makes of them: the chain, a
 // block's layout, an equaliser's bands, the quality a block runs at. Three things are held:
 //   - with the schema.json of the repository (and the hints, while that schema has no
@@ -16,7 +17,7 @@ import { resolveBands } from "../../src/amplifire/eq.ts";
 import { Marks, type Hints } from "../../src/amplifire/marks.ts";
 import { Schema, shortValue, type SchemaJson } from "../../src/amplifire/schema.ts";
 
-const text = readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8");
+const text = readFileSync(new URL("../../src/amplifire/schemas/schema-c656c633.json", import.meta.url), "utf8");
 const json = () => JSON.parse(text) as SchemaJson;
 // hints.ts goes when the schema has every mark; what needs it is then skipped
 const hints: Hints | undefined = await import("../../src/amplifire/hints.ts").then(

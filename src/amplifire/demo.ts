@@ -7,6 +7,7 @@ import { RealtimeFakeTransport, FakePedal } from "./fakePedal.ts";
 import { FakeGuitar } from "./fakePlayer.ts";
 import { pansOf } from "./pan.ts";
 import { NAM_VERSION } from "./firmwareManifest.ts";
+import { DEV_FIRMWARE } from "./devFirmware.ts";
 import { cabRecord, prepare } from "./irprep.ts";
 import { checkWord, MAGIC as NAM_MAGIC } from "./namModel.ts";
 import { buildBig } from "./protocol.ts";
@@ -101,10 +102,16 @@ const KEPT_OFF = 1 << 11;
 /** When (in the demo's ticks of 40 ms) its words for DSP 2 come late, once. */
 const LATE_AT = 150;
 
+/** The firmware whose schema this is, as the demo's pedal reports it: the one in development where
+ * the shipped schema is its (devFirmware.ts), else the one the Firmware section offers; 1.0.0
+ * before the pans. */
+export function demoFirmware(schema: Schema): [number, number, number] {
+  const version = DEV_FIRMWARE && DEV_FIRMWARE.hash === schema.hash ? DEV_FIRMWARE.version : NAM_VERSION;
+  return pansOf(schema) ? (version.split(".").map(Number) as [number, number, number]) : [1, 0, 0];
+}
+
 export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
-  // (the image whose schema it is: the firmware the Firmware section offers; 1.0.0 before the pans)
-  const shippedVersion = NAM_VERSION.split(".").map(Number) as [number, number, number];
-  const pedal = new FakePedal(schema, { firmware: pansOf(schema) ? shippedVersion : [1, 0, 0] });
+  const pedal = new FakePedal(schema, { firmware: demoFirmware(schema) });
   const set = (key: string, value: number) => {
     const p = schema.param(key);
     if (p) pedal.values[p.index] = Math.min(p.max, Math.max(p.min, Math.round(value / p.step)));
@@ -160,6 +167,9 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     // the Room IR beside the plate (a schema without the block leaves its values out); panned as
     // the owner asked (firmware 1.1.0 on): the guitar on the left, the plate on the right
     ["Room Plate", () => { set("room.on", 1); set("room.ir", 0); set("room.level", 60); set("room.predelay", 12); set("reverb.on", 1); set("reverb.engine", 0); set("nam.model", 1); set("cab.ir", 2); set("out.pan", -100); set("out.rev_pan", 100); }],
+    // the Doubler block with Detune (firmware 1.3; a schema without the block leaves its values
+    // out): a micropitch beside a short echo
+    ["Micro Double", () => { set("dbl.on", 1); set("dbl.voices", 1); set("dbl.offset", 15); set("dbl.second", 50); set("dbl.loose", 0); set("dbl.detune", 9); set("delay.on", 1); set("delay.time", 320); set("delay.fbk", 20); set("delay.mix", 18); set("reverb.on", 1); set("nam.model", 1); set("cab.ir", 1); }],
   ];
   const nameOf = (bank: "cab" | "nam", key: string) => {
     const p = schema.param(key);

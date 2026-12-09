@@ -15,7 +15,7 @@ import { getChain, getMarks, getSession, useParams, useView, useEditable } from 
 import { Choice, Knob, PanSlider, ParamCell, ParamRow, Toggle } from "./controls";
 import { PAN_HELP, isPan } from "@/amplifire/pan";
 import { BandStrip, EqCurve } from "./eqView";
-import { DelayView } from "./delayView";
+import { DelayView, DoublerView } from "./delayView";
 import { TriView } from "./triView";
 import { AmpView, CabView } from "./slotViews";
 import { blockChanged, revertValues } from "./changes";
@@ -39,7 +39,7 @@ function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
 }
 
 /** The blocks that have a picture drawn for them, by id. */
-const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, tri: TriView };
+const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView };
 
 /** Whether each block's fine tuning is open, kept while the pane lives. */
 const fineOpen = new Map<string, boolean>();

@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { Pedal } from '../../src/amplifire/client.ts';
 import { FakePedal, VirtualTransport } from '../../src/amplifire/fakePedal.ts';
 import { prepareStereo, cabRecords, joinCabRecords, writeAfcb, readAfcb } from '../../src/amplifire/irprep.ts';
 
-const schema = Schema.parse(readFileSync(new URL('../../src/amplifire/schema.json', import.meta.url), 'utf8'));
+const schema = Schema.parse(readFileSync(new URL('../../src/amplifire/schemas/schema-c656c633.json', import.meta.url), 'utf8'));
 const l = Float64Array.from({ length: 1500 }, (_, i) => i >= 60 ? Math.exp(-(i-60)/80)*Math.cos(i*.17) : 0);
 const r = Float64Array.from(l, (x,i) => i >= 17 ? l[i-17]*.25 : 0);
 

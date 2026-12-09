@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The pedal's input since schema 0xa8aba9ca (amplifire-nam schema/blocks/in.toml, 2026-12-06): the
 // guitar's trim and the hand-over between its two channels in Setup, "Back to defaults" for them,
 // the hand-over marked on the quiet channel's meter, and the red light for real clipping only, on
@@ -28,7 +29,7 @@ import { Session } from "../../src/amplifire/session.ts";
 import { settingsSections } from "../../src/amplifire/settings.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const schema = Schema.parse(read("../../src/amplifire/schema.json"));
+const schema = Schema.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
 const merged = Schema.parse(read("../../src/amplifire/schemas/schema-de24022c.json"));
 const p = inputOf(schema)!;
 

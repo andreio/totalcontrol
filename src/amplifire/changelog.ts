@@ -7,6 +7,15 @@ export const CHANGELOG: ReadonlyArray<{
   changes: readonly string[];
 }> = [
   {
+    version: "1.3.0",
+    unreleased: true,
+    changes: [
+      "The Doubler is a block of its own, beside any delay mode, with its own spread and cuts.",
+      "Add Detune to the Doubler (0 to 50 cents, the doubles pitched either way) for a micropitch effect; the editor's Micropitch button sets two doubles 15 ms behind, 9 cents apart.",
+      "While Detune is above 0 the Doubler's Offset plays at 98 ms at most.",
+    ],
+  },
+  {
     version: "1.2.0",
     changes: [
       "Stereo cabinet IRs with 1,024 taps per channel, using two adjacent cabinet slots.",

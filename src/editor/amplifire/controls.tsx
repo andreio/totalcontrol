@@ -11,7 +11,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
@@ -26,7 +26,7 @@ import {
 import { isExpressionRef, isToggleRef, suggestedTargets, toggleTargets } from "@/amplifire/expression";
 import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
 import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
-import { SECOND_KEY, SECOND_RULE } from "@/amplifire/doubler";
+import { SECOND_KEYS, SECOND_RULE, SHORTCUT_LABEL, SHORTCUT_TEXT, doublerShortcut } from "@/amplifire/doubler";
 import { getSession, isCount, useEditable, useParam } from "./store";
 import { ChevronsUpDown } from "lucide-react";
 
@@ -514,6 +514,35 @@ export function Segmented({ param: p, label }: { param: SchemaParam; label?: str
 
 /** A choice: buttons side by side when the names are few and short, else a list
  * (`className` is the list's). */
+/** An enum's entries for a list. The delay's Doubler, on a schema with the Doubler block, is a
+ * shortcut that converts (doubler.ts doublerShortcut): set apart at the end and said as such. */
+export function EnumItems({ param: p }: { param: SchemaParam }) {
+  const shortcut = doublerShortcut(getSession().schema, p);
+  return (
+    <>
+      {p.values.map((v, i) =>
+        i === shortcut ? (
+          <React.Fragment key={v + i}>
+            <SelectSeparator />
+            <SelectItem value={String(i)} title={SHORTCUT_TEXT}>
+              {SHORTCUT_LABEL}
+            </SelectItem>
+          </React.Fragment>
+        ) : (
+          <SelectItem key={v + i} value={String(i)}>
+            {v}
+          </SelectItem>
+        )
+      )}
+    </>
+  );
+}
+
+/** An enum chosen in a list. */
+export function chooseEnum(p: SchemaParam, value: number) {
+  getSession().setParam(p.index, value);
+}
+
 export function Choice({
   param: p,
   label,
@@ -525,23 +554,18 @@ export function Choice({
   compact?: boolean;
   className?: string;
 }) {
-  const s = getSession();
   const raw = useParam(p.index);
   const editable = useEditable();
   const short = p.values.length <= 4 && p.values.join("").length <= 26;
   const control = short ? (
     <Segmented param={p} label={label} />
   ) : (
-    <Select value={String(raw)} disabled={!editable} onValueChange={(v) => s.setParam(p.index, Number(v))}>
+    <Select value={String(raw)} disabled={!editable} onValueChange={(v) => chooseEnum(p, Number(v))}>
       <SelectTrigger className={cn("h-7 w-40 bg-slate-900 text-[12px]", className)} aria-label={label ?? p.name}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {p.values.map((v, i) => (
-          <SelectItem key={v + i} value={String(i)}>
-            {v}
-          </SelectItem>
-        ))}
+        <EnumItems param={p} />
       </SelectContent>
     </Select>
   );
@@ -686,7 +710,7 @@ export function ParamRow({ param: p, label }: { param: SchemaParam; label?: stri
   // (where the schema's range reaches a microphone's level: 1.1.0 on)
   if (isAuxLevel(p) && auxChoices(p).length) return <AuxLevel param={p} label={label} />;
   // the Doubler's Second offset: the firmware's rule for it, in one line under it
-  if (p.key === SECOND_KEY && p.type === "value")
+  if (SECOND_KEYS.includes(p.key) && p.type === "value")
     return (
       <div className="flex flex-col gap-1">
         <Fader param={p} label={label} />

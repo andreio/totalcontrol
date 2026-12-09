@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The AUX input's level on firmware 1.1.0 (schema 0x3601c24c): -40 to +40 dB, so that a
 // microphone can come in at the AUX jacks. Beside its slider (on the Output page's Outputs and in
 // Setup, the same control) Line (0 dB) and Mic (+30 dB), lit when the level stands exactly
@@ -16,7 +17,7 @@ import { Session } from "../../src/amplifire/session.ts";
 import { settingsSections } from "../../src/amplifire/settings.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const schema = Schema.parse(read("../../src/amplifire/schema.json"));
+const schema = Schema.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
 const before = Schema.parse(read("../../src/amplifire/schemas/schema-a8aba9ca.json"));
 const aux = schema.param("out_set.aux_lvl")!;
 const old = before.param("out_set.aux_lvl")!;

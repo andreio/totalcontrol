@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // "Start on" (firmware 1.1.2, schema 0x920b634d): the preset the pedal starts on, the fixed Start
 // preset or the last one used (written by the pedal into the stored settings once he has stayed
 // on a stored preset for a few seconds, and so started on as stored). Setup shows it beside the
@@ -16,7 +17,7 @@ import { settingsSections } from "../../src/amplifire/settings.ts";
 import { START_LAST_TEXT, startOf } from "../../src/amplifire/startup.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const schema = Schema.parse(read("../../src/amplifire/schema.json"));
+const schema = Schema.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
 const before = Schema.parse(read("../../src/amplifire/schemas/schema-a21dcbde.json"));
 
 const until = async (ok: () => boolean, what: string) => {

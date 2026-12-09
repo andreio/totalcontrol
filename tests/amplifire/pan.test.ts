@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The preset's two pans (firmware 1.1.0, schema 0x3601c24c): the guitar (with the tri chorus and
 // the delay) and what the reverb and the Room add, -100 left to +100 right, behind out.level in
 // block `out`; shown on the Output block's page beside the preset level, and as a small mark on
@@ -19,9 +20,10 @@ import { parseRecord } from "../../src/amplifire/protocol.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
 import { NAM_VERSION } from "../../src/amplifire/firmwareManifest.ts";
+import { DEV_FIRMWARE } from "../../src/amplifire/devFirmware.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const schema = Schema.parse(read("../../src/amplifire/schema.json"));
+const schema = Schema.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
 const before = Schema.parse(read("../../src/amplifire/schemas/schema-a8aba9ca.json"));
 const M16 = 0xffff;
 
@@ -189,7 +191,10 @@ test("a pedal on 1.0.0 edited with its own schema, no pans; the demo pedal on th
   }
   const demo = startDemo(schema);
   try {
-    assert.deepEqual(demo.pedal.opts.firmware, NAM_VERSION.split(".").map(Number), "the firmware the Firmware section offers (1.1.0 brought the pans)");
+    // the firmware whose schema it runs: the one offered, or the one in development where the
+    // shipped schema is its (a development branch: devFirmware.ts) (1.1.0 brought the pans)
+    const runs = DEV_FIRMWARE && DEV_FIRMWARE.hash === schema.hash ? DEV_FIRMWARE.version : NAM_VERSION;
+    assert.deepEqual(demo.pedal.opts.firmware, runs.split(".").map(Number), "the firmware of the schema it runs");
     const k = demo.pedal.presets.findIndex((w) => parseRecord(schema, w)?.name.trim() === "Room Plate");
     const rec = parseRecord(schema, demo.pedal.presets[k])!;
     const { guitar, reverb } = pansOf(schema)!;

@@ -3,8 +3,9 @@
 // lists, the stomp targets, plain errors, the credits, pedals of the images before (0xd085bcd0,
 // 0xf16697aa, the Room's first 0x4413ad68, the merged 0xde24022c, the input's 0xa8aba9ca (firmware
 // 1.0.0, input.test.ts), 1.1.0's 0x3601c24c (the pans, pan.test.ts), 1.1.1's 0xa21dcbde (the
-// Doubler's offset, doubler.test.ts), and 1.1.2's 0x920b634d (startup.test.ts). The shipped schema
-// is 1.2.0's 0xc656c633 (stereo cabinets, cabStereo.test.ts). Also the worst figures held until cleared.
+// Doubler's offset, doubler.test.ts), 1.1.2's 0x920b634d (startup.test.ts) and 1.2.0's 0xc656c633
+// (stereo cabinets, cabStereo.test.ts). The shipped schema on this branch is firmware 1.3's in
+// development (devFirmware.ts; the Doubler block, doubler.test.ts). Also the worst figures held until cleared.
 //
 //   node --test tests/amplifire/editor.test.ts
 import assert from "node:assert/strict";
@@ -18,6 +19,7 @@ import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { LOOP_BITS, loopOf, loopState, sendTaken } from "../../src/amplifire/loop.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
+import { DEV_FIRMWARE } from "../../src/amplifire/devFirmware.ts";
 import { settingsSections, switchLabel, switchLists } from "../../src/amplifire/settings.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -30,12 +32,16 @@ const INPUT = "../../src/amplifire/schemas/schema-a8aba9ca.json";
 const PANS = "../../src/amplifire/schemas/schema-3601c24c.json";
 const DOUBLER = "../../src/amplifire/schemas/schema-a21dcbde.json";
 const STARTUP = "../../src/amplifire/schemas/schema-920b634d.json";
+const RELEASED = "../../src/amplifire/schemas/schema-c656c633.json";
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
-  assert.equal(schema.hash, 0xc656c633);
-  assert.deepEqual([schema.params.length, schema.nPreset, schema.blocks.length], [506, 330, 42]);
+  assert.equal(schema.hash, DEV_FIRMWARE!.hash, "firmware 1.3's, in development");
+  assert.ok(schema.block("dbl"));
+  const released = Schema.parse(read(RELEASED));
+  assert.equal(released.hash, 0xc656c633);
+  assert.deepEqual([released.params.length, released.nPreset, released.blocks.length], [506, 330, 42]);
   const kept = readdirSync(new URL("../../src/amplifire/schemas/", import.meta.url));
-  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d", "c656c633"]) assert.ok(kept.includes(`schema-${h}.json`), h);
   for (const file of kept.filter((name) => name.endsWith(".json"))) {
     const doc = JSON.parse(read(`../../src/amplifire/schemas/${file}`));
     const old = new Schema(doc);
@@ -45,7 +51,8 @@ test("the shipped schema is the newest image's; the ones before are kept for the
   const startup = Schema.parse(read(STARTUP));
   for (const id of ["cab", "posteq", "room", "loop"]) {
     assert.equal(startup.block(id)?.path, "mono", `1.1.2 ${id}`);
-    assert.equal(schema.block(id)?.path, "stereo", `1.2.0 ${id}`);
+    assert.equal(released.block(id)?.path, "stereo", `1.2.0 ${id}`);
+    assert.equal(schema.block(id)?.path, "stereo", `1.3 ${id}`);
   }
   const doubler = Schema.parse(read(DOUBLER));
   assert.equal(doubler.hash, 0xa21dcbde);
@@ -69,7 +76,7 @@ test("the shipped schema is the newest image's; the ones before are kept for the
 });
 
 test("a pedal of an image before: edited with its own schema, not refused", async () => {
-  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde], [STARTUP, 0x920b634d]] as const) {
+  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde], [STARTUP, 0x920b634d], [RELEASED, 0xc656c633]] as const) {
     const old = Schema.parse(read(path));
     // the editor's new schema against it: no editing (what connect.ts then switches away from)
     const fakeOld = new FakePedal(old);

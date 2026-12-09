@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The load account as the pane shows it (src/amplifire/account.ts, diag.ts): the account's
 // unit, a bar's figures (measured, booked, the limit, what is free) and its tooltip, the
 // typical frame, the counters that tell of late samples, the blocks kept off or put out, the
@@ -31,7 +32,7 @@ import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { Marks } from "../../src/amplifire/marks.ts";
 import { Schema, type SchemaJson } from "../../src/amplifire/schema.ts";
 
-const text = readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8");
+const text = readFileSync(new URL("../../src/amplifire/schemas/schema-c656c633.json", import.meta.url), "utf8");
 const json = () => JSON.parse(text) as SchemaJson;
 const schema = new Schema(json());
 

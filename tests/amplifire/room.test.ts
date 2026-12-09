@@ -1,3 +1,4 @@
+// (The released firmware's schema, 1.2.0's 0xc656c633: on the development branch fx-1.3 the shipped one is 1.3's.)
 // The Room IR block and the empty current slot (the firmware of 2026-12-05: the Room's first image,
 // schema 0x4413ad68, and the merged image, 0xde24022c, which adds BIG_RENAME and sides with a
 // summary): the
@@ -64,7 +65,7 @@ import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const schema = Schema.parse(read("../../src/amplifire/schema.json"));
+const schema = Schema.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
 const before = Schema.parse(read("../../src/amplifire/schemas/schema-f16697aa.json"));
 /** The Room's first image: no BIG_RENAME, sides only without a summary. */
 const room1 = Schema.parse(read("../../src/amplifire/schemas/schema-4413ad68.json"));
@@ -568,7 +569,7 @@ test("while a response is read from the pedal, values set and the meters go betw
 
 /** The shipped schema as a later image's: the same, another hash (one that takes summaries). */
 const later = (() => {
-  const j = JSON.parse(read("../../src/amplifire/schema.json"));
+  const j = JSON.parse(read("../../src/amplifire/schemas/schema-c656c633.json"));
   j.hash = 0x5eed0001;
   return new Schema(j);
 })();
@@ -715,7 +716,7 @@ test("the session: the summary words read by themselves, the taps only on reques
 // ------------------------------------------------------------------ renaming
 
 /** The shipped schema with the request BIG_RENAME (31), as the next image's will have it. */
-const renaming = new Schema(JSON.parse(previewSchema(read("../../src/amplifire/schema.json"), ["rename"])));
+const renaming = new Schema(JSON.parse(previewSchema(read("../../src/amplifire/schemas/schema-c656c633.json"), ["rename"])));
 
 /** A cabinet made here into slot k of a pedal. */
 async function putCab(p: Pedal, k: number, name: string) {

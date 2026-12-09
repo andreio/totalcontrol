@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// The editor of a firmware still in development (this branch: firmware 1.3, the firmware's branch
+// fx-1.3): that firmware's schema made in its work tree and copied into the app as
+// scripts/copy-amplifire-schema.mjs copies a release's, and the version it reports written beside it
+// (src/amplifire/devFirmware.ts), so that the simulated pedal and the tests know which firmware the
+// shipped schema is. One command, run again whenever the development firmware's schema changes (a
+// pedal on the new image then reports another hash, and the pane refuses it until this has run):
+//
+//   npm run sync:amplifire-dev            (node scripts/sync-amplifire-dev-schema.mjs)
+//   node scripts/sync-amplifire-dev-schema.mjs --check     (what the build runs: nothing written)
+//
+// The work tree: $AMPLIFIRE_NAM_DEV, default ~/projects/amplifire-nam-fx13. In it only build/gen is
+// written (git-ignored), by its own generator (tools/gen_params.py, with $PYTHON or python3.11: it
+// runs one at a time in a directory and writes each file whole, so other work in that tree is not
+// disturbed). Its version is main.asm's MAIN_VERSION. The schema replaced is kept for its pedals
+// (src/amplifire/schemas/schema-<hash>.json) when it was a released one; an earlier development
+// schema is not kept (no pedal is meant to stay on it). The released firmware's own script,
+// copy-amplifire-schema.mjs, is unchanged and still syncs from ~/projects/amplifire-nam.
+//
+// --check compares the app's schema with the tree's build/gen/schema.json (generated, not
+// regenerated) and devFirmware.ts with it.
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tree = resolve(process.env.AMPLIFIRE_NAM_DEV || join(homedir(), "projects", "amplifire-nam-fx13"));
+const check = process.argv.includes("--check");
+const generated = join(tree, "build", "gen", "schema.json");
+const appSchema = join(here, "..", "src", "amplifire", "schema.json");
+const devTs = join(here, "..", "src", "amplifire", "devFirmware.ts");
+const copyScript = join(here, "copy-amplifire-schema.mjs");
+const hex = (h) => "0x" + (h >>> 0).toString(16).padStart(8, "0");
+
+function fail(why) {
+  console.error(`sync-amplifire-dev-schema: ${why}`);
+  process.exit(1);
+}
+function run(cmd, args, cwd) {
+  const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
+  if (r.error) fail(`${cmd}: ${r.error.message}`);
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  if (r.status !== 0) process.exit(r.status ?? 1);
+  return r.stdout;
+}
+/** The hash devFirmware.ts names now (null: none, or no file). */
+function devHash() {
+  if (!existsSync(devTs)) return null;
+  const m = /hash:\s*0x([0-9a-f]{8})/.exec(readFileSync(devTs, "utf8"));
+  return m ? parseInt(m[1], 16) >>> 0 : null;
+}
+
+if (!existsSync(join(tree, "tools", "gen_params.py"))) fail(`${tree}: not a firmware work tree (no tools/gen_params.py); set AMPLIFIRE_NAM_DEV`);
+
+if (check) {
+  if (!existsSync(generated)) fail(`${generated}: not generated; run npm run sync:amplifire-dev`);
+  run(process.execPath, [copyScript, generated, "--check"]);
+  const want = JSON.parse(readFileSync(generated, "utf8")).hash >>> 0;
+  if (devHash() !== want) fail(`${devTs}: names ${devHash() === null ? "no schema" : hex(devHash())}, the schema is ${hex(want)}; run npm run sync:amplifire-dev`);
+  process.exit(0);
+}
+
+// the schema, made in the tree
+run(process.env.PYTHON || "python3.11", ["tools/gen_params.py"], tree);
+const doc = JSON.parse(readFileSync(generated, "utf8"));
+const hash = doc.hash >>> 0;
+
+// what it reports: main.asm's MAIN_VERSION (0x010300: 1.3.0)
+const main = readFileSync(join(tree, "src", "dsp1", "main.asm"), "utf8");
+const m = /^\.equ\s+MAIN_VERSION\s*,\s*0x([0-9a-fA-F]+)/m.exec(main);
+if (!m) fail(`${tree}/src/dsp1/main.asm: no MAIN_VERSION`);
+const v = parseInt(m[1], 16);
+const version = `${(v >> 16) & 0xff}.${(v >> 8) & 0xff}.${v & 0xff}`;
+const git = (args) => spawnSync("git", ["-C", tree, ...args], { encoding: "utf8" }).stdout.trim();
+const where = `${git(["branch", "--show-current"]) || "detached"} ${git(["rev-parse", "--short", "HEAD"])}${git(["status", "--porcelain", "--", "schema", "src/dsp1/main.asm"]) ? ", with uncommitted schema changes" : ""}`;
+
+// the copy: the replaced schema kept unless it was the development one before this
+let before = null;
+try {
+  before = JSON.parse(readFileSync(appSchema, "utf8")).hash >>> 0;
+} catch {
+  // no schema in the app yet
+}
+const keep = !(before !== null && before === devHash());
+run(process.execPath, [copyScript, generated, ...(keep ? [] : ["--no-keep"])]);
+
+const home = tree.startsWith(homedir()) ? "~" + tree.slice(homedir().length) : tree;
+writeFileSync(
+  devTs,
+  `// Generated by scripts/sync-amplifire-dev-schema.mjs from ${home} (${where}): do not edit by hand.
+// The firmware in development whose schema src/amplifire/schema.json is: the simulated pedal reports
+// its version, and the tests know the shipped schema by it. The Firmware section still offers the
+// released files (firmwareManifest.ts). On a release this says null: the schema is then the offered
+// firmware's.
+
+export interface DevFirmware {
+  /** What the firmware reports (HELLO, and the PIC's version reply). */
+  version: string;
+  /** Its schema's hash: src/amplifire/schema.json's. */
+  hash: number;
+}
+
+export const DEV_FIRMWARE: DevFirmware | null = { version: ${JSON.stringify(version)}, hash: ${hex(hash)} };
+`
+);
+console.log(`${devTs}: firmware ${version} in development, schema ${hex(hash)}${keep ? "" : ` (the development schema ${hex(before)} it replaces not kept)`}`);

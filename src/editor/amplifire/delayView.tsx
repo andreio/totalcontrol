@@ -3,12 +3,15 @@
 // multi-tap pattern's taps are the firmware's and are not drawn (the pattern is named). The
 // Doubler (amplifire-nam docs/notes/fx-doubler.md) has no repeats: the guitar and one or two
 // doubles a few tens of milliseconds behind it, each where its offset puts it, the stretch its
-// looseness lets a note's double land in shaded round it.
+// looseness lets a note's double land in shaded round it. Until firmware 1.2.0 it is the delay's
+// mode; from 1.3 a block of its own (DoublerView), with Detune: each double's cents beside it.
 
 import React from "react";
+import { Wand2 } from "lucide-react";
 import type { SchemaParam } from "@/amplifire/schema";
-import { SLAPBACK_MS, SLAPBACK_TEXT, doublerLayout } from "@/amplifire/doubler";
-import { getSession, useParams } from "./store";
+import { Button } from "@/components/ui/button";
+import { BLOCK_KEYS, DETUNE_OFFSET_MAX_MS, MICROPITCH, MICROPITCH_TEXT, MODE_KEYS, SLAPBACK_MS, SLAPBACK_TEXT, doublerLayout, offsetTop } from "@/amplifire/doubler";
+import { getSession, useEditable, useParams } from "./store";
 import { useWidth } from "./geometry";
 
 /** What the picture is drawn from; without the time or the feedback there is none. */
@@ -21,14 +24,8 @@ const PARAMS = {
   mode: "delay.mode",
   ratio: "delay.ratio",
   pattern: "delay.pattern",
-  spread: "delay.spread",
-  // the Doubler's own (schema/blocks/delay.toml)
-  voices: "delay.d_voices",
-  offset: "delay.d_offset",
-  second: "delay.d_second",
-  loose: "delay.d_loose",
-  drift: "delay.d_rate",
-  level: "delay.d_level",
+  // the Doubler mode's own (schema/blocks/delay.toml, 1.2.0 and before)
+  ...MODE_KEYS,
 };
 
 
@@ -52,6 +49,7 @@ export function DelayView() {
   const v = (p: SchemaParam | undefined, d: number) => (p ? values[p.index] * p.step : d);
   const modeName = P.mode ? P.mode.values[values[P.mode.index]] ?? "" : "";
   if (/doubl/i.test(modeName) && P.offset) return <DoublerPicture P={P} v={v} values={values} w={w} wref={ref} />;
+  // (on 1.3 the mode is a shortcut to the Doubler block, which the firmware puts back to Digital)
   if (!P.time || !P.fbk) return null;
   const syncName = P.sync ? P.sync.values[values[P.sync.index]] ?? "Off" : "Off";
   const beats = noteBeats(syncName);
@@ -145,30 +143,78 @@ export function DelayView() {
   );
 }
 
+/** The Doubler block (firmware 1.3): its picture, with Detune, and a micropitch to start from. */
+export function DoublerView() {
+  const s = getSession();
+  const P = React.useMemo(
+    () => Object.fromEntries(Object.entries(BLOCK_KEYS).map(([k, key]) => [k, key ? s.schema.param(key) : undefined])) as DoublerParams,
+    [s]
+  );
+  const list = Object.values(P).filter((p): p is SchemaParam => !!p);
+  const values = useParams(list.map((p) => p.index));
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const editable = useEditable();
+  const v = (p: SchemaParam | undefined, d: number) => (p ? values[p.index] * p.step : d);
+  if (!P.offset) return null;
+  const micropitch = () => {
+    for (const [key, value] of Object.entries(MICROPITCH)) {
+      const p = s.schema.param(key);
+      if (p) s.setParam(p.index, Math.round(value / p.step));
+    }
+  };
+  return (
+    <DoublerPicture
+      P={P}
+      v={v}
+      values={values}
+      w={w}
+      wref={ref}
+      extra={
+        P.detune ? (
+          <Button size="sm" variant="secondary" className="ml-auto h-7" disabled={!editable} onClick={micropitch} title={`Micropitch: ${MICROPITCH_TEXT} (the block switched on)`}>
+            <Wand2 />
+            Micropitch
+          </Button>
+        ) : null
+      }
+    />
+  );
+}
+
+type DoublerParams = Record<keyof typeof MODE_KEYS, SchemaParam | undefined>;
+
 function DoublerPicture({
   P,
   v,
   values,
   w,
   wref,
+  extra,
 }: {
-  P: Record<keyof typeof PARAMS, SchemaParam | undefined>;
+  P: DoublerParams;
   v: (p: SchemaParam | undefined, d: number) => number;
   values: ArrayLike<number>;
   w: number;
   wref: React.RefObject<HTMLDivElement>;
+  extra?: React.ReactNode;
 }) {
   const two = !!P.voices && values[P.voices.index] === 1;
   const loose = v(P.loose, 50) / 100;
+  const cents = Math.round(v(P.detune, 0));
+  const asked = v(P.offset, 25);
+  const top = offsetTop(P.offset ? P.offset.max * P.offset.step : undefined, cents);
   const lay = doublerLayout({
     two,
-    offset: v(P.offset, 25),
+    offset: asked,
     second: v(P.second, 35),
     loose,
     level: v(P.level, 100) / 100,
     spread: v(P.spread, 100) / 100,
-    maxOffset: P.offset ? P.offset.max * P.offset.step : undefined,
+    maxOffset: top,
+    detune: cents,
   });
+  // the firmware holds the Offset to 98 ms while detuned: the knob may say more
+  const held = cents > 0 && asked > DETUNE_OFFSET_MAX_MS;
   const H = 120;
   const lane = { L: 34, R: 92 };
   const x = (ms: number) => 36 + ((w - 48) * ms) / lay.span;
@@ -176,6 +222,7 @@ function DoublerPicture({
   for (let t = 0; t <= lay.span; t += lay.span > 120 ? 20 : 10) ticks.push(t);
   const round = (ms: number) => Math.round(ms);
   const lands = (ms: number) => `${round(ms * (1 - 0.5 * loose))}-${round(ms * (1 + 0.5 * loose))} ms`;
+  const ct = (c: number) => `${c > 0 ? "+" : "\u2212"}${Math.abs(c)} ct`;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-slate-400">
@@ -183,6 +230,7 @@ function DoublerPicture({
           {!two ? `${round(lay.off1)} ms` : round(lay.off2) === round(lay.off1) ? `both ${round(lay.off1)} ms` : `${round(lay.off1)} and ${round(lay.off2)} ms`}
         </span>
         <span>{two ? "two doubles, the guitar on both sides" : "one double: the guitar left, the double right"}</span>
+        {cents > 0 && <span className="text-slate-200">{two ? `detuned ${ct(cents)} and ${ct(-cents)}` : `detuned ${ct(cents)}`}</span>}
         <span>
           {loose === 0
             ? "a fixed copy"
@@ -194,10 +242,12 @@ function DoublerPicture({
         </span>
         {P.drift && loose > 0 && <span>{`drifting at ${v(P.drift, 0.5).toFixed(2)} Hz`}</span>}
         {lay.off1 > SLAPBACK_MS && <span>{SLAPBACK_TEXT}</span>}
+        {held && <span className="text-amber-300">{`Offset ${round(asked)} ms plays as ${DETUNE_OFFSET_MAX_MS} ms while Detune is above 0`}</span>}
+        {extra}
       </div>
       <div ref={wref} className="w-full" style={{ height: H }}>
         {w > 0 && (
-          <svg width={w} height={H} className="block" aria-label={`Doubler: ${two ? "two doubles" : "one double"} ${round(lay.off1)} ms behind`}>
+          <svg width={w} height={H} className="block" aria-label={`Doubler: ${two ? "two doubles" : "one double"} ${round(lay.off1)} ms behind${cents > 0 ? `, detuned ${cents} cents` : ""}`}>
             <rect width={w} height={H} rx={6} className="fill-slate-950" />
             {ticks.map((t) => (
               <g key={t}>
@@ -235,6 +285,13 @@ function DoublerPicture({
                 />
               );
             })}
+            {lay.marks
+              .filter((m) => m.cents)
+              .map((m, i) => (
+                <text key={`c${i}`} x={x(m.t) + 5} y={lane[m.lane] - 15} className="fill-sky-300 text-[10px] tabular-nums">
+                  {ct(m.cents!)}
+                </text>
+              ))}
           </svg>
         )}
       </div>
