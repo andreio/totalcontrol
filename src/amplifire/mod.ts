@@ -10,15 +10,22 @@ import type { ParamWhen, Schema, SchemaParam } from "./schema.ts";
 export interface ControlGroup {
   label: string;
   keys: string[];
-  /** A line under the group (the firmware's own reference points). */
-  note?: string;
+  /** Lines under the group (the firmware's own reference points). */
+  note?: string | string[];
 }
 
 /** Each mode's controls as the player of that effect looks for them, by mode name. */
+/** What the two shapes that are a circuit are, said under the Tremolo's shapes (the owner looked for the
+ * Fender tremolo and did not find "Photocell", the schema's name): fx-mod.md 2a and 2. */
+export const SHAPE_NOTES = [
+  "Photocell: the blackface Fender amp tremolo (AB763), its neon lamp and light cell.",
+  "Opto: an optical tremolo's lamp and light cell (Guitarix's model): quick to brighten, slower to go dark.",
+];
+
 export const MOD_GROUPS: Record<string, ControlGroup[]> = {
   Tremolo: [
     { label: "Tremolo", keys: ["mod.rate", "mod.depth"] },
-    { label: "Shape", keys: ["mod.shape", "mod.cell"] },
+    { label: "Shape", keys: ["mod.shape", "mod.cell"], note: SHAPE_NOTES },
     { label: "Output", keys: ["mod.level"] },
   ],
   Harmonic: [
@@ -87,10 +94,14 @@ export function modAlso(schema: Schema, p: SchemaParam): ParamWhen | null {
   return m && t >= 0 ? { param: m.key, index: m.index, values: [t] } : null;
 }
 
-/** The Shape's choices in the mode in use: the Harmonic's without the two it plays as Sine (the one
- * chosen of those then shows as Sine). Null: every value, as the schema lists them. */
+/** The Shape's choices in the mode in use, as buttons side by side: the Tremolo's five (Photocell in
+ * sight), the Harmonic's without the two it plays as Sine (the one chosen of those then shows as Sine).
+ * Null: another parameter, or another mode. */
 export function shapeOptions(schema: Schema, p: SchemaParam, values: ArrayLike<number>): { options: number[]; checked: number } | null {
-  if (p.key !== "mod.shape" || modMode(schema, values) !== "Harmonic") return null;
+  if (p.key !== "mod.shape") return null;
+  const mode = modMode(schema, values);
+  if (mode === "Tremolo") return { options: p.values.map((_, i) => i), checked: values[p.index] };
+  if (mode !== "Harmonic") return null;
   const sine = p.values.indexOf("Sine");
   const options = p.values.map((_, i) => i).filter((i) => !AS_SINE_IN_HARMONIC.includes(p.values[i]));
   const raw = values[p.index];

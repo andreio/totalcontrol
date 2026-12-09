@@ -204,7 +204,7 @@ function GroupedControls({
       {shown
         .filter((g) => g.params.length)
         .map((g) => {
-          const lines = [g.note, ...g.params.map((p) => notes?.[p.key])].filter((x): x is string => !!x);
+          const lines = [...[g.note ?? []].flat(), ...g.params.map((p) => notes?.[p.key])].filter((x): x is string => !!x);
           return (
             <div key={g.label} className="flex flex-col gap-2.5">
               <span className="text-[11px] text-slate-500">{g.label}</span>

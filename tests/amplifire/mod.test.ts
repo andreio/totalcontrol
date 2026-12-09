@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { buildChain, layoutParams } from "../../src/amplifire/chain.ts";
 import { startDemo } from "../../src/amplifire/demo.ts";
 import { Marks } from "../../src/amplifire/marks.ts";
-import { MOD_GROUPS, TYPICAL_RATE_HZ, modAlso, modGroups, modLine, modRateFollow, shapeOptions } from "../../src/amplifire/mod.ts";
+import { MOD_GROUPS, SHAPE_NOTES, TYPICAL_RATE_HZ, modAlso, modGroups, modLine, modRateFollow, shapeOptions } from "../../src/amplifire/mod.ts";
 import { parseRecord } from "../../src/amplifire/protocol.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 
@@ -70,7 +70,14 @@ test("each mode: the controls that do something, each in one of its groups", () 
 
 test("the Harmonic's shapes: Sine, Triangle, Square; Opto or Photocell chosen shows as Sine", () => {
   const shape = dev.param("mod.shape")!;
-  assert.equal(shapeOptions(dev, shape, at({ mode: "Tremolo" })), null, "the Tremolo: all five");
+  assert.deepEqual(shapeOptions(dev, shape, at({ mode: "Tremolo", shape: "Photocell" })), { options: [0, 1, 2, 3, 4], checked: 4 }, "the Tremolo: all five, as buttons");
+  assert.equal(shapeOptions(dev, shape, at({ mode: "Phaser" })), null);
+  // the Photocell said to be the Fender tremolo (the owner looked for that), the Opto what it is
+  const notes = [MOD_GROUPS.Tremolo.find((g) => g.keys.includes("mod.shape"))!.note].flat();
+  assert.deepEqual(notes, SHAPE_NOTES);
+  assert.match(notes[0]!, /^Photocell: the blackface Fender amp tremolo/);
+  assert.match(notes[1]!, /^Opto: /);
+  assert.ok(MOD_GROUPS.Harmonic.every((g) => !g.note || ![g.note].flat().some((n) => /Photocell|Opto/.test(n))), "not in the Harmonic, which plays them as Sine");
   assert.deepEqual(shapeOptions(dev, shape, at({ mode: "Harmonic", shape: "Square" })), { options: [0, 1, 2], checked: 2 });
   assert.deepEqual(shapeOptions(dev, shape, at({ mode: "Harmonic", shape: "Photocell" })), { options: [0, 1, 2], checked: 0 });
   assert.equal(modLine(dev, at({ mode: "Phaser", stages: "4" })), "4-stage phaser: the Phase 90's circuit");
