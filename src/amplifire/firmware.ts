@@ -3,8 +3,14 @@
 // what the editor reads anyway (HELLO, the diagnostics' DSP 2 program, the frame's figures); what
 // can be done from there; and which files each action writes, in which order (the amp DSP first).
 
-import { ATOMIC_VERSION, FIRMWARE_FILES, NAM_AMP_PROGRAM, NAM_VERSION, type FirmwareFile } from "./firmwareManifest.ts";
-import { MODEL_AF12, MODEL_NAMES } from "./flash.ts";
+import {
+  ATOMIC_VERSION,
+  FIRMWARE_FILES,
+  NAM_AMP_PROGRAM,
+  NAM_VERSION,
+  type FirmwareFile,
+} from "./firmwareManifest.ts";
+import { MODEL_AF6, MODEL_AF12, MODEL_NAMES } from "./flash.ts";
 
 /** Atomic's firmware reports DSP version 3 and up; the NAM firmware stays below 3. */
 export const ATOMIC_MAJOR = 3;
@@ -13,17 +19,30 @@ export type Build = "standard" | "fast";
 
 /** The main DSP's two builds as the firmware reports their frame: the diagnostics table's frame
  * length in cycles, and the load account's limit for a frame. */
-export const BUILD_FIGURES: Record<Build, { frameCycles: number; frameLimit: number; mhz: number }> = {
+export const BUILD_FIGURES: Record<
+  Build,
+  { frameCycles: number; frameLimit: number; mhz: number }
+> = {
   standard: { frameCycles: 8333, frameLimit: 7665, mhz: 400 },
   fast: { frameCycles: 8854, frameLimit: 8144, mhz: 425 },
 };
 
-export const BUILD_NAMES: Record<Build, string> = { standard: "Standard", fast: "Fast (425 MHz)" };
+export const BUILD_NAMES: Record<Build, string> = {
+  standard: "Standard",
+  fast: "Fast (425 MHz)",
+};
 
 /** Which build runs, from whichever figure the editor has; null when neither tells. */
-export function buildOf(f: { frameCycles?: number | null; frameLimit?: number | null }): Build | null {
+export function buildOf(f: {
+  frameCycles?: number | null;
+  frameLimit?: number | null;
+}): Build | null {
   for (const b of ["standard", "fast"] as Build[]) {
-    if (f.frameCycles === BUILD_FIGURES[b].frameCycles || f.frameLimit === BUILD_FIGURES[b].frameLimit) return b;
+    if (
+      f.frameCycles === BUILD_FIGURES[b].frameCycles ||
+      f.frameLimit === BUILD_FIGURES[b].frameLimit
+    )
+      return b;
   }
   return null;
 }
@@ -52,20 +71,38 @@ export type FirmwareState =
   | { kind: "unsupported"; model: number }
   | { kind: "silent"; latest: string }
   | { kind: "atomic"; version: string; latest: string }
-  | { kind: "older"; version: string; ampCurrent: boolean | null; build: Build | null; latest: string }
-  | { kind: "current"; version: string; ampCurrent: boolean | null; build: Build | null; latest: string }
+  | {
+      kind: "older";
+      version: string;
+      ampCurrent: boolean | null;
+      build: Build | null;
+      latest: string;
+    }
+  | {
+      kind: "current";
+      version: string;
+      ampCurrent: boolean | null;
+      build: Build | null;
+      latest: string;
+    }
   | { kind: "newer"; version: string; build: Build | null; latest: string };
 
-const cmp = (a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const cmp = (a: number[], b: number[]) =>
+  a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 const parse = (v: string) => v.split(".").map(Number);
 
-export function firmwareState(f: PedalFacts, latest: string = NAM_VERSION): FirmwareState {
+export function firmwareState(
+  f: PedalFacts,
+  latest: string = NAM_VERSION,
+): FirmwareState {
   if (f.bootloader) return { kind: "bootloader" };
-  if (f.controller && f.controller.model !== MODEL_AF12) return { kind: "unsupported", model: f.controller.model };
+  if (f.controller && ![MODEL_AF12, MODEL_AF6].includes(f.controller.model))
+    return { kind: "unsupported", model: f.controller.model };
   if (f.silent && !f.controller) return { kind: "silent", latest };
   if (!f.controller) return { kind: "unknown" };
   const dsp = f.controller.dsp;
-  if (dsp[0] >= ATOMIC_MAJOR) return { kind: "atomic", version: dsp.join("."), latest };
+  if (dsp[0] >= ATOMIC_MAJOR)
+    return { kind: "atomic", version: dsp.join("."), latest };
   const v = f.firmware && f.firmware.length === 3 ? f.firmware : dsp;
   const version = v.join(".");
   const build = buildOf(f);
@@ -87,44 +124,89 @@ export interface Offer {
 
 /** What each state offers. */
 export function offers(s: FirmwareState): Offer[] {
-  const atomic: Offer = { action: "atomic", label: "Back to Atomic's firmware", deliberate: true };
+  const atomic: Offer = {
+    action: "atomic",
+    label: "Back to Atomic's firmware",
+    deliberate: true,
+  };
   switch (s.kind) {
     case "atomic":
-      return [{ action: "install", label: `Install NAM firmware ${s.latest}`, deliberate: false }];
+      return [
+        {
+          action: "install",
+          label: `Install NAM firmware ${s.latest}`,
+          deliberate: false,
+        },
+      ];
     case "silent":
       // nothing answers: what was there cannot be told; either can be written whole
       return [
-        { action: "install", label: `Install NAM firmware ${s.latest}`, deliberate: false },
+        {
+          action: "install",
+          label: `Install NAM firmware ${s.latest}`,
+          deliberate: false,
+        },
         { ...atomic, deliberate: false },
       ];
     case "older":
-      return [{ action: "update", label: `Update to ${s.latest}`, deliberate: false }, atomic];
+      return [
+        { action: "update", label: `Update to ${s.latest}`, deliberate: false },
+        atomic,
+      ];
     case "current":
       return [
-        ...(s.build ? [{ action: "switch" as const, label: `Switch to ${BUILD_NAMES[s.build === "fast" ? "standard" : "fast"]}`, deliberate: true }] : []),
-        { action: "reinstall", label: `Reinstall ${s.latest}`, deliberate: true },
+        ...(s.build
+          ? [
+              {
+                action: "switch" as const,
+                label: `Switch to ${BUILD_NAMES[s.build === "fast" ? "standard" : "fast"]}`,
+                deliberate: true,
+              },
+            ]
+          : []),
+        {
+          action: "reinstall",
+          label: `Reinstall ${s.latest}`,
+          deliberate: true,
+        },
         atomic,
       ];
     case "newer":
-      return [{ action: "reinstall", label: `Install ${s.latest} over it`, deliberate: true }, atomic];
+      return [
+        {
+          action: "reinstall",
+          label: `Install ${s.latest} over it`,
+          deliberate: true,
+        },
+        atomic,
+      ];
     default:
       return [];
   }
 }
 
-export const fileById = (id: FirmwareFile["id"]) => FIRMWARE_FILES.find((f) => f.id === id)!;
+export const fileById = (id: FirmwareFile["id"]) =>
+  FIRMWARE_FILES.find((f) => f.id === id)!;
 
 /** The files an action writes, in order: the amp DSP first, then the main DSP. `build`: the main
  * DSP's build chosen (Install, Update, Reinstall), or the one running (Switch: the other). */
-export function planFor(action: Action, build: Build, s: FirmwareState): FirmwareFile[] {
-  const main = fileById(build === "fast" ? "nam-dsp1-fast" : "nam-dsp1-standard");
+export function planFor(
+  action: Action,
+  build: Build,
+  s: FirmwareState,
+): FirmwareFile[] {
+  const main = fileById(
+    build === "fast" ? "nam-dsp1-fast" : "nam-dsp1-standard",
+  );
   switch (action) {
     case "install":
     case "reinstall":
       return [fileById("nam-dsp2"), main];
     case "update":
       // the amp DSP too, unless the status says it runs this firmware's program already
-      return s.kind === "older" && s.ampCurrent === true ? [main] : [fileById("nam-dsp2"), main];
+      return s.kind === "older" && s.ampCurrent === true
+        ? [main]
+        : [fileById("nam-dsp2"), main];
     case "switch":
       return [main];
     case "atomic":
@@ -147,7 +229,11 @@ export function stateText(s: FirmwareState): string {
       return `The pedal runs Atomic's own firmware (DSP ${s.version}).`;
     case "older":
       return `The pedal runs NAM firmware ${s.version}${s.build ? `, ${BUILD_NAMES[s.build]}` : ""}. ${s.latest} is here.${
-        s.ampCurrent === true ? " Its amp DSP already runs this firmware's program: only the main DSP is written." : s.ampCurrent === false ? " Its amp DSP runs an older program: both DSPs are written." : " Whether its amp DSP runs this firmware's program cannot be told: both DSPs are written."
+        s.ampCurrent === true
+          ? " Its amp DSP already runs this firmware's program: only the main DSP is written."
+          : s.ampCurrent === false
+            ? " Its amp DSP runs an older program: both DSPs are written."
+            : " Whether its amp DSP runs this firmware's program cannot be told: both DSPs are written."
       }`;
     case "current":
       return `The pedal runs NAM firmware ${s.version}, ${s.build ? BUILD_NAMES[s.build] : "build not known"}: up to date.`;
@@ -157,7 +243,8 @@ export function stateText(s: FirmwareState): string {
 }
 
 export const BUILD_TEXT: Record<Build, string> = {
-  standard: "The main DSP at the 400 MHz clock Atomic set. The one to choose unless you need more room.",
+  standard:
+    "The main DSP at the 400 MHz clock Atomic set. The one to choose unless you need more room.",
   fast: "The main DSP at 425 MHz: about 6 % more room for effects in every preset. It runs the processor above the clock Atomic set, and has been measured stable on one pedal only. If your pedal crackles, freezes or does not start with it, install Standard again.",
 };
 
