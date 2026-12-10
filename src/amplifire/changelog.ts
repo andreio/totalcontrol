@@ -77,7 +77,7 @@ export const CHANGELOG: readonly Release[] = [
       fixed("Doubler read point", "Setting Detune back to 0, or raising Looseness while detuned, could let a double run ahead of the guitar."),
       fixed("Start-up", "If the parameter table cannot be copied at start-up, the pedal plays on and shows SDRAM BAD instead of stopping."),
       fixed("Editor: Micropitch button", "Sets two doubles 15 ms behind, 9 cents apart."),
-      fixed("Editor: moving pictures", "The rotary's horn and drum at their speeds and ramps; each reverb's decay over time, its early reflections and the Hall's bass and treble."),
+      fixed("Editor: moving pictures", "The rotary's horn and drum turn as the pedal's own do, with the level each side hears; each reverb's decay over time, its early reflections and the Hall's bass and treble."),
       fixed("Editor: Rotary Mix", "Choosing Rotary sets the chorus's Mix to 100, and leaving it sets 50 again, unless you changed it yourself."),
       fixed("Editor: Mod Rate and Position", "They follow the Mod block's mode unless you changed them: 4 Hz and after the amp for the tremolos, 1 Hz and before the drive for the phaser and the Uni-Vibe."),
     ],
