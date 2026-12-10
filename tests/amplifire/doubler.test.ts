@@ -14,6 +14,7 @@ import { buildChain, layoutParams } from "../../src/amplifire/chain.ts";
 import { BLOCK_KEYS, MICROPITCH, SECOND_MAX_MS, SECOND_RULE, SLAPBACK_MS, doublerLayout, offsetTop, secondOffset } from "../../src/amplifire/doubler.ts";
 import { DEV_FIRMWARE } from "../../src/amplifire/devFirmware.ts";
 import { startDemo } from "../../src/amplifire/demo.ts";
+import { NAM_VERSION } from "../../src/amplifire/firmwareManifest.ts";
 import { parseRecord } from "../../src/amplifire/protocol.ts";
 import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { Marks } from "../../src/amplifire/marks.ts";
@@ -167,7 +168,7 @@ test("firmware 1.1.1: the Offset to 110 ms; the Second offset's rule said under 
 
 test("firmware 1.3: the Doubler a block of its own beside the delay, its six kept by their stored ids, Detune 0-50 ct; its page, its picture, the demo", () => {
   const dev = new Schema(JSON.parse(readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8")));
-  assert.equal(dev.hash, DEV_FIRMWARE!.hash, "the shipped schema is the firmware in development's");
+  assert.equal(dev.hash, 0xe169678c, "the shipped schema is firmware 1.3.0's");
   const dbl = dev.block("dbl")!;
   assert.deepEqual(dev.blockParams(dbl).map((p) => p.id), ["on", "voices", "offset", "second", "loose", "rate", "detune", "level", "spread", "locut", "hicut"]);
   for (const id of ["voices", "offset", "second", "loose", "rate", "level"]) assert.equal(dev.param(`dbl.${id}`)!.id16, schema.param(`delay.d_${id}`)!.id16, `${id}: 1.2.0's stored id`);
@@ -202,7 +203,7 @@ test("firmware 1.3: the Doubler a block of its own beside the delay, its six kep
   // the demo runs the firmware in development, with a preset that uses the Doubler detuned
   const demo = startDemo(dev);
   try {
-    assert.deepEqual(demo.pedal.opts.firmware, DEV_FIRMWARE!.version.split(".").map(Number));
+    assert.deepEqual(demo.pedal.opts.firmware, (DEV_FIRMWARE?.version ?? NAM_VERSION).split(".").map(Number));
     const rec = demo.pedal.presets.map((w) => parseRecord(dev, w)).find((r) => r?.name.trim() === "Micro Double")!;
     assert.deepEqual(["dbl.on", "dbl.voices", "dbl.detune"].map((k) => rec.values.get(dev.param(k)!.id16 & 0xffff)), [1, 1, 9]);
   } finally {

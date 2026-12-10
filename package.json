@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "build:namplifire": "npm run check:amplifire-schema && tsc -b && vite build --config vite.namplifire.config.ts",
     "sync:amplifire-schema": "node scripts/copy-amplifire-schema.mjs",
-    "check:amplifire-schema": "node scripts/sync-amplifire-dev-schema.mjs --check",
+    "check:amplifire-schema": "node scripts/copy-amplifire-schema.mjs --check",
     "sync:amplifire-dev": "node scripts/sync-amplifire-dev-schema.mjs",
     "lint": "eslint .",
     "preview": "vite preview"

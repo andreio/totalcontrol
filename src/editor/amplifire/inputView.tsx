@@ -27,7 +27,10 @@ function useInputValues(unit: ChainUnit) {
 const listNames = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 /** What the tab's tooltip and the editor's note say. */
-function inputText(unit: ChainUnit, st: ReturnType<typeof useInputValues>): { text: string; heard: boolean } {
+const SOURCE_HEARD = "The drive hears your guitar as the real pedal would: its pickup, volume and cable from these settings, or a wah's output when a wah is on in front.";
+const SOURCE_OFF = "The drive is then fed as if from a buffer in front, with these settings ignored: no gating, and its controls keep their full range.";
+
+function inputText(unit: ChainUnit, st: ReturnType<typeof useInputValues>): { text: string; heard: boolean; more?: string } {
   const input = unit.input!;
   const what = input.block.name;
   const owner = unit.block.name.toLowerCase();
@@ -43,9 +46,10 @@ function inputText(unit: ChainUnit, st: ReturnType<typeof useInputValues>): { te
     return {
       text: `Not heard: the ${u.part.name}'s ${u.param.name} is ${formatValue(u.param, st.values[u.param.index])}.`,
       heard: false,
+      more: SOURCE_OFF,
     };
   if (!st.on) return { text: `Not heard: the ${owner} is off.`, heard: false };
-  return { text: `Heard in front of the ${u.part.name}.`, heard: true };
+  return { text: `Heard in front of the ${u.part.name}.`, heard: true, more: SOURCE_HEARD };
 }
 
 /** On the chain: a tab on the unit it feeds (below it in the standalone editor). A click opens its editor
@@ -84,11 +88,14 @@ export function InputNote({ unit }: { unit: ChainUnit }) {
   const s = getSession();
   const editable = useEditable();
   const st = useInputValues(unit);
-  const { text, heard } = inputText(unit, st);
+  const { text, heard, more } = inputText(unit, st);
   const u = st.user;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-[12px] leading-snug", heard ? "border-slate-800 text-slate-300" : "border-amber-500/40 bg-amber-950/20 text-amber-200")}>
-      <span className="flex-1">{text}</span>
+      <span className="flex-1">
+        {text}
+        {more && <span className="mt-0.5 block text-[11px] opacity-80">{more}</span>}
+      </span>
       {st.state === "off" && u && (
         <Button size="sm" variant="secondary" disabled={!editable} onClick={() => s.setParam(u.param.index, u.value)}>
           Set {u.param.name} to {u.param.values[u.value]}

@@ -35,7 +35,8 @@ const STARTUP = "../../src/amplifire/schemas/schema-920b634d.json";
 const RELEASED = "../../src/amplifire/schemas/schema-c656c633.json";
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
-  assert.equal(schema.hash, DEV_FIRMWARE!.hash, "firmware 1.3's, in development");
+  assert.equal(DEV_FIRMWARE, null, "no firmware in development: the shipped schema is the offered firmware's");
+  assert.equal(schema.hash, 0xe169678c, "firmware 1.3.0's");
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));
   assert.equal(released.hash, 0xc656c633);

@@ -1,6 +1,7 @@
 // User-facing release notes, shown on the editor's About page (aboutView.tsx). The released entries
 // follow amplifire-nam commits 5b6b268 (1.2.0), 49b2732 (1.1.2), 36498e9 (1.1.0 / 1.1.1) and 1ddce33
-// (1.0.0). Keep upcoming work marked unreleased until its firmware files are published.
+// (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10. Keep upcoming work marked unreleased until its
+// firmware files are published.
 //
 // Each version: its date (or unreleased), one line on what it is about, and its changes in the owner's
 // two groups (2026-12-10): "New", the new things, highlighted; "Fixed", a plain list of the
@@ -51,7 +52,7 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 export const CHANGELOG: readonly Release[] = [
   {
     version: "1.3.0",
-    unreleased: true,
+    date: "2026-12-10",
     summary: "New effects, and where they sit: a Doubler with micropitch, a Mod block, a rotary speaker and Positions for three blocks.",
     changes: [
       feature("Standalone editor", "A hardware-inspired layout with a left-hand library, a compact signal path and larger amp controls. This is an editor-only change."),
@@ -71,8 +72,14 @@ export const CHANGELOG: readonly Release[] = [
       feature("Rotary speaker", "The tri chorus's new Rotary mode: a horn and a drum, with the amplifier's drive. It shares the chorus's Mix and Stereo."),
       feature("Positions", "Put the compressor before the drive or after the amp, and the Mod block before the drive, after it or after the amp. After the amp is right behind the amp model, in front of the cabinet."),
       feature("Delay before the amp", "Analog and Tape can run in front of the amp, in one channel, into its distortion."),
-      feature("Faster amp switching", "Switching between presets with different amp profiles is improved: the silent gap is about 86 ms, where it was about 140 ms (measured in the simulator). The old amp keeps playing while the new profile is sent."),
+      feature("Faster amp switching", "Switching between presets with different amp profiles is quicker: one silent gap of about 88 ms, shorter than before (measured in the simulator). The preset and its amp change together."),
       fixed("Fuzz behind a wah", "Fuzz Face Ge, Fuzz Face and Rangemaster with Source set to Guitar act as behind a real wah: fed from it, the guitar's Volume in front of it, its sweep shifting as each pedal loads it."),
+      fixed("Fuzz Face Ge, Source None", "With Source set to None the Fuzz Face Ge is fed as from a buffer in front: no gating, and Fuzz works over its whole range."),
+      fixed("Fuzz Face with the guitar", "The silicon Fuzz Face with Source set to Guitar is the real circuit loaded by the pickup, at the level of the real pedal. It was far too quiet."),
+      fixed("Fuzz cutting out", "A fuzz behind an engaged wah no longer cuts out in a preset that is close to the DSP load limit."),
+      fixed("Tuner", "The tuner holds the note for as long as the string rings, instead of letting go while it fades."),
+      fixed("Rotary stereo", "Left and right hear the same rotors from opposite sides, so the sound swings evenly to both."),
+      fixed("DSP load limit", "A drive lowered in quality by the load limit no longer steps down and back up, and the change costs no extra load while it fades."),
       fixed("Amp silences", "A missing or damaged amp profile, or a change of Room response, no longer silences the amp."),
       fixed("Doubler read point", "Setting Detune back to 0, or raising Looseness while detuned, could let a double run ahead of the guitar."),
       fixed("Start-up", "If the parameter table cannot be copied at start-up, the pedal plays on and shows SDRAM BAD instead of stopping."),

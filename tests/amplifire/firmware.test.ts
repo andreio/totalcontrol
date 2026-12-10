@@ -375,7 +375,7 @@ test("the manifest: five files, the two builds of the main DSP; the real files p
   // (the version is the files': the names say it)
   assert.match(NAM_VERSION, /^\d+\.\d+\.\d+$/);
   for (const f of FIRMWARE_FILES.filter((x) => x.whose === "nam")) assert.ok(f.name.startsWith(`namplifire-${NAM_VERSION}-`), f.name);
-  assert.equal(NAM_AMP_PROGRAM, "N 0.3.0");
+  assert.equal(NAM_AMP_PROGRAM, "N 0.5.0");
   // the files themselves, where the copy script put them (not in git)
   const dir = new URL("../../public-namplifire/firmware/", import.meta.url);
   if (!existsSync(dir)) return;
@@ -411,14 +411,14 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(older, { kind: "older", version: "1.0.0", ampCurrent: false, build: "standard", latest });
   assert.deepEqual(actions(older), ["update", "atomic*"]);
   assert.deepEqual(planFor("update", "standard", older).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
-  const olderAmpCurrent = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 }, ampProgram: "N 0.3.0" });
+  const olderAmpCurrent = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 }, ampProgram: NAM_AMP_PROGRAM });
   assert.deepEqual(planFor("update", "fast", olderAmpCurrent).map((f) => f.id), ["nam-dsp1-fast"]);
   const olderAmpUnknown = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 } });
   assert.deepEqual(planFor("update", "standard", olderAmpUnknown).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
   assert.match(stateText(olderAmpUnknown), /cannot be told: both DSPs are written/);
 
   // the version offered: up to date, the build it runs, the switch to the other and the rest behind a deliberate step
-  const fast = firmwareState({ controller: { dsp: V, model: 1 }, firmware: V, ampProgram: "N 0.3.0", frameLimit: 8144 });
+  const fast = firmwareState({ controller: { dsp: V, model: 1 }, firmware: V, ampProgram: NAM_AMP_PROGRAM, frameLimit: 8144 });
   assert.deepEqual(fast, { kind: "current", version: NAM_VERSION, ampCurrent: true, build: "fast", latest });
   assert.deepEqual(actions(fast), ["switch*", "reinstall*", "atomic*"]);
   assert.match(offers(fast)[0].label, /Switch to Standard/);

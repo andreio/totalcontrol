@@ -51,7 +51,7 @@ test("each change: a short name, one short plain sentence, no word of the firmwa
 test("no fact lost: what the entries said before the rewrite, each still said", () => {
   const facts: Record<string, RegExp[]> = {
     "1.3.0": [
-      /different amp profiles.*improved/, /about 86 ms, where it was about 140 ms/, /old amp keeps playing while the new profile is sent/,
+      /different amp profiles.*quicker/, /one silent gap of about 88 ms/, /preset and its amp change together/,
       /missing or damaged amp profile, or a change of Room response, no longer silences the amp/,
       /block of its own, beside any delay mode, with its own spread and cuts/, /Presets that used the delay's Doubler mode move to it when they load/,
       /50 cents either way/, /98 ms at most/, /15 ms behind, 9 cents apart/,
@@ -61,6 +61,8 @@ test("no fact lost: what the entries said before the rewrite, each still said", 
       /Analog and Tape can run in front of the amp, in one channel, into its distortion/,
       /Fuzz Face Ge, Fuzz Face and Rangemaster with Source set to Guitar/, /Volume in front of it/, /sweep shifting/,
       /Detune back to 0, or raising Looseness while detuned/, /SDRAM BAD instead of stopping/,
+      /Source set to None the Fuzz Face Ge is fed as from a buffer/, /silicon Fuzz Face with Source set to Guitar is the real circuit/, /behind an engaged wah no longer cuts out/,
+      /holds the note for as long as the string rings/, /same rotors from opposite sides/, /no longer steps down and back up/,
       /horn and drum turn as the pedal's own do, with the level each side hears/, /decay over time, its early reflections and the Hall's bass and treble/,
       /Mix to 100, and leaving it sets 50 again/, /4 Hz and after the amp for the tremolos, 1 Hz and before the drive for the phaser and the Uni-Vibe/,
     ],
