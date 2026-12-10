@@ -15,6 +15,10 @@ export const MADE_BY_LINE = `Made by ${MADE_BY.name}.`;
 export const MADE_BY_TEXT = "Developed in collaboration with OED.ro.";
 export const COLLAB_URL = "https://oed.ro/";
 
+export const INDEPENDENCE_NOTICE = "NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps.";
+export const TRADEMARK_NOTICE = "Atomic, AmpliFIRE and all other product names, logos and trademarks are the property of their respective owners.";
+export const FOOTER_NOTICE = "Not affiliated with Atomic Amps. Atomic, AmpliFIRE and all other trademarks are the property of their respective owners.";
+
 export interface Credit {
   /** The pedal's block (or part) it went into. */
   block: string;

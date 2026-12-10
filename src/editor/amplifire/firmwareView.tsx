@@ -1,4 +1,4 @@
-// Firmware: puts the NAM firmware on a stock AmpliFIRE 12, updates an older one, switches the main
+// Firmware: installs NAM on AmpliFIRE 12/6, switches the main
 // DSP between its two builds, and puts Atomic's firmware back (src/amplifire/flash.ts,
 // firmware.ts). What the pedal runs is told from the controller's reply and what the editor reads
 // anyway; every file is fetched whole and checked against the manifest before anything is erased;
@@ -30,6 +30,7 @@ import { AMPLIFIRE_BOOTLOADER_PID, choosePedal, hidSupport, HidFlashPort, pedalB
 import { plainError } from "@/amplifire/errors";
 import { connectDevice, pedalDevice, setFlashing } from "./connect";
 import { getSession, useDiag, useMeters, useView } from "./store";
+import { AF3_COMING_SOON, MODEL_AF3, MODEL_NAMES, SUPPORTED_MODELS, firmwareModelProblem } from "@/amplifire/hardware";
 
 function Card({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -106,24 +107,18 @@ function BuildChoice({ build, setBuild }: { build: Build; setBuild: (b: Build) =
   );
 }
 
-function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; state: FirmwareState; onClose: () => void; onDone: (a: Action) => void }) {
+function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; state: FirmwareState; model: number | null; onClose: () => void; onDone: (a: Action) => void }) {
   const s = getSession();
   const view = useView();
   const running = ["current", "older", "newer"].includes(state.kind) && "build" in state ? state.build : null;
-  const [build, setBuild] = React.useState<Build>("standard");
+  const [build, setBuild] = React.useState<Build>(() => offer.action === "switch" && running ? (running === "fast" ? "standard" : "fast") : "standard");
   const [stage, setStage] = React.useState<Stage>({ kind: "confirm" });
-  const [isAf12, setIsAf12] = React.useState(false);
+  const [recoveryModel, setRecoveryModel] = React.useState<number | null>(null);
   const [stepwise, setStepwise] = React.useState(false);
   const picker = React.useRef<((d: HidDevice | undefined) => void) | null>(null);
-  const action = offer?.action ?? "install";
-  React.useEffect(() => {
-    if (!offer) return;
-    setStage({ kind: "confirm" });
-    setIsAf12(false);
-    setStepwise(false);
-    // a switch goes to the other build; everything else starts at Standard
-    setBuild(offer.action === "switch" && running ? (running === "fast" ? "standard" : "fast") : "standard");
-  }, [offer, running]);
+  const action = offer.action;
+  const selectedModel = model ?? recoveryModel;
+  const modelProblem = firmwareModelProblem(selectedModel);
   const plan = planFor(action, build, state);
   const busy = stage.kind === "fetching" || stage.kind === "writing" || stage.kind === "restarting" || (stage.kind === "pick" && !stage.final);
   // leaving the page mid-write: the browser asks first
@@ -163,6 +158,10 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
 
   /** Fetches and checks every file, then writes. `left`: going on after a failure. */
   const write = async (steps: FlashStep[] | null, device: HidDevice, oneSession: boolean) => {
+    if (modelProblem) {
+      setStage({ kind: "failed", text: `${modelProblem} Nothing was erased.`, outcome: null });
+      return;
+    }
     let todo = steps;
     if (!todo) {
       setStage({ kind: "fetching" });
@@ -195,7 +194,7 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
     try {
       out = await runFlash(new HidFlashPort(device, () => pickAgain("The pedal restarted between the two DSPs. Pick it in the browser's list once more to write the next one.")), todo, {
         oneSession,
-        check: (w) => checkModel(w, state.kind === "silent" ? isAf12 : false),
+        check: (w) => checkModel(w, selectedModel),
         progress: (p) => setStage({ kind: "writing", dsp: p.dsp, what: p.stage, share: (before(p.dsp) + p.done) / total }),
         restarting: (more) => setStage({ kind: "restarting", more }),
       });
@@ -249,11 +248,27 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
   const erased = plan.map((f) => `the ${DSP_NAME[f.dsp]}'s firmware`);
   const writing = stage.kind === "writing" ? stage : null;
   return (
-    <Dialog open={!!offer} onOpenChange={(o) => !o && !busy && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent className="max-w-xl" hideClose={busy} onEscapeKeyDown={(e) => busy && e.preventDefault()} onPointerDownOutside={(e) => busy && e.preventDefault()}>
         <DialogTitle className="text-[15px] font-semibold">{TITLES[action]}</DialogTitle>
         {stage.kind === "confirm" && (
           <>
+            {model === null && (
+              <label className="flex flex-col gap-2 text-[12px] text-slate-300">
+                No firmware answers, so the pedal cannot identify itself. Select the model printed on your pedal.
+                <select
+                  aria-label="Pedal model"
+                  className="h-9 w-full rounded-md border border-slate-700 bg-slate-950 px-2 text-[13px] text-slate-200"
+                  value={recoveryModel ?? ""}
+                  onChange={(e) => setRecoveryModel(e.target.value === "" ? null : Number(e.target.value))}
+                >
+                  <option value="" disabled>Select your pedal model</option>
+                  {SUPPORTED_MODELS.map((m) => <option key={m} value={m}>{MODEL_NAMES[m]}</option>)}
+                  <option value={MODEL_AF3} disabled>AmpliFIRE 3 — coming soon</option>
+                </select>
+              </label>
+            )}
+            {selectedModel === MODEL_AF3 && <p className="text-[13px] leading-relaxed text-slate-300">{modelProblem}</p>}
             {(action === "install" || action === "update" || action === "reinstall") && <BuildChoice build={build} setBuild={setBuild} />}
             {action === "switch" && (
               <p className="text-[13px] text-slate-300">
@@ -280,12 +295,6 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
                 It takes a minute or two. Keep the pedal plugged in and this page open. The pedal restarts at the end: you will pick it in the browser's list once more.
               </span>
             </div>
-            {state.kind === "silent" && (
-              <label className="flex items-start gap-2 text-[12px] text-slate-300">
-                <input type="checkbox" className="mt-0.5 accent-sky-500" checked={isAf12} onChange={(e) => setIsAf12(e.target.checked)} />
-                No firmware answers, so the pedal cannot say which model it is. This is an AmpliFIRE 12.
-              </label>
-            )}
             {plan.length > 1 && (
               <label className="flex items-start gap-2 text-[12px] text-slate-400">
                 <input type="checkbox" className="mt-0.5 accent-sky-500" checked={stepwise} onChange={(e) => setStepwise(e.target.checked)} />
@@ -297,7 +306,7 @@ function WriteDialog({ offer, state, onClose, onDone }: { offer: Offer | null; s
               <Button variant="secondary" onClick={onClose}>
                 Cancel
               </Button>
-              <Button variant="destructive" disabled={(state.kind === "silent" && !isAf12) || !hidSupport().ok || view.transport === "simulated pedal"} onClick={() => void start()}>
+              <Button variant="destructive" disabled={!!modelProblem || !hidSupport().ok || view.transport === "simulated pedal"} onClick={() => void start()}>
                 Erase and write
               </Button>
             </div>
@@ -434,10 +443,14 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
   const view = useView();
   const [bootloader, setBootloader] = React.useState(false);
   const state = usePedalState(bootloader);
-  const [offer, setOffer] = React.useState<Offer | null>(null);
+  // Keep the connection's facts for the whole dialog: disconnecting to flash must not reset
+  // progress or lose the model selection. Closing and reopening starts a fresh dialog.
+  const [writeRequest, setWriteRequest] = React.useState<{ offer: Offer; state: FirmwareState; model: number | null } | null>(null);
   const [installed, setInstalled] = React.useState(false);
   const hid = hidSupport();
-  const all = offers(state);
+  const model = view.versions?.model ?? null;
+  const all = offers(state, model);
+  const chooseOffer = (offer: Offer) => setWriteRequest({ offer, state, model });
   const main = all.filter((o) => !o.deliberate);
   const deliberate = all.filter((o) => o.deliberate);
   const connect = async () => {
@@ -457,10 +470,10 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
   };
   const offline = view.phase === "idle" || view.phase === "lost" || (view.phase === "refused" && !view.versions && !view.dspSilent);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
+    <div className="af-firmware grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
       <div className="flex flex-col gap-4">
         <Card title="Your pedal">
-          <p className={cn("flex gap-2 text-[13px] leading-relaxed", state.kind === "unsupported" || state.kind === "bootloader" ? "text-amber-200" : "text-slate-200")}>
+          <p className={cn("flex gap-2 text-[13px] leading-relaxed", (state.kind === "unsupported" && model !== MODEL_AF3) || state.kind === "bootloader" ? "text-amber-200" : "text-slate-200")}>
             <Cpu className="mt-0.5 size-4 shrink-0 text-sky-400" />
             {offline && !bootloader ? "Connect the pedal to see what it runs." : stateText(state)}
           </p>
@@ -476,7 +489,7 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
           {!offline && main.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {main.map((o) => (
-                <Button key={o.action} variant={o.action === "atomic" ? "secondary" : "default"} onClick={() => setOffer(o)}>
+                <Button key={o.action} variant={o.action === "atomic" ? "secondary" : "default"} onClick={() => chooseOffer(o)}>
                   {o.label}
                 </Button>
               ))}
@@ -489,7 +502,7 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
               <span className="text-[12px] text-slate-400">Other choices</span>
               <div className="flex flex-wrap gap-2">
                 {deliberate.map((o) => (
-                  <Button key={o.action} size="sm" variant="secondary" onClick={() => setOffer(o)}>
+                  <Button key={o.action} size="sm" variant="secondary" onClick={() => chooseOffer(o)}>
                     {o.label}
                   </Button>
                 ))}
@@ -502,10 +515,10 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
       <div className="flex flex-col gap-4">
         <Card title="What this is">
           <p className="text-[13px] leading-relaxed text-slate-300">
-            The NAM firmware is an unofficial firmware for the Atomic AmpliFIRE 12: it plays Neural Amp Modeler captures and your own cabinets, with its own
+            The NAM firmware is an unofficial firmware for the Atomic AmpliFIRE 12 and 6: it plays Neural Amp Modeler captures and your own cabinets, with its own
             effects, and this page edits it. It is not Atomic's firmware and Atomic does not support it. It is a beta.
           </p>
-          <p className="text-[13px] leading-relaxed text-slate-300">AmpliFIRE 12 only: not the AmpliFIRE 6, nor the original three-switch AmpliFIRE.</p>
+          <p className="text-[13px] leading-relaxed text-slate-300">{AF3_COMING_SOON}</p>
         </Card>
         <Card title="What you need">
           <p className="text-[13px] leading-relaxed text-slate-300">
@@ -528,7 +541,7 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
             factory state.
           </p>
           <p className="text-[13px] leading-relaxed text-slate-300">
-            This page can also write Atomic's two DSP images back directly (Back to Atomic's firmware); the factory content then comes back with Atomic's editor.
+            This page can also restore Atomic's firmware on AmpliFIRE 12 and 6; the factory content then comes back with Atomic's editor. For AmpliFIRE 3, use Atomic's editor to restore its original firmware.
           </p>
         </Card>
         <Card title="Questions">
@@ -539,14 +552,13 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
           </a>
         </Card>
       </div>
-      <WriteDialog
-        offer={offer}
-        state={state}
-        onClose={() => setOffer(null)}
+      {writeRequest && <WriteDialog
+        {...writeRequest}
+        onClose={() => setWriteRequest(null)}
         onDone={(a) => {
           if (a === "install") setInstalled(true);
         }}
-      />
+      />}
     </div>
   );
 }

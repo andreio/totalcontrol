@@ -32,6 +32,7 @@ import { modPlaceFollow, modRateFollow } from "@/amplifire/mod";
 import { PLACE_KEYS, offeredReason, placeNote, valueOffered } from "@/amplifire/place";
 import { getSession, isCount, useEditable, useParam, useParams } from "./store";
 import { ChevronsUpDown } from "lucide-react";
+import { useStandaloneEditor } from "./presentation";
 
 /** Raw value after a step of `amount` (a share of the travel) or of `steps` raw steps. */
 function stepRaw(p: SchemaParam, raw: number, amount: number, steps = 0) {
@@ -207,7 +208,9 @@ export function Knob({
   accent?: string;
 }) {
   const c = useValueControl(p, "vertical", 220);
-  const px = KNOB[size];
+  const standalone = useStandaloneEditor();
+  const capId = React.useId();
+  const px = standalone ? ({ lg: 88, md: 64, sm: 44 })[size] : KNOB[size];
   const r = px / 2 - 5;
   const cx = px / 2;
   const pos = position(p, c.raw);
@@ -223,7 +226,7 @@ export function Knob({
   const [hx, hy] = pt(pos, r - 7);
   const [ix, iy] = pt(pos, r * 0.25);
   return (
-    <div className="flex w-fit flex-col items-center gap-1" title={`${p.name}: ${formatValue(p, c.raw)}`}>
+    <div className="af-knob flex w-fit flex-col items-center gap-1" data-size={size} title={`${p.name}: ${formatValue(p, c.raw)}`}>
       <div
         ref={c.ref}
         {...c.a11y}
@@ -234,13 +237,17 @@ export function Knob({
         )}
         style={{ width: px, height: px, touchAction: "none" }}
       >
-        <svg width={px} height={px} className="block">
+        <svg width={px} height={px} viewBox={`0 0 ${px} ${px}`} className="block" aria-hidden>
+          {standalone && <defs><linearGradient id={capId} x1="0" y1="0" x2="0.7" y2="1">
+            <stop offset="0" stopColor="#dfddd6" /><stop offset="0.48" stopColor="#b5b4ac" /><stop offset="1" stopColor="#82837e" />
+          </linearGradient></defs>}
           <circle cx={cx} cy={cx} r={r - 3} className="fill-slate-800 stroke-slate-950" strokeWidth={2} />
           <path d={arc(0, 1)} className="stroke-slate-700" strokeWidth={3} fill="none" strokeLinecap="round" />
           {pos !== zero && (
-            <path d={arc(zero, pos)} stroke={accent ?? "#38bdf8"} strokeWidth={3} fill="none" strokeLinecap="round" />
+            <path className="af-knob-arc" d={arc(zero, pos)} stroke={accent ?? (standalone ? "var(--block-colour, #d6b581)" : "#38bdf8")} strokeWidth={3} fill="none" strokeLinecap="round" />
           )}
-          <line x1={ix} y1={iy} x2={hx} y2={hy} className="stroke-slate-100" strokeWidth={2} strokeLinecap="round" />
+          {standalone && <circle cx={cx} cy={cx} r={r - 10} fill={`url(#${capId})`} stroke="#dad8cf" strokeOpacity="0.25" />}
+          <line x1={ix} y1={iy} x2={hx} y2={hy} className="af-knob-pointer stroke-slate-100" strokeWidth={2} strokeLinecap="round" />
         </svg>
       </div>
       <div className="flex h-[18px] w-full min-w-[56px] items-center justify-center px-0.5">
@@ -265,7 +272,7 @@ export function Knob({
           </button>
         )}
       </div>
-      <div className={cn("max-w-[96px] text-center leading-tight text-slate-400", size === "lg" ? "text-[12px]" : "text-[11px]")}>
+      <div className={cn("af-knob-label max-w-[96px] text-center leading-tight text-slate-400", size === "lg" ? "text-[12px]" : "text-[11px]")}>
         {label ?? p.name}
       </div>
     </div>
@@ -281,7 +288,7 @@ export function Fader({ param: p, label }: { param: SchemaParam; label?: string 
   return (
     <div
       className={cn(
-        "grid items-center gap-2",
+        "af-fader grid items-center gap-2",
         label === null ? "grid-cols-[minmax(80px,1fr)_60px]" : "grid-cols-[minmax(84px,1fr)_minmax(96px,2fr)_64px]"
       )}
       title={p.name}
@@ -342,7 +349,7 @@ export function PanSlider({ param: p, label }: { param: SchemaParam; label?: str
   const mid = position(p, 0);
   const [a, b] = pos >= mid ? [mid, pos] : [pos, mid];
   return (
-    <div className="flex w-[320px] flex-col gap-1">
+    <div className="af-pan-slider flex w-[320px] flex-col gap-1">
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <span className="text-[12px] text-slate-300">{label ?? p.name}</span>
@@ -508,7 +515,7 @@ export function Segmented({
   const editable = useEditable();
   const on = checked ?? raw;
   return (
-    <div role="radiogroup" aria-label={label ?? p.name} className="flex w-fit shrink-0 rounded-md border border-slate-700 bg-slate-900 p-0.5">
+    <div role="radiogroup" aria-label={label ?? p.name} className="af-segmented flex w-fit shrink-0 rounded-md border border-slate-700 bg-slate-900 p-0.5">
       {(options ?? p.values.map((_, i) => i)).map((i) => (
         <button
           key={p.values[i]}
@@ -700,7 +707,7 @@ function AuxLevel({ param: p, label }: { param: SchemaParam; label?: string }) {
   const lit = auxLit(p, raw);
   const note = auxNote(p, raw);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="af-aux-level flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <Fader param={p} label={label} />
@@ -738,7 +745,7 @@ function PlaceRow({ param: p, label }: { param: SchemaParam; label?: string }) {
   const values = useParams([p.index, ...by]);
   const note = placeNote(p, values);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="af-place-row flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
         <span className="truncate text-[12px] text-slate-400">{label ?? p.name}</span>
         <Segmented param={p} label={label} why={(i) => (valueOffered(p, i, values) ? null : offeredReason(s.schema, p, i))} />

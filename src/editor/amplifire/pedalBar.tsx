@@ -18,6 +18,8 @@ import { JobBar } from "./uploads";
 import { useAdvanced } from "./prefs";
 import { plainError } from "@/amplifire/errors";
 import { hex32 } from "@/amplifire/schema";
+import { useStandaloneEditor } from "./presentation";
+import { AF3_COMING_SOON, modelName } from "@/amplifire/hardware";
 
 const FLAG_TEXT: Record<string, { text: string; level: "warn" | "info" }> = {
   store_ro: { text: "The pedal's memory is from a newer firmware: nothing can be stored.", level: "warn" },
@@ -130,7 +132,7 @@ function PresetName() {
           setEditing(null);
         }}
       >
-        <Input autoFocus className="h-8 w-40 bg-slate-950 text-[15px]" maxLength={12} value={editing} onChange={(e) => setEditing(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(null)} />
+        <Input autoFocus aria-label="Preset name" className="h-8 w-40 bg-slate-950 text-[15px]" maxLength={12} value={editing} onChange={(e) => setEditing(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(null)} />
         <Button size="icon" variant="ghost" type="submit" aria-label="Keep the name">
           <Check />
         </Button>
@@ -189,6 +191,7 @@ function BPreset() {
 }
 
 function StoreButtons() {
+  const standalone = useStandaloneEditor();
   const s = getSession();
   const view = useView();
   const editable = useEditable();
@@ -197,16 +200,16 @@ function StoreButtons() {
   const edited = view.flags.has("edited");
   const storing = view.preset;
   return (
-    <div className="flex items-center gap-2">
+    <div className="af-save-actions flex items-center gap-2">
       {edited ? (
         <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
           <span className="size-1.5 rounded-full bg-amber-400" />
-          Not stored
+          {standalone ? "Unsaved changes" : "Not stored"}
         </span>
       ) : view.ready ? (
         <span className="flex items-center gap-1 text-[12px] text-green-400">
           <Check className="size-3.5" />
-          As stored
+          {standalone ? "Saved" : "As stored"}
         </span>
       ) : null}
       {view.currentEmpty ? (
@@ -215,7 +218,7 @@ function StoreButtons() {
           <PopoverTrigger asChild>
             <Button size="sm" disabled={!editable} title={`Store what is on screen as preset ${storing + 1}`}>
               <Save />
-              Store
+              {standalone ? "Save" : "Store"}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-64">
@@ -234,7 +237,7 @@ function StoreButtons() {
               <div className="flex gap-2">
                 <Input id="af-store-name" autoFocus className="h-8 bg-slate-950" maxLength={12} value={naming ?? ""} onChange={(e) => setNaming(e.target.value)} />
                 <Button size="sm" type="submit" disabled={!naming?.trim()}>
-                  Store
+                  {standalone ? "Save" : "Store"}
                 </Button>
               </div>
             </form>
@@ -243,13 +246,13 @@ function StoreButtons() {
       ) : (
         <Button size="sm" disabled={!editable} onClick={() => void s.storePreset(storing)} title={`Store what is on screen as preset ${storing + 1}`}>
           <Save />
-          Store
+          {standalone ? "Save" : "Store"}
         </Button>
       )}
       <Popover>
         <PopoverTrigger asChild>
           <Button size="sm" variant="secondary" disabled={!editable}>
-            Store as...
+            {standalone ? "Save as…" : "Store as..."}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-64">
@@ -265,12 +268,12 @@ function StoreButtons() {
             }}
           >
             <label className="text-[12px] text-slate-400" htmlFor="af-store-to">
-              Store as preset number (1 to {s.schema.sizes.presets})
+              {standalone ? "Save" : "Store"} as preset number (1 to {s.schema.sizes.presets})
             </label>
             <div className="flex gap-2">
               <Input id="af-store-to" className="h-8 bg-slate-950" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} />
               <Button size="sm" type="submit">
-                Store
+                {standalone ? "Save" : "Store"}
               </Button>
             </div>
             {Number(to) >= 1 && view.presets?.[Number(to) - 1] && (
@@ -292,10 +295,10 @@ function Identity() {
     view.phase === "connected" ? "bg-emerald-400" : view.phase === "mismatch" ? "bg-amber-400" : view.phase === "connecting" ? "bg-sky-400 animate-pulse" : view.phase === "idle" ? "bg-slate-600" : "bg-red-500";
   const fw = view.hello?.firmware.join(".");
   return (
-    <div className="flex items-center gap-3">
+    <div className="af-device flex items-center gap-3">
       <span className={cn("size-2.5 rounded-full", dot)} />
       <div className="flex flex-col leading-tight">
-        <span className="text-[13px] font-medium text-slate-100">AmpliFIRE 12</span>
+        <span className="text-[13px] font-medium text-slate-100">{modelName(view.versions?.model, !!view.hello)}</span>
         <span className="text-[11px] text-slate-500">
           {view.phase === "connected" || view.phase === "mismatch"
             ? view.transport === "simulated pedal" ? "Demo mode" : `${view.transport}, firmware ${fw}`
@@ -317,18 +320,45 @@ function Identity() {
   );
 }
 
+/** Shared save and warning controls, placed beside the sound in the standalone layout. */
+export function PresetBar() {
+  const view = useView();
+  const live = view.phase === "connected";
+  if (!live && view.phase !== "mismatch" && !view.jobs.length) return null;
+  return (
+    <div className="af-preset-bar flex flex-wrap items-center gap-x-4 gap-y-2 py-1">
+      {live && <>
+        <div className="af-preset-identity flex items-center gap-3">
+          <span className="af-preset-number text-[12px] tabular-nums text-slate-400" title="Preset number">{String(view.preset + 1).padStart(3, "0")}</span>
+          <PresetName />
+        </div>
+        <div className="af-b-preset"><BPreset /></div>
+        <StoreButtons />
+      </>}
+      <div className="af-preset-status ml-auto flex items-center gap-3">
+        {view.jobs.length > 0 && <div className="w-56"><JobBar job={view.jobs[0]} /></div>}
+        <Warnings />
+      </div>
+    </div>
+  );
+}
+
 export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const view = useView();
   const s = getSession();
   const [advanced] = useAdvanced();
-  const live = view.phase === "connected";
+  const standalone = useStandaloneEditor();
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-slate-800 pb-3">
-        <Identity />
-          <nav aria-label="AmpliFIRE views" className="flex flex-wrap gap-1">
+    <div className={cn("flex flex-col gap-2", standalone && "nam-header-stack")}>
+      <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-slate-800 pb-3", standalone && "nam-header")}>
+        {standalone ? (
+          <div className="nam-brand" aria-label="NAMplifire editor">
+            <span className="nam-wordmark"><span>NAM</span>plifire</span>
+          </div>
+        ) : <Identity />}
+          <nav aria-label="AmpliFIRE views" className="af-navigation flex flex-wrap gap-1">
             {[
-              ["sound", "Sound"],
+              ["sound", standalone ? "Editor" : "Sound"],
               // a pedal whose schema has the tuner
               ...(s.tunerParams ? [["tuner", "Tuner"]] : []),
               ["setup", "Setup"],
@@ -351,21 +381,9 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
               </button>
             ))}
           </nav>
-      </div>
-      {(live || view.phase === "mismatch" || view.jobs.length > 0) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-1">
-          {live && <>
-            <span className="text-[12px] tabular-nums text-slate-400" title="Preset number">{String(view.preset + 1).padStart(3, "0")}</span>
-            <PresetName />
-            <BPreset />
-            <StoreButtons />
-          </>}
-          <div className="ml-auto flex items-center gap-3">
-            {view.jobs.length > 0 && <div className="w-56"><JobBar job={view.jobs[0]} /></div>}
-            <Warnings />
-          </div>
-        </div>
-      )}
+        {standalone && <Identity />}
+      </header>
+      {(!standalone || tab !== "sound" || view.phase !== "connected") && <PresetBar />}
       {view.notice && (
         <div
           role="status"
@@ -399,6 +417,7 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
 /** What the pane shows while no pedal is connected. `onFirmware`: to the Firmware section (a pedal
  * on Atomic's firmware, or one where no firmware answers). */
 export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
+  const standalone = useStandaloneEditor();
   const view = useView();
   const hid = hidSupport();
   const [busy, setBusy] = React.useState(false);
@@ -417,11 +436,11 @@ export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
   };
   const trouble = view.phase === "lost" || view.phase === "refused";
   return (
-    <section className="flex max-w-3xl flex-col gap-4 py-5">
+    <section className="af-connect flex max-w-3xl flex-col gap-4 py-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2 text-[17px] font-semibold text-slate-100">
           <Cable className="size-5 text-sky-400" />
-          {view.phase === "lost" ? "Connection lost" : view.phase === "refused" ? "Pedal unavailable" : "Connect your AmpliFIRE 12"}
+          {view.phase === "lost" ? "Connection lost" : view.phase === "refused" ? "Pedal unavailable" : "Connect your AmpliFIRE"}
         </div>
         {trouble && view.message && <p className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[13px] text-amber-200">{view.message}</p>}
         {view.phase === "refused" && (view.dspSilent || (view.versions && view.versions.dsp[0] >= 3)) && onFirmware && (
@@ -434,7 +453,8 @@ export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
             {hid.why} Demo mode is available below.
           </p>
         )}
-        <p className="text-[13px] leading-relaxed text-slate-300">Power on the pedal, connect it by USB, then select it from the browser's device list.</p>
+        <p className="text-[13px] leading-relaxed text-slate-300">For AmpliFIRE 12 and 6. Power on the pedal, connect it by USB, then select it from the browser's device list.</p>
+        <p className="text-[12px] text-slate-400">{AF3_COMING_SOON}</p>
         <div className="flex items-center gap-3">
           <Button disabled={!hid.ok || busy || view.phase === "connecting"} onClick={connect}>
             <PlugZap />
@@ -450,7 +470,7 @@ export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
           <li>Use Chrome or Edge on a computer. Close other AmpliFIRE editors before connecting.</li>
           <li>NAM firmware is required. Install it from the Firmware tab if your pedal still runs Atomic firmware.</li>
-          <li>Preset edits are heard immediately. Press Store to save them; pedal settings save automatically.</li>
+          <li>Preset edits are heard immediately. Press {standalone ? "Save" : "Store"} to save them; pedal settings save automatically.</li>
         </ul>
       </details>
     </section>

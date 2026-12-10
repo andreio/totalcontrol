@@ -20,6 +20,7 @@ import { EqCurve } from "./eqView";
 import { Waveform } from "./irPlots";
 import { FreqGrid } from "./plot";
 import { dbToY, freqToX, pathOf, useWidth } from "./geometry";
+import { useStandaloneEditor } from "./presentation";
 
 /** The pedal's input level setting, which a model's capture level is set against. */
 const INPUT_LEVEL = "nam_set.in_dbu";
@@ -187,6 +188,7 @@ function ToneCurve({ height = 96 }: { height?: number }) {
 }
 
 export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }) {
+  const standalone = useStandaloneEditor();
   const s = getSession();
   const view = useView();
   const raw = useParam(unit.slot!.param.index);
@@ -213,10 +215,23 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
   const overdriven = !!meters && (meters.clipBits & 2) !== 0;
   const onKnobs = new Set(knobs.map((k) => k.target?.index));
   const others = rest.filter((p) => !onKnobs.has(p.index));
+  const capture = h && (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px] tabular-nums">
+      <dt className="text-slate-500">Captured at</dt>
+      <dd className="text-slate-200">{h.inputLevel !== null ? `${signed(h.inputLevel, 1)} dBu for full scale` : "not in the file: the pedal's own level is assumed"}</dd>
+      <dt className="text-slate-500">Pedal input</dt>
+      <dd className="text-slate-200">
+        {pedalIn !== null ? `${signed(pedalIn, 2)} dBu for full scale` : "?"}
+        {h.inputLevel !== null && <span className="text-slate-400">{`, so the model gets ${signed(db(h.gainIn), 1)} dB`}</span>}
+      </dd>
+      <dt className="text-slate-500">Loudness</dt>
+      <dd className="text-slate-200">{h.loudness !== null ? `${h.loudness.toFixed(1)} dB, levelled by ${signed(db(h.gainOut), 1)} dB` : "not in the file"}</dd>
+    </dl>
+  );
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-        <div className="flex flex-col gap-2">
+    <div className="af-amp-view flex flex-col gap-4">
+      <div className="af-model-row flex flex-wrap items-start gap-x-8 gap-y-3">
+        <div className="af-model-picker flex flex-col gap-2">
           <SlotPicker unit={unit} />
           <div className="flex h-5 items-center text-[12px]">
             {h ? (
@@ -228,22 +243,10 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
             )}
           </div>
         </div>
-        {h && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px] tabular-nums">
-            <dt className="text-slate-500">Captured at</dt>
-            <dd className="text-slate-200">{h.inputLevel !== null ? `${signed(h.inputLevel, 1)} dBu for full scale` : "not in the file: the pedal's own level is assumed"}</dd>
-            <dt className="text-slate-500">Pedal input</dt>
-            <dd className="text-slate-200">
-              {pedalIn !== null ? `${signed(pedalIn, 2)} dBu for full scale` : "?"}
-              {h.inputLevel !== null && <span className="text-slate-400">{`, so the model gets ${signed(db(h.gainIn), 1)} dB`}</span>}
-            </dd>
-            <dt className="text-slate-500">Loudness</dt>
-            <dd className="text-slate-200">{h.loudness !== null ? `${h.loudness.toFixed(1)} dB, levelled by ${signed(db(h.gainOut), 1)} dB` : "not in the file"}</dd>
-          </dl>
-        )}
+        {h && (standalone ? <details className="nam-capture-details"><summary>Capture details</summary>{capture}</details> : capture)}
         <div
           className={cn(
-            "ml-auto flex items-center gap-2 self-start rounded-md border px-2 py-1 text-[12px]",
+            "af-capture-status ml-auto flex items-center gap-2 self-start rounded-md border px-2 py-1 text-[12px]",
             overdriven ? "border-red-500/60 text-red-300" : "border-slate-800 text-slate-500"
           )}
         >
@@ -251,8 +254,8 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
           {overdriven ? "Driven above its capture level" : "Within its capture level"}
         </div>
       </div>
-      <ToneCurve />
-      <div className="flex flex-wrap items-end justify-between gap-4 border-y border-slate-800 py-4">
+      <div className="af-tone-curve">{standalone && <span className="nam-curve-label">Tone response</span>}<ToneCurve height={standalone ? 80 : 96} /></div>
+      <div className="af-amp-panel flex flex-wrap items-end justify-between gap-4 border-y border-slate-800 py-4">
         {knobs.map((k) =>
           k.target ? (
             <Knob key={k.ref.key} param={k.target} size="lg" label={k.name} />

@@ -4,7 +4,7 @@
 // response says so, and neither kind goes over the other without the owner saying so.
 
 import React from "react";
-import { Copy, Download, FolderUp, MoreHorizontal, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
+import { Copy, Download, FolderUp, MoreHorizontal, Pencil, Plus, Save, Search, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { placeText, placeTrouble, roomOf, roomSide, SIDE_NAMES, sideText } from 
 import { getChain, getSession, useParam, useView, useEditable } from "./store";
 import { CabUploadDialog, NamUploadDialog, RoomUploadDialog } from "./uploads";
 import { MatchLevelsButton } from "./levelsView";
+import { useStandaloneEditor } from "./presentation";
 
 function download(name: string, data: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -63,8 +64,9 @@ function SlotRow({
   return (
     <li
       title={title}
+      data-current={current || undefined}
       className={cn(
-        "group flex h-8 items-center gap-2 rounded-md pl-2 pr-1 text-[13px]",
+        "af-slot-row group flex h-8 items-center gap-2 rounded-md pl-2 pr-1 text-[13px]",
         current ? "bg-sky-950/60 ring-1 ring-inset ring-sky-700" : "hover:bg-slate-800/70"
       )}
     >
@@ -72,6 +74,7 @@ function SlotRow({
         type="button"
         onClick={onOpen}
         disabled={!onOpen}
+        aria-current={current || undefined}
         className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500"
       >
         <span className="w-7 shrink-0 text-right tabular-nums text-slate-500">{k + 1}</span>
@@ -155,10 +158,12 @@ function renameText(at: boolean, rewrite: string, usedByPresets: boolean) {
 
 // ------------------------------------------------------------------ presets
 function Presets() {
+  const standalone = useStandaloneEditor();
   const s = getSession();
   const view = useView();
   const editable = useEditable();
   const [showEmpty, setShowEmpty] = React.useState(false);
+  const [query, setQuery] = React.useState("");
   const [ask, setAsk] = React.useState<React.ComponentProps<typeof AskDialog>["ask"]>(null);
   const list = view.presets;
   const edited = view.flags.has("edited");
@@ -172,9 +177,19 @@ function Presets() {
   };
   if (!list) return <p className="px-2 py-6 text-center text-[13px] text-slate-500">Reading the presets...</p>;
   const used = list.filter((x) => x.state !== "empty").length;
+  const visible = list.map((slot, k) => ({ slot, k })).filter(({ slot, k }) =>
+    (slot.state !== "empty" || showEmpty || k === view.preset) &&
+    (!query.trim() || `${String(k + 1).padStart(3, "0")} ${slot.name}`.toLowerCase().includes(query.trim().toLowerCase()))
+  );
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-8 items-center justify-between px-1 text-[12px] tabular-nums text-slate-400">
+    <div className="af-presets flex flex-col gap-2">
+      {standalone && (
+        <div className="nam-preset-search">
+          <Search size={14} aria-hidden />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a preset…" aria-label="Find a preset" />
+        </div>
+      )}
+      <div className="af-slot-count flex h-8 items-center justify-between px-1 text-[12px] tabular-nums text-slate-400">
         <span>
           {used} of {list.length} slots in use
         </span>
@@ -183,9 +198,9 @@ function Presets() {
           Show empty slots
         </label>
       </div>
-      <ul className="flex max-h-[460px] flex-col gap-0.5 overflow-y-auto pr-1">
-        {list.map((slot, k) =>
-          slot.state === "empty" && !showEmpty && k !== view.preset ? null : (
+      <ul className="af-preset-list flex max-h-[460px] flex-col gap-0.5 overflow-y-auto pr-1" aria-label="Presets">
+        {!visible.length && <li className="nam-no-results">No matching presets.</li>}
+        {visible.map(({ slot, k }) => (
             <SlotRow
               key={k}
               k={k}
@@ -254,8 +269,7 @@ function Presets() {
                 </DropdownMenuItem>
               </RowMenu>
             </SlotRow>
-          )
-        )}
+          ))}
       </ul>
       <div className="flex items-center px-1">
         <MatchLevelsButton />
@@ -676,6 +690,7 @@ export function BackupRestore() {
 }
 
 export function Library() {
+  const standalone = useStandaloneEditor();
   const [tab, setTab] = React.useState("presets");
   // the Room IR's responses: a tab of their own where the pedal's schema has the block
   const rooms = !!roomOf(getSession().schema);
@@ -686,11 +701,12 @@ export function Library() {
     ...(rooms ? [["rooms", "Room IRs"]] : []),
   ];
   return (
-    <Tabs value={tab} onValueChange={setTab} className="flex min-w-0 flex-col gap-2 border border-slate-800 bg-slate-900 p-3">
-      <TabsList className={cn("grid h-9 rounded-none border-b border-slate-700 bg-transparent p-0", rooms ? "grid-cols-4" : "grid-cols-3")}>
+    <Tabs value={tab} onValueChange={setTab} className="af-library flex min-w-0 flex-col gap-2 border border-slate-800 bg-slate-900 p-3">
+      {standalone && <h2 className="nam-library-heading">Library</h2>}
+      <TabsList aria-label="Library" className={cn("grid h-9 rounded-none border-b border-slate-700 bg-transparent p-0", rooms ? "grid-cols-4" : "grid-cols-3")}>
         {tabs.map(([v, label]) => (
           <TabsTrigger key={v} value={v} className="h-9 rounded-none border-b-2 border-transparent px-1 text-[12px] data-[state=active]:border-sky-400 data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-            {label}
+            {standalone ? ({ presets: "Presets", cabs: "Cabs", nams: "Amps", rooms: "Rooms" } as Record<string, string>)[v] : label}
           </TabsTrigger>
         ))}
       </TabsList>

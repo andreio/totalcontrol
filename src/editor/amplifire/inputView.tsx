@@ -48,7 +48,7 @@ function inputText(unit: ChainUnit, st: ReturnType<typeof useInputValues>): { te
   return { text: `Heard in front of the ${u.part.name}.`, heard: true };
 }
 
-/** On the chain: the slim tab on the left edge of the unit it feeds. A click opens its editor
+/** On the chain: a tab on the unit it feeds (below it in the standalone editor). A click opens its editor
  * whether it is heard or not (it can be set up before the model is chosen). */
 export function InputTab({ unit, selected, onSelect }: { unit: ChainUnit; selected: boolean; onSelect: (id: string) => void }) {
   const input = unit.input!;
@@ -61,12 +61,13 @@ export function InputTab({ unit, selected, onSelect }: { unit: ChainUnit; select
       title={`${input.block.name}: ${text}${pickup}`}
       aria-pressed={selected}
       aria-label={`${input.block.name}, in front of the ${unit.block.name}${heard ? "" : " (not heard now)"}`}
+      data-heard={heard}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(input.block.id);
       }}
       className={cn(
-        "flex shrink-0 flex-col items-start justify-between gap-1 rounded-l-[7px] border-r border-dashed px-1 py-1.5 text-left min-[1680px]:px-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400",
+        "af-input-tab flex shrink-0 flex-col items-start justify-between gap-1 rounded-l-[7px] border-r border-dashed px-1 py-1.5 text-left min-[1680px]:px-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400",
         selected ? "border-sky-500/70 bg-sky-950/50" : heard ? "border-slate-600 bg-slate-900/70 hover:bg-slate-900" : "border-slate-700 hover:bg-slate-900/50"
       )}
     >

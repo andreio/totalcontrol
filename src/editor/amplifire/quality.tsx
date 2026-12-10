@@ -4,7 +4,6 @@
 // the pedal has stepped it down for lack of room. A block that reports nothing shows the
 // setting alone.
 
-import React from "react";
 import { ChevronsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SchemaParam } from "@/amplifire/schema";
@@ -27,9 +26,9 @@ export function RunningNote({ param, className }: { param: SchemaParam; classNam
 export function QualityRows({ rows, dim }: { rows: { param: SchemaParam; label: string }[]; dim?: Map<string, string> }) {
   if (!rows.length) return null;
   return (
-    <div className="grid grid-cols-[auto_auto_1fr] items-center gap-x-4 gap-y-2 border-t border-slate-800 pt-3" title={QUALITY_HELP}>
+    <div className="af-quality grid grid-cols-[auto_auto_1fr] items-center gap-x-4 gap-y-2 border-t border-slate-800 pt-3" title={QUALITY_HELP}>
       {rows.map(({ param, label }) => (
-        <React.Fragment key={param.key}>
+        <div key={param.key} className="af-quality-row contents">
           <span className={cn("text-[12px] text-slate-400", dim?.has(param.key) && "opacity-40")} title={dim?.get(param.key)}>
             {label}
           </span>
@@ -37,7 +36,7 @@ export function QualityRows({ rows, dim }: { rows: { param: SchemaParam; label: 
             <Segmented param={param} label={label} />
           </div>
           {dim?.has(param.key) ? <span className="text-[11px] text-slate-500">{dim.get(param.key)}</span> : <RunningNote param={param} />}
-        </React.Fragment>
+        </div>
       ))}
     </div>
   );

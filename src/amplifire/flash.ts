@@ -17,6 +17,7 @@
 // checked against the manifest before anything is erased. No React here.
 
 import type { FirmwareFile } from "./firmwareManifest.ts";
+import { firmwareModelProblem, modelName } from "./hardware.ts";
 
 export const ERASE = 0xb1;
 export const WRITE = 0xb2;
@@ -40,14 +41,6 @@ export const ASK_TIMEOUT_MS = 1_000;
 /** The controller in its application (what the editor talks to) and in its own bootloader. */
 export const PID_APP = 0x003f;
 export const PID_BOOTLOADER = 0x003c;
-/** The controller's model byte (its B5 reply): only the AmpliFIRE 12 is supported. */
-export const MODEL_AF12 = 1;
-export const MODEL_AF6 = 2;
-export const MODEL_NAMES: Record<number, string> = {
-  0: "the original AmpliFIRE (three switches)",
-  1: "AmpliFIRE 12",
-  2: "AmpliFIRE 6",
-};
 
 export const BITREV = Uint8Array.from({ length: 256 }, (_, i) => {
   let r = 0;
@@ -267,27 +260,27 @@ export interface FlashOptions {
   progress?: Progress;
   /** Told when a session is closed and the controller restarts (the UI: "the pedal restarts"). */
   restarting?: (more: boolean) => void;
-  /** Asked on the first opened link, before anything is erased: a reason to refuse, or null. */
+  /** Asked on each opened link, before anything is erased: a reason to refuse, or null. */
   check?: (w: FlashWire) => Promise<string | null>;
 }
 
-/** The model check before any erase: an AmpliFIRE 6 or 12. A pedal whose DSP 1 is silent cannot
- * say its model: written only when he said it is an AmpliFIRE 12 (`unknownOk`). */
+/** Recheck the actual pedal before erasing. A silent pedal needs an explicit supported model.
+ * `expectedModel`: detected when the dialog opened, or selected by the user for recovery. */
 export async function checkModel(
   w: FlashWire,
-  unknownOk: boolean,
+  expectedModel: number | null,
 ): Promise<string | null> {
   const c = await askController(w);
-  if (c && ![MODEL_AF6, MODEL_AF12].includes(c.model)) {
-    return `This pedal reports itself as ${MODEL_NAMES[c.model] ?? `model ${c.model}`}. This firmware is for the AmpliFIRE 6 and 12 only: nothing was erased.`;
+  if (c && expectedModel !== null && c.model !== expectedModel) {
+    return `This pedal reports itself as ${modelName(c.model)}, not the ${modelName(expectedModel)} selected for this write. Nothing was erased. Connect the intended pedal and start again.`;
   }
-  if (!c && !unknownOk)
-    return "The pedal does not say which model it is (no firmware answers it): nothing was erased.";
-  return null;
+  if (!c && expectedModel === null)
+    return "The pedal does not say which model it is (no firmware answers it). Select its model before continuing: nothing was erased.";
+  const problem = firmwareModelProblem(c?.model ?? expectedModel);
+  return problem ? `${problem} Nothing was erased.` : null;
 }
 
-/** Writes the steps in order (the amp DSP first). The model and the files were checked before
- * this is called: nothing here asks again. */
+/** Writes the checked files in order (the amp DSP first), checking each connection before erase. */
 export async function runFlash(
   port: FlashPort,
   steps: FlashStep[],
@@ -345,6 +338,11 @@ export async function runFlash(
           fallback: false,
         };
       w = await port.open();
+      const refusal = opts.check ? await opts.check(w) : null;
+      if (refusal) {
+        await w.close();
+        return fail(new Error(refusal), i, false);
+      }
     }
     try {
       await writeDsp(w, step.dsp, step.bytes, opts.progress);

@@ -30,6 +30,7 @@ import { HidTransport, type HidDevice } from "../../src/amplifire/hid.ts";
 import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
+import { MODEL_AF3, MODEL_AF6, MODEL_AF12, modelName } from "../../src/amplifire/hardware.ts";
 
 // ------------------------------------------------------------------ a stand-in controller
 
@@ -271,27 +272,75 @@ test("one session, its second erase refused: closed, said in a sentence, the res
   assert.deepEqual(c2.flash[1], [...bitReverse(main)]);
 });
 
-test("the wrong model refused before anything is erased; a silent pedal written only when he says it is an AmpliFIRE 12", async () => {
-  for (const model of [0, 99]) {
-    const c = new Controller({ model });
-    const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) });
-    assert.equal(out.ok, false);
-    if (!out.ok) {
-      assert.match(out.error, model === 0 ? /original AmpliFIRE.*nothing was erased/ : /model 99.*nothing was erased/);
-      assert.equal(out.closed, false);
-    }
-    assert.deepEqual(c.sent, [0xb5], "nothing but the question");
-  }
-  const silent = new Controller({ dsp: null });
-  const refused = await runFlash(new Port(silent), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) });
-  assert.ok(!refused.ok && /does not say which model/.test(refused.error));
-  assert.deepEqual(silent.sent, [0xb5]);
-  const ok = new Controller({ dsp: null });
-  assert.deepEqual(await runFlash(new Port(ok), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, true) }), { ok: true });
-  for (const model of [1, 2]) {
+test("AmpliFIRE 12 and 6 can be written; unidentified models are refused before erase", async () => {
+  for (const model of [MODEL_AF12, MODEL_AF6]) {
     const supported = new Controller({ model });
-    assert.deepEqual(await runFlash(new Port(supported), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, false) }), { ok: true });
+    assert.deepEqual(await runFlash(new Port(supported), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, model) }), { ok: true });
   }
+  const c = new Controller({ model: 99 });
+  const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, null) });
+  assert.ok(!out.ok && /model 99.*not supported.*Nothing was erased/.test(out.error));
+  assert.deepEqual(c.sent, [0xb5]);
+});
+
+test("AmpliFIRE 3 is coming soon: every firmware action is blocked before erase", async () => {
+  const state = firmwareState({ controller: { dsp: [1, 0, 0], model: MODEL_AF3 } });
+  for (const action of ["install", "update", "reinstall", "switch", "atomic"] as const) {
+    for (const selected of [null, MODEL_AF3]) {
+      const c = new Controller({ model: MODEL_AF3 });
+      const todo = planFor(action, "standard", state).map((file) => ({ dsp: file.dsp, file, bytes: image(2000, file.dsp) }));
+      const out = await runFlash(new Port(c), todo, { check: (w) => checkModel(w, selected) });
+      assert.equal(out.ok, false, `${action}: selected model ${selected}`);
+      if (!out.ok) {
+        assert.match(out.error, /AmpliFIRE 3 support is coming soon.*Nothing was erased/);
+        assert.deepEqual(c.sent, [0xb5], "no erase or write to an AmpliFIRE 3");
+      }
+    }
+  }
+});
+
+test("silent-pedal recovery requires a supported model and cannot enable AmpliFIRE 3", async () => {
+  for (const model of [null, MODEL_AF3, MODEL_AF6, MODEL_AF12, 99]) {
+    const c = new Controller({ dsp: null });
+    const allowed = model === MODEL_AF12 || model === MODEL_AF6;
+    const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, model) });
+    assert.equal(out.ok, allowed, `model ${model}`);
+    if (!allowed) assert.deepEqual(c.sent, [0xb5], "recovery cannot bypass the model check");
+  }
+});
+
+test("a different detected model cannot reuse another pedal's confirmation", async () => {
+  for (const [actual, selected] of [[MODEL_AF3, MODEL_AF12], [MODEL_AF6, MODEL_AF3]]) {
+    const c = new Controller({ model: actual });
+    const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, selected) });
+    assert.ok(!out.ok && /selected for this write.*Nothing was erased/.test(out.error));
+    assert.deepEqual(c.sent, [0xb5]);
+  }
+});
+
+test("reconnecting between DSPs checks the new connection before its erase", async () => {
+  const first = new Controller({ model: MODEL_AF12 });
+  const second = new Controller({ model: MODEL_AF3 });
+  let opened = 0;
+  const port: FlashPort = { open: async () => new Wire(opened++ ? second : first), reopen: async () => true };
+  const out = await runFlash(port, steps(image(2000, 3), image(2000, 4)), { oneSession: false, check: (w) => checkModel(w, MODEL_AF12) });
+  assert.ok(!out.ok);
+  if (!out.ok) {
+    assert.deepEqual(out.done.map((s) => s.dsp), [2]);
+    assert.deepEqual(out.left.map((s) => s.dsp), [1]);
+    assert.equal(out.closed, false);
+  }
+  assert.deepEqual(first.erases, [2]);
+  assert.deepEqual(second.sent, [0xb5], "the replacement AmpliFIRE 3 was not erased");
+});
+
+test("NAM firmware uses the NAMplifire device name and keeps the model number", () => {
+  for (const [model, suffix] of [[MODEL_AF12, 12], [MODEL_AF6, 6], [MODEL_AF3, 3]]) {
+    assert.equal(modelName(model), `AmpliFIRE ${suffix}`);
+    assert.equal(modelName(model, true), `NAMplifire ${suffix}`);
+  }
+  assert.equal(modelName(null), "AmpliFIRE");
+  assert.equal(modelName(null, true), "NAMplifire");
 });
 
 test("a file checked against the manifest before anything is erased: size, SHA-256, the boot kernel", async () => {
@@ -346,9 +395,11 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(atomic, { kind: "atomic", version: "6.2.0", latest });
   assert.deepEqual(actions(atomic), ["install"]);
   assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 2 } }), atomic);
-  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 0 } }), { kind: "unsupported", model: 0 });
-  assert.deepEqual(offers(firmwareState({ controller: { dsp: [6, 2, 0], model: 0 } })), []);
-  assert.match(stateText({ kind: "unsupported", model: 0 }), /original AmpliFIRE.*AmpliFIRE 6 and 12 only/);
+  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: MODEL_AF3 } }), { kind: "unsupported", model: MODEL_AF3 });
+  assert.match(stateText({ kind: "unsupported", model: MODEL_AF3 }), /AmpliFIRE 3 support is coming soon/);
+  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 99 } }), { kind: "unsupported", model: 99 });
+  assert.deepEqual(offers(firmwareState({ controller: { dsp: [6, 2, 0], model: 99 } })), []);
+  assert.match(stateText({ kind: "unsupported", model: 99 }), /model 99.*does not support.*Nothing will be written/);
   assert.deepEqual(firmwareState({ bootloader: true, controller: null }), { kind: "bootloader" });
   assert.deepEqual(offers({ kind: "bootloader" }), []);
   assert.match(stateText({ kind: "bootloader" }), /own bootloader.*without holding a footswitch/);
@@ -378,6 +429,12 @@ test("the states from the controller's reply and what each offers", () => {
   assert.match(stateText(unknownBuild), /build not known/);
   assert.deepEqual(actions(unknownBuild), ["reinstall*", "atomic*"], "no switch while the build is not known");
   assert.deepEqual(actions(firmwareState({ controller: { dsp: NEWER, model: 1 } })), ["reinstall*", "atomic*"]);
+
+  for (const dsp of [[6, 2, 0], [1, 0, 0], V, NEWER]) {
+    const state = firmwareState({ controller: { dsp, model: MODEL_AF3 }, frameCycles: 8333 });
+    const offered = offers(state, MODEL_AF3).map((o) => o.action);
+    assert.deepEqual(offered, [], "no firmware offered on AmpliFIRE 3 yet");
+  }
 
   // what each writes, the amp DSP first
   assert.deepEqual(planFor("install", "standard", atomic).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);

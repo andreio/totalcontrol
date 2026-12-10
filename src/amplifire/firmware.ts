@@ -10,7 +10,7 @@ import {
   NAM_VERSION,
   type FirmwareFile,
 } from "./firmwareManifest.ts";
-import { MODEL_AF6, MODEL_AF12, MODEL_NAMES } from "./flash.ts";
+import { MODEL_AF3, AF3_COMING_SOON, isSupportedModel, modelName } from "./hardware.ts";
 
 /** Atomic's firmware reports DSP version 3 and up; the NAM firmware stays below 3. */
 export const ATOMIC_MAJOR = 3;
@@ -96,7 +96,7 @@ export function firmwareState(
   latest: string = NAM_VERSION,
 ): FirmwareState {
   if (f.bootloader) return { kind: "bootloader" };
-  if (f.controller && ![MODEL_AF12, MODEL_AF6].includes(f.controller.model))
+  if (f.controller && !isSupportedModel(f.controller.model))
     return { kind: "unsupported", model: f.controller.model };
   if (f.silent && !f.controller) return { kind: "silent", latest };
   if (!f.controller) return { kind: "unknown" };
@@ -123,7 +123,8 @@ export interface Offer {
 }
 
 /** What each state offers. */
-export function offers(s: FirmwareState): Offer[] {
+export function offers(s: FirmwareState, model: number | null = null): Offer[] {
+  if (model !== null && !isSupportedModel(model)) return [];
   const atomic: Offer = {
     action: "atomic",
     label: "Back to Atomic's firmware",
@@ -222,7 +223,8 @@ export function stateText(s: FirmwareState): string {
     case "bootloader":
       return "The pedal's controller is in its own bootloader (it started with a footswitch held). Nothing can be written now: switch the pedal off, and on again without holding a footswitch, then connect.";
     case "unsupported":
-      return `This pedal reports itself as ${MODEL_NAMES[s.model] ?? `model ${s.model}`}. This firmware is for the AmpliFIRE 6 and 12 only: nothing will be written to it.`;
+      if (s.model === MODEL_AF3) return `${AF3_COMING_SOON} Firmware installation is not available for this model yet.`;
+      return `This pedal reports itself as ${modelName(s.model)}, which this installer does not support. Nothing will be written to it.`;
     case "silent":
       return "The pedal's controller answers, but no firmware answers it: none runs (a write that broke off, for instance). Either firmware can be written whole.";
     case "atomic":

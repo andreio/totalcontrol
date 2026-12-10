@@ -25,6 +25,7 @@ import { ExpressionAssign, InputNote } from "./inputView";
 import { LoopNote, useSendTaken } from "./loopView";
 import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
+import { blockColour, useStandaloneEditor } from "./presentation";
 import { ModView } from "./modView";
 import { ReverbView } from "./reverbView";
 import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
@@ -78,7 +79,7 @@ export function ParamGroups({ groups, columns = 2, dim }: { groups: ParamGroup[]
   return (
     <div className="flex flex-col gap-4">
       {singles.length > 0 && (
-        <div className="grid gap-x-8 gap-y-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        <div className="af-param-groups grid gap-x-8 gap-y-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {singles}
         </div>
       )}
@@ -156,12 +157,12 @@ function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaP
   const rows = choices.filter((p) => !inTable.has(p));
   if (!knobs.length && !pans.length && !rows.length && !tables.length) return null;
   return (
-    <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+    <div className="af-main-controls flex flex-wrap items-start gap-x-6 gap-y-4">
       {knobs.map((p) => (
         <Knob key={p.key} param={p} size="lg" />
       ))}
       {pans.length > 0 && (
-        <div className="flex flex-col gap-3">
+        <div className="af-pans flex flex-col gap-3">
           {pans.map((p) => (
             <PanSlider key={p.key} param={p} />
           ))}
@@ -201,13 +202,13 @@ function GroupedControls({
   const rest = params.filter((p) => !named.has(p.key));
   if (rest.length) shown.push({ label: "More", keys: [], params: rest });
   return (
-    <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+    <div className="af-grouped-controls flex flex-wrap items-start gap-x-10 gap-y-5">
       {shown
         .filter((g) => g.params.length)
         .map((g) => {
           const lines = [...[g.note ?? []].flat(), ...g.params.map((p) => notes?.[p.key])].filter((x): x is string => !!x);
           return (
-            <div key={g.label} className="flex flex-col gap-2.5">
+            <div key={g.label} className="af-control-group flex flex-col gap-2.5">
               <span className="text-[11px] text-slate-500">{g.label}</span>
               {g.params
                 .filter((p) => p.type !== "value")
@@ -258,6 +259,7 @@ function PartSection({ part, values }: { part: SchemaBlock; values: ArrayLike<nu
 }
 
 export function BlockEditor({ blockId }: { blockId: string }) {
+  const standalone = useStandaloneEditor();
   const s = getSession();
   const schema = s.schema;
   const marks = getMarks();
@@ -305,15 +307,16 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   // settings that do nothing where the block sits now (the delay in front of the amp: place.ts)
   const dim = block.id === "delay" ? placeDim(schema, [...values]) : undefined;
   const isAmp = unit?.slot?.bank === "nam";
+  const title = block.id === "gtr" ? "Guitar volume simulator" : block.name;
   const revert = () => {
     if (!view.stored) return;
     for (const { index, raw } of revertValues(schema, block, values, view.stored)) s.setParam(index, raw);
   };
 
   return (
-    <section aria-label={`${block.name} editor`} className="flex min-w-0 flex-col gap-4 border border-slate-800 bg-slate-900 p-4">
-      <header className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-[17px] font-semibold text-slate-100">{block.name}</h2>
+    <section aria-label={`${title} editor`} data-block={block.id} className="af-block-editor flex min-w-0 flex-col gap-4 border border-slate-800 bg-slate-900 p-4" style={standalone ? { "--block-colour": blockColour(block.id) } as React.CSSProperties : undefined}>
+      <header className="af-block-heading flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="text-[17px] font-semibold text-slate-100">{title}</h2>
         {unit?.on && <Toggle param={unit.on} compact />}
         {unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
         <KeptNote block={block} on={!unit?.on || values[unit.on.index] !== 0} />

@@ -39,6 +39,7 @@ import { InputTab } from "./inputView";
 import { chooseEnum } from "./controls";
 import { LoopPill } from "./loopView";
 import { panState, panText, pansOf } from "@/amplifire/pan";
+import { blockColour, useStandaloneEditor } from "./presentation";
 
 /** Where a level sits on a meter's bar (-60 dB to full scale). */
 const meterShare = barShare;
@@ -120,9 +121,32 @@ function MeterPair({ which, labels }: { which: "in" | "out"; labels: [string, st
   );
 }
 
-function UnitLed({ unit, on }: { unit: ChainUnit; on: boolean }) {
+function UnitLed({ unit, on, held = false }: { unit: ChainUnit; on: boolean; held?: boolean }) {
   const s = getSession();
   const editable = useEditable();
+  const standalone = useStandaloneEditor();
+  const state = !on ? "bypassed" : held ? "held" : "active";
+  if (standalone) {
+    const indicator = <><span className="af-unit-led" aria-hidden="true" /><span>{!on ? "Off" : held ? "Held" : "On"}</span></>;
+    if (!unit.on) return <span className="af-unit-state" data-state={state}>{indicator}</span>;
+    return (
+      <button
+        type="button"
+        className="af-unit-state"
+        data-state={state}
+        disabled={!editable}
+        aria-pressed={on}
+        aria-label={`${unit.block.name} ${on ? held ? "on, held off by DSP load" : "on" : "off"}`}
+        title={!on ? "Bypassed: click to switch on" : held ? "Enabled but held off by DSP load: click to bypass" : "Active: click to bypass"}
+        onClick={(e) => {
+          e.stopPropagation();
+          s.setParam(unit.on!.index, on ? 0 : 1);
+        }}
+      >
+        {indicator}
+      </button>
+    );
+  }
   if (!unit.on) return null;
   return (
     <button
@@ -148,7 +172,9 @@ function UnitLed({ unit, on }: { unit: ChainUnit; on: boolean }) {
 function UnitChooser({ unit }: { unit: ChainUnit }) {
   const raw = useParam(unit.chooser?.index);
   const editable = useEditable();
+  const standalone = useStandaloneEditor();
   const p = unit.chooser!;
+  if (standalone) return <span className="af-unit-detail" title={p.values[raw]}>{unit.place?.param === p ? shortValue(p, raw).split(" ")[0] : shortValue(p, raw)}</span>;
   return (
     <Select value={String(raw)} disabled={!editable} onValueChange={(v) => chooseEnum(p, Number(v))}>
       <SelectTrigger
@@ -184,7 +210,7 @@ function SlotName({ unit }: { unit: ChainUnit }) {
   if (unit.slot!.bank === "room") {
     const x = view.rooms?.[raw];
     return (
-      <div className={cn("mt-auto text-[11px] leading-tight", x?.whole ? "text-slate-200" : view.rooms ? "text-amber-300" : "text-slate-500")}>
+      <div className={cn("af-unit-detail mt-auto text-[11px] leading-tight", x?.whole ? "text-slate-200" : view.rooms ? "text-amber-300" : "text-slate-500")} title={x ? placeText(x) : undefined}>
         {x ? placeText(x) : `place ${raw + 1}`}
       </div>
     );
@@ -195,8 +221,8 @@ function SlotName({ unit }: { unit: ChainUnit }) {
   const name = slot?.state === "ok" ? slot.name.trim() : slot ? `slot ${raw + 1} ${slot.state}` : `slot ${raw + 1}`;
   return (
     <div
-      className={cn("mt-auto text-[11px] leading-tight", slot?.state === "ok" ? "text-slate-200" : list ? "text-amber-300" : "text-slate-500")}
-      title={missing ? "The preset names a record by a name no slot holds (renamed, or not in the pedal): this slot plays until the preset is stored again" : undefined}
+      className={cn("af-unit-detail mt-auto text-[11px] leading-tight", slot?.state === "ok" ? "text-slate-200" : list ? "text-amber-300" : "text-slate-500")}
+      title={missing ? "The preset names a record by a name no slot holds (renamed, or not in the pedal): this slot plays until the preset is stored again" : name}
     >
       {name}
       {missing && " (missing)"}
@@ -208,9 +234,10 @@ function SlotName({ unit }: { unit: ChainUnit }) {
  * amp; the Room IR listens behind the post-EQ and is added after the reverb. */
 function ActsAfter({ unit }: { unit: ChainUnit }) {
   const after = unit.actsAfter!;
+  const standalone = useStandaloneEditor();
   return (
-    <span className={cn("text-[10px] leading-tight text-slate-500", !unit.slot && "mt-auto")}>
-      acts after the {getChain().units.find((x) => x.block === after)?.slot?.bank === "nam" ? "amp" : (after.short || after.name).toLowerCase()}
+    <span className={cn("af-unit-routing text-[10px] leading-tight text-slate-500", !unit.slot && "mt-auto")}>
+      {standalone ? "after " : "acts after the "}{getChain().units.find((x) => x.block === after)?.slot?.bank === "nam" ? "amp" : (after.short || after.name).toLowerCase()}
     </span>
   );
 }
@@ -284,25 +311,37 @@ function Unit({
   index: number;
   setRef: (el: HTMLDivElement | null) => void;
 }) {
+  const standalone = useStandaloneEditor();
   const on = useParam(unit.on?.index) !== 0 || !unit.on;
   const changed = useBlockChanged(unit.block);
   const run = useBlockRun(unit.block);
   const isAmp = unit.slot?.bank === "nam";
+  const name = standalone
+    ? ({ gate: "Gate", comp: "Comp", nam: "Amp", cab: "Cab", room: "Room", loop: "Loop", tri: "Tri", out: "Out" } as Record<string, string>)[unit.block.id] ?? unit.block.short ?? unit.block.name
+    : unit.block.short || unit.block.name;
+  // Reserve room for the chooser's longest label so changing models does not move the chain.
+  // Spare width belongs to model/cabinet names; simple tiles keep their compact size.
+  const headingWidth = Math.max(44, name.length * 6 + 18);
+  const choiceWidth = unit.chooser
+    ? Math.max(...unit.chooser.values.map((_, i) => {
+      const label = shortValue(unit.chooser!, i);
+      return (unit.place?.param === unit.chooser ? label.split(" ")[0] : label).length * 5.5 + 16;
+    }))
+    : 0;
+  const tileWidth = Math.max(headingWidth, choiceWidth, unit.input ? 88 : unit.slot ? 84 : unit.actsAfter ? 56 : 0);
   const body = (
     <>
-      <div className="flex items-start gap-1">
+      <div className="af-unit-heading flex items-start gap-1">
         <span className={cn("flex-1 text-[11px] font-medium leading-tight min-[1680px]:text-[12px]", on ? "text-slate-100" : "text-slate-400")}>
           {/* a name breaks between its words only ("Pre-EQ" stays whole) */}
-          {(unit.block.short || unit.block.name).split(" ").map((word, i) => (
+          {name.split(" ").map((word, i) => (
             <React.Fragment key={i}>
               {i > 0 && " "}
               <span className="whitespace-nowrap">{word}</span>
             </React.Fragment>
           ))}
         </span>
-        <span className="flex h-[14px] items-center">
-          <UnitLed unit={unit} on={on} />
-        </span>
+        {!standalone && <span className="flex h-[14px] items-center"><UnitLed unit={unit} on={on} /></span>}
       </div>
       {unit.chooser ? (
         <UnitChooser unit={unit} />
@@ -317,6 +356,7 @@ function Unit({
       ) : unit.block.id === "out" ? (
         <PanMark />
       ) : null}
+      {standalone && <UnitLed unit={unit} on={on} held={!!run.kept} />}
     </>
   );
   const pad = "px-1 pb-1.5 pt-1.5 min-[1680px]:px-1.5 min-[1680px]:pb-2";
@@ -325,9 +365,19 @@ function Unit({
       ref={setRef}
       role="tab"
       aria-selected={selected}
+      aria-label={standalone ? `${unit.block.name}, ${!on ? "bypassed" : run.kept ? "held off" : "active"}` : unit.block.name}
       tabIndex={selected ? 0 : -1}
       data-unit={index}
-      title={unit.block.name}
+      data-block={unit.block.id}
+      data-on={on}
+      data-state={!on ? "bypassed" : run.kept ? "held" : "active"}
+      style={standalone ? {
+        "--block-colour": blockColour(unit.block.id),
+        "--block-width": `${tileWidth}px`,
+        "--block-min-width": `${unit.input ? tileWidth : headingWidth}px`,
+        "--block-grow": unit.input || unit.slot ? 2 : 0,
+      } as React.CSSProperties : undefined}
+      title={unit.actsAfter ? `${unit.block.name}: acts after ${unit.actsAfter.name}` : unit.block.name}
       onClick={() => onSelect(unit.block.id)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -341,7 +391,7 @@ function Unit({
         }
       }}
       className={cn(
-        "group relative z-10 flex min-w-min cursor-pointer rounded-sm border text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400",
+        "af-chain-unit group relative z-10 flex min-w-min cursor-pointer rounded-sm border text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-400",
         unit.input ? "flex-row" : cn("flex-col gap-1.5", pad),
         isAmp ? "flex-[1.6_1_auto]" : "flex-[1_1_auto]",
         on ? "border-slate-700 bg-slate-800 hover:border-slate-500" : "border-dashed border-slate-700 bg-slate-900/40 hover:border-slate-500",
@@ -356,8 +406,9 @@ function Unit({
       {changed && <span title="Changed" className="absolute -left-1 -top-1 size-2 rounded-full bg-amber-400 ring-2 ring-slate-950" />}
       {unit.input ? (
         <>
-          <InputTab unit={unit} selected={inputSelected} onSelect={onSelect} />
-          <div className={cn("flex flex-1 flex-col gap-1.5", pad)}>{body}</div>
+          {!standalone && <InputTab unit={unit} selected={inputSelected} onSelect={onSelect} />}
+          <div className={cn("af-unit-body flex flex-1 flex-col gap-1.5", pad)}>{body}</div>
+          {standalone && <InputTab unit={unit} selected={inputSelected} onSelect={onSelect} />}
         </>
       ) : (
         body
@@ -393,6 +444,7 @@ interface Spans {
 }
 
 export function ChainView({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
+  const standalone = useStandaloneEditor();
   const chain = getChain();
   const rail = React.useRef<HTMLDivElement>(null);
   const row = React.useRef<HTMLDivElement>(null);
@@ -448,7 +500,8 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
 
   const y = spans?.cableY ?? 0;
   return (
-    <section aria-label="Signal path" className="relative overflow-x-auto border-y border-slate-800 bg-slate-950 px-2 pb-2 pt-6 min-[1440px]:px-3 min-[1680px]:px-4">
+    <section aria-label="Signal path" className="af-chain relative overflow-x-auto border-y border-slate-800 bg-slate-950 px-2 pb-2 pt-6 min-[1440px]:px-3 min-[1680px]:px-4">
+      <div className="af-chain-scroll">
       <div ref={rail} className="relative min-w-min">
         {/* the cable: one line while mono, two from where the path turns stereo */}
         {spans && (
@@ -513,8 +566,10 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
             ))}
           </div>
         </div>
-        <LimitsRow />
+        {!standalone && <LimitsRow />}
       </div>
+      </div>
+      {standalone && <LimitsRow />}
       <RoomSilenceNote />
     </section>
   );

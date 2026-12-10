@@ -5,9 +5,11 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "@/amplifire/credits";
+import { COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, INDEPENDENCE_NOTICE, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS, TRADEMARK_NOTICE } from "@/amplifire/credits";
 import { useAdvanced } from "./prefs";
+import { useStandaloneEditor } from "./presentation";
 import { ChangelogView } from "./changelogView";
+import { AF3_COMING_SOON } from "@/amplifire/hardware";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -26,20 +28,23 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 );
 
 export function AboutView() {
+  const standalone = useStandaloneEditor();
   const [advanced, setAdvanced] = useAdvanced();
   return (
     <div className="grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-4">
         <Card title="NAMplifire">
           <p className="text-[13px] leading-relaxed text-slate-300">
-            USB editor for the Atomic AmpliFIRE 12 with NAM firmware. Manage amp models, cabinet IRs, effects and presets in Chrome or Edge.
+            USB editor for the Atomic AmpliFIRE 12 and 6 with NAM firmware. Manage amp models, cabinet IRs, effects and presets in Chrome or Edge.
           </p>
+          <p className="text-[13px] text-slate-400">{AF3_COMING_SOON}</p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-400">
-            <li>Preset edits are heard immediately. Press Store to keep them.</li>
+            <li>Preset edits are heard immediately. Press {standalone ? "Save" : "Store"} to keep them.</li>
             <li>Pedal settings save automatically.</li>
             <li>Install or update pedal firmware from the Firmware tab.</li>
           </ul>
-          <p className="text-[12px] text-slate-500">AmpliFIRE is a product of Atomic. This project is not made, endorsed or supported by Atomic.</p>
+          <p className="text-[12px] leading-relaxed text-slate-400">{INDEPENDENCE_NOTICE}</p>
+          <p className="text-[12px] leading-relaxed text-slate-400">{TRADEMARK_NOTICE}</p>
         </Card>
         <Card title="Changelog">
           <ChangelogView />

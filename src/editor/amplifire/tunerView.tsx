@@ -115,7 +115,7 @@ export function TunerView() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
+    <div className="af-tuner grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
       <section aria-label="Tuner" className="flex flex-col gap-5 rounded-xl border border-slate-800 bg-slate-900 p-4">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="text-[17px] font-semibold text-slate-100">Tuner</h2>
@@ -146,7 +146,7 @@ export function TunerView() {
         </div>
 
         {/* the note and the cents */}
-        <div className="flex min-h-[132px] items-center justify-center gap-10">
+        <div className="af-tuner-note flex min-h-[132px] items-center justify-center gap-10">
           {!on ? (
             <div className="flex flex-col items-center gap-3">
               <span className="text-[40px] font-semibold text-slate-600">Tuner off</span>
