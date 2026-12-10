@@ -32,6 +32,9 @@ export interface SchemaParam {
   values_short?: string[];
   tier?: "main" | "fine" | "quality";
   when?: ParamWhen | null;
+  /** Firmware 1.3: a value offered only while another parameter has one of some values (by the
+   * value's index; docs/protocol.md): delay.place's Before amp in the Analog and Tape modes. */
+  values_when?: Record<string, ParamWhen> | null;
   slot?: "cab" | "nam" | "room" | "";
   knob?: string;
   running?: ParamRunning | null;

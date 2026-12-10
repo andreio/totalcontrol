@@ -182,11 +182,12 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
       ? ([["Rotary Drive", () => { set("tri.on", 1); set("tri.mode", rotaryMode(schema)!.value); set("tri.mix", 100); set("tri.rt_speed", 0); set("tri.rt_drive", 35); set("cab.on", 0); set("nam.model", 1); set("reverb.on", 1); }]] as [string, () => void][])
       : []),
     // the Mod block (firmware 1.3; a schema without it has neither): the blackface Fender's photocell
-    // tremolo on a clean amp with spring; the Phase 90's circuit, slow, in front of a crunch
+    // tremolo on a clean amp with spring, behind the amp where the Fender's acts; the Phase 90's circuit,
+    // slow, in front of a crunch (a schema without the Position leaves it where it is)
     ...(schema.param("mod.mode")
       ? ([
-          ["Photo Trem", () => { set("mod.on", 1); pick("mod.mode", "Tremolo"); pick("mod.shape", "Photocell"); set("mod.rate", 5.5); set("mod.depth", 70); set("mod.cell", 4); set("nam.model", 1); set("cab.ir", 3); set("reverb.on", 1); set("reverb.engine", 3); }],
-          ["Slow Phase", () => { set("mod.on", 1); pick("mod.mode", "Phaser"); pick("mod.stages", "4"); set("mod.rate", 0.6); set("mod.depth", 50); set("mod.mix", 50); set("drive.on", 1); pick("drive.model", "TubeScreamer"); set("nam.model", 0); set("cab.ir", 0); }],
+          ["Photo Trem", () => { set("mod.on", 1); pick("mod.mode", "Tremolo"); pick("mod.shape", "Photocell"); pick("mod.place", "After amp"); set("mod.rate", 5.5); set("mod.depth", 70); set("mod.cell", 4); set("nam.model", 1); set("cab.ir", 3); set("reverb.on", 1); set("reverb.engine", 3); }],
+          ["Slow Phase", () => { set("mod.on", 1); pick("mod.mode", "Phaser"); pick("mod.stages", "4"); pick("mod.place", "Before drive"); set("mod.rate", 0.6); set("mod.depth", 50); set("mod.mix", 50); set("drive.on", 1); pick("drive.model", "TubeScreamer"); set("nam.model", 0); set("cab.ir", 0); }],
         ] as [string, () => void][])
       : []),
   ];

@@ -29,6 +29,7 @@ import { ModView } from "./modView";
 import { ReverbView } from "./reverbView";
 import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
 import { CELL_NOTE, modGroups, shapeOptions, type ControlGroup } from "@/amplifire/mod";
+import { placeDim } from "@/amplifire/place";
 
 /** While the load account keeps the block off (it is switched on): says so, in its header. */
 function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
@@ -119,7 +120,7 @@ export function ArrayTable({ arrays }: { arrays: { label: string; params: Schema
   );
 }
 
-function FineTuning({ id, groups }: { id: string; groups: ParamGroup[] }) {
+function FineTuning({ id, groups, dim }: { id: string; groups: ParamGroup[]; dim?: Map<string, string> }) {
   const [open, setOpen] = React.useState(fineOpen.get(id) ?? FINE_OPEN_FIRST.includes(id));
   const count = groups.reduce((n, g) => n + (g.kind === "single" ? 1 : g.kind === "family" ? g.params.length : g.arrays.length * g.arrays[0].params.length), 0);
   if (!count) return null;
@@ -138,7 +139,7 @@ function FineTuning({ id, groups }: { id: string; groups: ParamGroup[] }) {
         <span className="tabular-nums text-slate-600">{count}</span>
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-3">
-        <ParamGroups groups={groups} />
+        <ParamGroups groups={groups} dim={dim} />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -301,6 +302,8 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   // the controls grouped as the effect's player looks for them: the tri chorus as the rotary speaker
   // (its other modes as they are), each of the Mod block's modes
   const groups = block.id === "tri" && isRotary(schema, values) ? ROTARY_GROUPS : block.id === "mod" ? modGroups(schema, values) : null;
+  // settings that do nothing where the block sits now (the delay in front of the amp: place.ts)
+  const dim = block.id === "delay" ? placeDim(schema, [...values]) : undefined;
   const isAmp = unit?.slot?.bank === "nam";
   const revert = () => {
     if (!view.stored) return;
@@ -357,8 +360,8 @@ export function BlockEditor({ blockId }: { blockId: string }) {
       {shownParts.map((part) => (
         <PartSection key={part.id} part={part} values={values} />
       ))}
-      <FineTuning id={block.id} groups={layout.fine} />
-      <QualityRows rows={quality} />
+      <FineTuning id={block.id} groups={layout.fine} dim={dim} />
+      <QualityRows rows={quality} dim={dim} />
       {settingsParts.map((part) => (
         <div key={part.id} className="flex flex-col gap-3 border-t border-slate-800 pt-3">
           <div className="flex items-baseline gap-2 text-[12px] text-slate-300">

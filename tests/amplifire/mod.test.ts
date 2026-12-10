@@ -50,10 +50,10 @@ test("the block: on the chain between the drive and the pre-EQ, mono, its mode c
 
 test("each mode: the controls that do something, each in one of its groups", () => {
   const want: Record<string, string[]> = {
-    Tremolo: ["depth", "level", "rate", "shape"],
-    Harmonic: ["depth", "level", "rate", "shape", "xover"],
-    Phaser: ["depth", "fbk", "level", "manual", "mix", "rate", "stages"],
-    "Uni-Vibe": ["depth", "level", "manual", "mix", "rate"],
+    Tremolo: ["depth", "level", "place", "rate", "shape"],
+    Harmonic: ["depth", "level", "place", "rate", "shape", "xover"],
+    Phaser: ["depth", "fbk", "level", "manual", "mix", "place", "rate", "stages"],
+    "Uni-Vibe": ["depth", "level", "manual", "mix", "place", "rate"],
   };
   for (const [mode, ids] of Object.entries(want)) {
     const v = at({ mode });

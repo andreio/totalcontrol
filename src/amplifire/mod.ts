@@ -27,21 +27,25 @@ export const MOD_GROUPS: Record<string, ControlGroup[]> = {
     { label: "Tremolo", keys: ["mod.rate", "mod.depth"] },
     { label: "Shape", keys: ["mod.shape", "mod.cell"], note: SHAPE_NOTES },
     { label: "Output", keys: ["mod.level"] },
+    { label: "Position", keys: ["mod.place"] },
   ],
   Harmonic: [
     { label: "Vibrato", keys: ["mod.rate", "mod.depth"] },
     { label: "Shape", keys: ["mod.shape"] },
     { label: "Tone", keys: ["mod.xover"], note: "Where bass and treble split: 387 Hz is the 6G12's." },
     { label: "Output", keys: ["mod.level"] },
+    { label: "Position", keys: ["mod.place"] },
   ],
   Phaser: [
     { label: "Sweep", keys: ["mod.rate", "mod.depth", "mod.manual"], note: "Depth 50: the Phase 90's own swing; Manual: its trimmer." },
     { label: "Voice", keys: ["mod.stages", "mod.fbk"], note: "4 stages: the Phase 90's circuit; 6, 8, 12: a plain phaser. Feedback 69: the block-logo Phase 90." },
     { label: "Output", keys: ["mod.mix", "mod.level"], note: "Mix 50: the Phase 90's." },
+    { label: "Position", keys: ["mod.place"] },
   ],
   "Uni-Vibe": [
     { label: "Vibe", keys: ["mod.rate", "mod.depth", "mod.manual"], note: "Depth is the Intensity; Manual the lamp's idle." },
     { label: "Output", keys: ["mod.mix", "mod.level"], note: "Mix 50: Chorus; 100: Vibrato." },
+    { label: "Position", keys: ["mod.place"] },
   ],
 };
 
@@ -64,6 +68,24 @@ export function modRateFollow(schema: Schema, p: SchemaParam, next: number, valu
   const from = typical(values[p.index]);
   const to = typical(next);
   return values[rate.index] === from && to !== from ? [{ index: rate.index, raw: to }] : [];
+}
+
+/** Each mode's typical Position (the owner, 2026-12-10: "That would be nice"): a phaser and a vibe in
+ * front of the drive, the vintage place; a tremolo, harmonic or not, behind the amp, where the blackface
+ * Fender's acts (amplifire-nam docs/notes/main.md 23). By the place's value name. */
+export const TYPICAL_PLACE: Record<string, string> = { Tremolo: "After amp", Harmonic: "After amp", Phaser: "Before drive", "Uni-Vibe": "Before drive" };
+
+/** What the editor sets beside a change of mod.mode to `next`, by the Rate's rule: a Position still at
+ * the typical place of the mode it leaves goes to that of the mode it comes to; one he chose is kept.
+ * Empty on a schema without the Position, and for every other parameter. */
+export function modPlaceFollow(schema: Schema, p: SchemaParam, next: number, values: ArrayLike<number>): { index: number; raw: number }[] {
+  const mode = schema.param("mod.mode");
+  const place = schema.param("mod.place");
+  if (!mode || !place || p.index !== mode.index || values[p.index] === next) return [];
+  const typical = (raw: number) => place.values.indexOf(TYPICAL_PLACE[mode.values[raw] ?? ""] ?? "");
+  const from = typical(values[p.index]);
+  const to = typical(next);
+  return from >= 0 && to >= 0 && values[place.index] === from && to !== from ? [{ index: place.index, raw: to }] : [];
 }
 
 /** Said under Cell speed (Tremolo, Photocell). */

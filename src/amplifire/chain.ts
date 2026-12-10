@@ -7,6 +7,7 @@
 
 import type { Marks } from "./marks.ts";
 import { groupParams, onSwitch, type ParamGroup, type Schema, type SchemaBlock, type SchemaParam } from "./schema.ts";
+import { placeInForce } from "./place.ts";
 
 export interface ChainUnit {
   block: SchemaBlock;
@@ -23,8 +24,9 @@ export interface ChainUnit {
   /** A block off the path that this one's parts may take in front of their input (the guitar
    * in front of a drive model): drawn as part of this unit. */
   input?: ChainInput;
-  /** Where the block goes, by a setting of its own (PLACED). */
-  place?: { param: SchemaParam; after: string[] };
+  /** Where the block goes, by a setting of its own (PLACED); `also`: the parameters its values'
+   * conditions name (values_when: the delay's mode), which move it too. */
+  place?: { param: SchemaParam; after: string[]; also: SchemaParam[] };
 }
 
 /** A block in front of another's input, and what decides whether it is heard. */
@@ -60,24 +62,40 @@ export const STORE_SLOTS: Record<string, SlotBank> = { "room.ir": "room" };
  * "Before amp" behind the pre-EQ, in front of the amp; "After amp" behind the post-EQ, in front
  * of the tri chorus: build/loop/out/NOTES.txt; and behind where the Room IR listens, which
  * main.asm runs between the two since 2026-12-05). */
-export const PLACED: Record<string, { param: string; after: string[][] }> = { loop: { param: "loop.pos", after: [["preeq"], ["room", "posteq"]] } };
+export const PLACED: Record<string, { param: string; after: string[][] }> = {
+  loop: { param: "loop.pos", after: [["preeq"], ["room", "posteq"]] },
+  // firmware 1.3's Positions (place.ts; amplifire-nam docs/notes/main.md 23, 24): the compressor behind the
+  // wah or the amp; the Mod block behind the flanger, the drive or the amp (the compressor first); the
+  // delay last in front of the amp (behind the pre-EQ and an FX loop there) or at its own place
+  comp: { param: "comp.place", after: [["wah", "gate"], ["nam"]] },
+  mod: { param: "mod.place", after: [["flanger", "chorus"], ["drive"], ["nam"]] },
+  delay: { param: "delay.place", after: [["preeq"], ["dbl", "tri"]] },
+};
 
 /** The parameters whose values decide the order (`arrange` reads them). */
 export function placingParams(chain: Chain): SchemaParam[] {
-  return chain.units.flatMap((u) => (u.place ? [u.place.param] : []));
+  return chain.units.flatMap((u) => (u.place ? [u.place.param, ...u.place.also] : []));
 }
 
 /** The units in the order they are on the path with these values: each placed unit behind the
- * block its place's value names. */
+ * block its place in force names (place.ts: a value whose condition does not hold puts it at its
+ * default place), behind the placed units already there (the order of the schema: the compressor
+ * then the Mod block behind the amp, the FX loop then the delay behind the pre-EQ). A unit moved in
+ * front of where the path turns stereo is one channel there (the delay in front of the amp). */
 export function arrange(chain: Chain, values: ArrayLike<number>): ChainUnit[] {
   const placed = chain.units.filter((u) => u.place);
   const out = chain.units.filter((u) => !u.place);
+  const inserted = new Set<ChainUnit>();
   for (const u of placed) {
-    const after = u.place!.after[values[u.place!.param.index]] ?? u.place!.after[u.place!.after.length - 1];
+    const after = u.place!.after[placeInForce(u.place!.param, values)] ?? u.place!.after[u.place!.after.length - 1];
     const at = out.findIndex((x) => x.block.id === after);
-    out.splice(at >= 0 ? at + 1 : out.length, 0, u);
+    let k = at >= 0 ? at + 1 : out.length;
+    while (k < out.length && inserted.has(out[k])) k++;
+    out.splice(k, 0, u);
+    inserted.add(u);
   }
-  return out;
+  const stereoFrom = out.findIndex((x) => x.stereo && !x.place);
+  return out.map((x, i) => (x.place && x.stereo && stereoFrom >= 0 && i < stereoFrom ? { ...x, stereo: false } : x));
 }
 
 /** Preset blocks off the path that feed another block's input, by id: the block they feed.
@@ -129,7 +147,10 @@ export function buildChain(marks: Marks): Chain {
       slot: slot && { param: slot, bank: bankOf(slot)! },
       stereo: stereoAt >= 0 && i >= stereoAt && marks.block(block).path === "stereo",
       actsAfter: after,
-      place: place && placeAfter?.every((id) => id !== undefined) ? { param: place, after: placeAfter as string[] } : undefined,
+      place:
+        place && placeAfter?.every((id) => id !== undefined)
+          ? { param: place, after: placeAfter as string[], also: Object.values(place.values_when ?? {}).flatMap((w) => (schema.params[w.index] ? [schema.params[w.index]] : [])) }
+          : undefined,
     };
   });
   const all = blocks.filter((b) => !path.includes(b));

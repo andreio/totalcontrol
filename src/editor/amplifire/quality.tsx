@@ -22,16 +22,21 @@ export function RunningNote({ param, className }: { param: SchemaParam; classNam
   );
 }
 
-/** A block's quality settings, a row each: the same on every block's page. */
-export function QualityRows({ rows }: { rows: { param: SchemaParam; label: string }[] }) {
+/** A block's quality settings, a row each: the same on every block's page. `dim`: settings that do
+ * nothing now, by key, with why (greyed, the reason on hover). */
+export function QualityRows({ rows, dim }: { rows: { param: SchemaParam; label: string }[]; dim?: Map<string, string> }) {
   if (!rows.length) return null;
   return (
     <div className="grid grid-cols-[auto_auto_1fr] items-center gap-x-4 gap-y-2 border-t border-slate-800 pt-3" title={QUALITY_HELP}>
       {rows.map(({ param, label }) => (
         <React.Fragment key={param.key}>
-          <span className="text-[12px] text-slate-400">{label}</span>
-          <Segmented param={param} label={label} />
-          <RunningNote param={param} />
+          <span className={cn("text-[12px] text-slate-400", dim?.has(param.key) && "opacity-40")} title={dim?.get(param.key)}>
+            {label}
+          </span>
+          <div className={dim?.has(param.key) ? "opacity-40" : undefined} title={dim?.get(param.key)}>
+            <Segmented param={param} label={label} />
+          </div>
+          {dim?.has(param.key) ? <span className="text-[11px] text-slate-500">{dim.get(param.key)}</span> : <RunningNote param={param} />}
         </React.Fragment>
       ))}
     </div>

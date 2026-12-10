@@ -160,7 +160,7 @@ function UnitChooser({ unit }: { unit: ChainUnit }) {
             {p.values.map((_, i) => (
               <span key={i} aria-hidden={i !== raw} className={cn("col-start-1 row-start-1", i !== raw && "invisible")}>
                 {/* a block's place: "Before" / "After" (the amp is beside it on the chain) */}
-                {unit.place ? shortValue(p, i).split(" ")[0] : shortValue(p, i)}
+                {unit.place?.param === p ? shortValue(p, i).split(" ")[0] : shortValue(p, i)}
               </span>
             ))}
           </span>

@@ -28,8 +28,9 @@ import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
 import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
 import { SECOND_KEYS, SECOND_RULE, SHORTCUT_LABEL, SHORTCUT_TEXT, doublerShortcut } from "@/amplifire/doubler";
 import { rotaryMixFollow } from "@/amplifire/rotary";
-import { modRateFollow } from "@/amplifire/mod";
-import { getSession, isCount, useEditable, useParam } from "./store";
+import { modPlaceFollow, modRateFollow } from "@/amplifire/mod";
+import { PLACE_KEYS, offeredReason, placeNote, valueOffered } from "@/amplifire/place";
+import { getSession, isCount, useEditable, useParam, useParams } from "./store";
 import { ChevronsUpDown } from "lucide-react";
 
 /** Raw value after a step of `amount` (a share of the travel) or of `steps` raw steps. */
@@ -489,8 +490,20 @@ export function Toggle({ param: p, label, compact }: { param: SchemaParam; label
 
 /** An enum's values as buttons side by side. */
 /** `options`: the values offered, where a mode leaves some out (all by default); `checked`: the one
- * shown chosen, where another value plays as it. */
-export function Segmented({ param: p, label, options, checked }: { param: SchemaParam; label?: string; options?: number[]; checked?: number }) {
+ * shown chosen, where another value plays as it; `why`: a value not to be chosen now, and why. */
+export function Segmented({
+  param: p,
+  label,
+  options,
+  checked,
+  why,
+}: {
+  param: SchemaParam;
+  label?: string;
+  options?: number[];
+  checked?: number;
+  why?: (i: number) => string | null;
+}) {
   const raw = useParam(p.index);
   const editable = useEditable();
   const on = checked ?? raw;
@@ -502,11 +515,13 @@ export function Segmented({ param: p, label, options, checked }: { param: Schema
           type="button"
           role="radio"
           aria-checked={on === i}
-          disabled={!editable}
+          disabled={!editable || (!!why?.(i) && on !== i)}
+          title={why?.(i) ?? undefined}
           onClick={() => chooseEnum(p, i)}
           className={cn(
             "whitespace-nowrap rounded px-2 py-0.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-500",
-            on === i ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent"
+            on === i ? "bg-sky-600 text-white" : "text-slate-300 hover:bg-slate-800 disabled:hover:bg-transparent",
+            why?.(i) && "opacity-40"
           )}
         >
           {p.values[i]}
@@ -545,7 +560,7 @@ export function EnumItems({ param: p }: { param: SchemaParam }) {
  * set right after it. */
 export function chooseEnum(p: SchemaParam, value: number) {
   const s = getSession();
-  const follow = [...rotaryMixFollow(s.schema, p, value, s.values), ...modRateFollow(s.schema, p, value, s.values)];
+  const follow = [...rotaryMixFollow(s.schema, p, value, s.values), ...modRateFollow(s.schema, p, value, s.values), ...modPlaceFollow(s.schema, p, value, s.values)];
   s.setParam(p.index, value);
   for (const f of follow) s.setParam(f.index, f.raw);
 }
@@ -715,7 +730,26 @@ function AuxLevel({ param: p, label }: { param: SchemaParam; label?: string }) {
   );
 }
 
+/** A block's Position (firmware 1.3, place.ts): its places as buttons, one not offered in this mode
+ * greyed with why (its `values_when`), and a line under them on what the place means. */
+function PlaceRow({ param: p, label }: { param: SchemaParam; label?: string }) {
+  const s = getSession();
+  const by = Object.values(p.values_when ?? {}).map((w) => w.index);
+  const values = useParams([p.index, ...by]);
+  const note = placeNote(p, values);
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
+        <span className="truncate text-[12px] text-slate-400">{label ?? p.name}</span>
+        <Segmented param={p} label={label} why={(i) => (valueOffered(p, i, values) ? null : offeredReason(s.schema, p, i))} />
+      </div>
+      {note && <p className="max-w-[300px] text-[11px] leading-snug text-slate-500">{note}</p>}
+    </div>
+  );
+}
+
 export function ParamRow({ param: p, label }: { param: SchemaParam; label?: string }) {
+  if (PLACE_KEYS.includes(p.key) && p.type === "enum") return <PlaceRow param={p} label={label} />;
   // (where the schema's range reaches a microphone's level: 1.1.0 on)
   if (isAuxLevel(p) && auxChoices(p).length) return <AuxLevel param={p} label={label} />;
   // the Doubler's Second offset: the firmware's rule for it, in one line under it
