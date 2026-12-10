@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "../../src/amplifire/credits.ts";
+import { COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, MADE_BY, MADE_BY_LINE, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "../../src/amplifire/credits.ts";
 import { plainError } from "../../src/amplifire/errors.ts";
 import { isExpressionRef, isToggleRef, toggleTargets } from "../../src/amplifire/expression.ts";
 import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
@@ -180,8 +180,14 @@ test("the credits: every project with its licence and a link; the placeholders m
   assert.ok(NAM_COPYRIGHTS.every((l) => /Steven Atkinson/.test(l)));
   assert.match(MIT_TEXT, /^Permission is hereby granted, free of charge/);
   assert.ok(!CONTACT_IS_PLACEHOLDER && /^[^@\s]+@oed\.ro$/.test(CONTACT_EMAIL), "the owner's address, set 2026-12-08");
-  assert.equal(MADE_BY.url, "https://oed.ro");
-  assert.match(MADE_BY_TEXT, /oed\.ro/i, "the owner's line, 2026-12-08");
+  // who made it, the same everywhere it is said (the owner, 2026-12-10), the line about OED after it as worded on 2026-12-08
+  assert.equal(MADE_BY.name, "Andrei Oprea");
+  assert.equal(MADE_BY_LINE, "Made by Andrei Oprea.");
+  assert.equal(MADE_BY_TEXT, "Developed in collaboration with OED.ro.");
+  assert.equal(COLLAB_URL, "https://oed.ro/");
+  const page = read("../../src/namplifire/index.html");
+  assert.match(page, /<p>Made by Andrei Oprea\. Developed in collaboration with <a href="https:\/\/oed\.ro\/"[^>]*>OED\.ro<\/a>\.<\/p>/);
+  assert.match(read("../../src/namplifire/main.tsx"), /\{MADE_BY_LINE\} Developed in collaboration with/);
 });
 
 test("the worst figures: held until cleared, not for two seconds", async () => {

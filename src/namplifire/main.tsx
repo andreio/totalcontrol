@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../index.css";
 import { AmplifirePane } from "@/editor/amplifire/amplifirePane";
+import { COLLAB_URL, MADE_BY_LINE } from "@/amplifire/credits";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -12,10 +13,11 @@ createRoot(document.getElementById("root")!).render(
       <AmplifirePane />
     </main>
     {/* the owner, 2026-12-08: "Show the developed in collaboration with OED.ro at the bottom so it's visible
-        everywhere": fixed to the window's bottom edge, over every tab and state, with the link back to the site */}
+        everywhere": fixed to the window's bottom edge, over every tab and state, with the link back to the site;
+        2026-12-10: "Made by Andrei Oprea" in front of it (credits.ts) */}
     <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950 py-2 text-center text-[12px] text-slate-400">
-      Developed in collaboration with{" "}
-      <a href="https://oed.ro/" className="font-medium text-sky-300 hover:underline">
+      {MADE_BY_LINE} Developed in collaboration with{" "}
+      <a href={COLLAB_URL} className="font-medium text-sky-300 hover:underline">
         OED.ro
       </a>
     </footer>

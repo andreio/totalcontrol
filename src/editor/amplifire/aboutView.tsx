@@ -5,10 +5,9 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { CHANGELOG } from "@/amplifire/changelog";
-import { CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "@/amplifire/credits";
-import { NAM_VERSION } from "@/amplifire/firmwareManifest";
+import { COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS } from "@/amplifire/credits";
 import { useAdvanced } from "./prefs";
+import { ChangelogView } from "./changelogView";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -43,24 +42,7 @@ export function AboutView() {
           <p className="text-[12px] text-slate-500">AmpliFIRE is a product of Atomic. This project is not made, endorsed or supported by Atomic.</p>
         </Card>
         <Card title="Changelog">
-          <p className="text-[12px] text-slate-400">Firmware offered in the Firmware tab: {NAM_VERSION}.</p>
-          <ol className="flex flex-col gap-4">
-            {CHANGELOG.map((release) => (
-              <li key={release.version} className="border-t border-slate-800 pt-4 first:border-0 first:pt-0">
-                <h4 className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-slate-200">
-                  {release.version}
-                  {release.unreleased ? (
-                    <span className="text-[11px] font-normal text-amber-300">Unreleased</span>
-                  ) : release.version === NAM_VERSION ? (
-                    <span className="text-[11px] font-normal text-slate-400">Available</span>
-                  ) : null}
-                </h4>
-                <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-300">
-                  {release.changes.map((change) => <li key={change}>{change}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <ChangelogView />
         </Card>
         <Card title="Credits and licences">
           <p className="text-[12px] text-slate-500">The pedal's effects are ported from these projects (or checked against them), each under its own licence.</p>
@@ -101,10 +83,13 @@ export function AboutView() {
         </Card>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
+        {/* "Made by Andrei Oprea", then the owner's line about OED (credits.ts), its OED.ro the link */}
         <Card title="Made by">
-          <A href={MADE_BY.url}>{MADE_BY.name}</A>
-          {/* credits.ts MADE_BY_TEXT: the owner's text about OED; not shown while it is still the bracketed placeholder */}
-          {!/^\[.*\]$/.test(MADE_BY_TEXT) && <p className="text-[13px] text-slate-300">{MADE_BY_TEXT}</p>}
+          <p className="text-[13px] font-medium text-slate-100">{MADE_BY.name}</p>
+          <p className="text-[13px] text-slate-300">
+            {MADE_BY_TEXT.replace(/OED\.ro\.$/, "")}
+            <A href={COLLAB_URL}>OED.ro</A>.
+          </p>
         </Card>
         <Card title="Contact">
           {/* PLACEHOLDER (credits.ts CONTACT_EMAIL): the owner sets the address */}

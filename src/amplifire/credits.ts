@@ -7,10 +7,13 @@
 export const CONTACT_EMAIL = "totaltotal@oed.ro";
 export const CONTACT_IS_PLACEHOLDER = CONTACT_EMAIL.endsWith(".invalid");
 
-/** Who made it (the page's "made by" section). */
-export const MADE_BY = { name: "OED", url: "https://oed.ro" };
-/** The line under the "made by" link (the owner's, 2026-12-08). */
+/** Who made it (the owner, 2026-12-10: "Made by Andrei Oprea"): the About page, the site's footer and
+ * its page (src/namplifire/main.tsx, index.html) say it the same way. */
+export const MADE_BY = { name: "Andrei Oprea" };
+export const MADE_BY_LINE = `Made by ${MADE_BY.name}.`;
+/** The line after it, as the owner worded it on 2026-12-08, and where its "OED.ro" goes. */
 export const MADE_BY_TEXT = "Developed in collaboration with OED.ro.";
+export const COLLAB_URL = "https://oed.ro/";
 
 export interface Credit {
   /** The pedal's block (or part) it went into. */
