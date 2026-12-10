@@ -61,7 +61,7 @@ test("no fact lost: what the entries said before the rewrite, each still said", 
       /Analog and Tape can run in front of the amp, in one channel, into its distortion/,
       /Fuzz Face Ge, Fuzz Face and Rangemaster with Source set to Guitar/, /Volume in front of it/, /sweep shifting/,
       /Detune back to 0, or raising Looseness while detuned/, /SDRAM BAD instead of stopping/,
-      /horn and drum at their speeds and ramps/, /decay over time, its early reflections and the Hall's bass and treble/,
+      /horn and drum turn as the pedal's own do, with the level each side hears/, /decay over time, its early reflections and the Hall's bass and treble/,
       /Mix to 100, and leaving it sets 50 again/, /4 Hz and after the amp for the tremolos, 1 Hz and before the drive for the phaser and the Uni-Vibe/,
     ],
     "1.2.0": [

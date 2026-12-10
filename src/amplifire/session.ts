@@ -33,6 +33,7 @@ import type { Transport } from "./transport.ts";
 import { hasRoomStore, roomSlots, sideTaps, SIDE_WORDS, type RoomPlace } from "./room.ts";
 import { decodeSummary, SUM_WORDS, type RoomSummary } from "./roomSummary.ts";
 import { startOf } from "./startup.ts";
+import { CLIP_FLAG_BITS, decodeRotors, type RotorReport } from "./rotors.ts";
 import { cabRecords, cabFromRecordBody, joinCabRecords, type Cab } from "./irprep.ts";
 
 export const POLL_MS = 50;
@@ -86,11 +87,12 @@ const nextTurn = () =>
 /** The meter words that hold their most since the read before (and the clip flags, set since). */
 const PEAK_WORDS = ["in_lo", "in_hi", "out_l", "out_r", "cost_max"];
 
-/** Two reads of METERS as one: the peaks' most, the clip flags of either, the rest the later's. */
-function heldTogether(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+/** Two reads of METERS as one: the peaks' most, the clip flags of either, the rest the later's (word 4's bits
+ * 15-31 too, the rotary's rotors: rotors.ts, never OR-ed). */
+export function heldTogether(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
   const m = { ...b };
   for (const k of PEAK_WORDS) if (a[k] !== undefined) m[k] = Math.max(a[k], b[k] ?? 0);
-  if (a.clip !== undefined) m.clip = (a.clip | (b.clip ?? 0)) >>> 0;
+  if (a.clip !== undefined) m.clip = ((a.clip & CLIP_FLAG_BITS) | (b.clip ?? 0)) >>> 0;
   return m;
 }
 export const DIAG_MS = 500;
@@ -253,6 +255,7 @@ export class Session {
   private heldWords: Record<string, number> | null = null;
   private metersShownAt = 0;
   private readonly readListeners = new Set<(r: MeterReadEvent) => void>();
+  private readonly rotorListeners = new Set<(r: RotorReport) => void>();
   private nextWarn = 0;
   /** The worst before the amp in recent reads (ACCOUNT's pre_most is cleared when read). */
   private preMost: { at: number; v: number }[] = [];
@@ -445,6 +448,13 @@ export class Session {
   onMeterRead(fn: (r: MeterReadEvent) => void) {
     this.readListeners.add(fn);
     return () => this.readListeners.delete(fn);
+  }
+
+  /** Every read of METERS as the rotary's picture follows it (rotors.ts): when it was asked and came (ms,
+   * performance.now()), the pedal's frame count, the rotors (null where the pedal does not report them). */
+  onRotors(fn: (r: RotorReport) => void) {
+    this.rotorListeners.add(fn);
+    return () => this.rotorListeners.delete(fn);
   }
 
   onRaw(fn: (e: { kind: string; index: number; value: number }) => void) {
@@ -682,7 +692,12 @@ export class Session {
         }
         if (now >= this.nextMeters) {
           this.nextMeters = now + (listening ? 0 : busy ? BUSY_METER_MS : METER_MS);
+          const sent = performance.now();
           let words = await p.meters();
+          if (this.rotorListeners.size) {
+            const r: RotorReport = { sent, got: performance.now(), frames: words.frames ?? null, rotors: decodeRotors(words.clip ?? 0) };
+            for (const fn of this.rotorListeners) fn(r);
+          }
           if (this.readListeners.size) {
             const at = p.t.now();
             const r: MeterReadEvent = { t: at, outL: words.out_l ?? 0, outR: words.out_r ?? 0, inLo: words.in_lo ?? 0, inHi: words.in_hi ?? 0, clip: words.clip ?? 0 };
