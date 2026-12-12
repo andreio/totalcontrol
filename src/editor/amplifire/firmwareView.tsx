@@ -30,6 +30,7 @@ import { AMPLIFIRE_BOOTLOADER_PID, choosePedal, hidSupport, HidFlashPort, pedalB
 import { plainError } from "@/amplifire/errors";
 import { connectDevice, pedalDevice, setFlashing } from "./connect";
 import { getSession, useDiag, useMeters, useView } from "./store";
+import { StoreChipLine } from "./diagView";
 import { AF3_COMING_SOON, MODEL_AF3, MODEL_NAMES, SUPPORTED_MODELS, firmwareModelProblem } from "@/amplifire/hardware";
 
 function Card({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
@@ -424,6 +425,12 @@ function FirstStart({ onGo }: { onGo: (tab: string) => void }) {
             >
               Format the pedal's memory
             </Button>
+          )}
+          {f?.state === "none" && (
+            <span className="flex flex-col gap-1">
+              <span className="text-amber-300">This firmware cannot use the pedal's memory chip: what you store is lost at power-off.</span>
+              <StoreChipLine id={f.id} className="text-[13px]" />
+            </span>
           )}
         </li>
         <li className="flex flex-col gap-2">

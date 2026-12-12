@@ -30,7 +30,7 @@ import { HidTransport, type HidDevice } from "../../src/amplifire/hid.ts";
 import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
-import { MODEL_AF3, MODEL_AF6, MODEL_AF12, modelName } from "../../src/amplifire/hardware.ts";
+import { MODEL_AF3, MODEL_AF6, MODEL_AF12, modelName, storeChip, storeChipText } from "../../src/amplifire/hardware.ts";
 
 // ------------------------------------------------------------------ a stand-in controller
 
@@ -341,6 +341,18 @@ test("NAM firmware uses the NAMplifire device name and keeps the model number", 
   }
   assert.equal(modelName(null), "AmpliFIRE");
   assert.equal(modelName(null, true), "NAMplifire");
+});
+
+test("the store's chip: the firmware's own named; another maker's chip or an unlisted one asks for its ID; silence said", () => {
+  assert.deepEqual(storeChip([0xc2, 0x227e, 0x220c, 0x2200]), { id: "00C2 227E 220C 2200", silent: false, known: true, name: "Macronix MX29GL640E" });
+  assert.equal(storeChipText([0xc2, 0x227e, 0x220c, 0x2201]), "Chip ID 00C2 227E 220C 2201: Macronix MX29GL640E.");
+  // another 64 Mbit chip (an AmpliFIRE 3's may differ): its maker by the first word, the ID to send in
+  const other = storeChip([0x01, 0x227e, 0x220c, 0x2201]);
+  assert.deepEqual([other.known, other.name], [false, "made by AMD / Spansion / Cypress"]);
+  assert.match(storeChipText([0x01, 0x227e, 0x220c, 0x2201]), /^Chip ID 0001 227E 220C 2201, .*Send this chip ID/);
+  assert.match(storeChipText([0xc2, 0x22c9, 0, 0]), /^Chip ID 00C2 22C9 0000 0000, made by Macronix: not a chip this firmware knows yet/);
+  assert.match(storeChipText([0x37, 0x1234, 0, 0]), /^Chip ID 0037 1234 0000 0000: not a chip/);
+  for (const id of [[0, 0, 0, 0], [0xffff, 0xffff, 0xffff, 0xffff]]) assert.match(storeChipText(id), /^No chip answered/);
 });
 
 test("a file checked against the manifest before anything is erased: size, SHA-256, the boot kernel", async () => {

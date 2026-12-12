@@ -19,7 +19,7 @@ import { useAdvanced } from "./prefs";
 import { plainError } from "@/amplifire/errors";
 import { hex32 } from "@/amplifire/schema";
 import { useStandaloneEditor } from "./presentation";
-import { AF3_COMING_SOON, modelName } from "@/amplifire/hardware";
+import { AF3_COMING_SOON, modelName, storeChipText } from "@/amplifire/hardware";
 import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 
 const FLAG_TEXT: Record<string, { text: string; level: "warn" | "info" }> = {
@@ -31,6 +31,15 @@ const FLAG_TEXT: Record<string, { text: string; level: "warn" | "info" }> = {
   unsaved: { text: "Saving to the pedal's memory...", level: "info" },
   busy: { text: "The pedal is changing preset...", level: "info" },
 };
+
+/** flash_off with its reason, from the FLASH read at connect: a chip the firmware does not know
+ * (its ID, to be sent in), or one still holding Atomic's content (to be formatted). */
+function flashOffText(f: ReturnType<typeof useView>["flash"]): string {
+  const base = FLAG_TEXT.flash_off.text;
+  if (f?.state === "none") return `${base} ${storeChipText(f.id)}`;
+  if (f?.state === "foreign") return `${base} It still holds Atomic's content: format it in Diagnostics, The store (About, Advanced shows Diagnostics).`;
+  return base;
+}
 
 /** POLL's cab_missing / nam_missing as it is: the preset names a cabinet or a model by a name
  * no slot holds (it was renamed, or is not in the pedal), and plays the slot its number gives
@@ -65,6 +74,7 @@ function Warnings() {
   for (const f of view.flags) {
     const bank = f === "cab_missing" ? "cab" : f === "nam_missing" ? "nam" : null;
     if (bank) items.push({ text: missingText(bank, view), level: "warn" });
+    else if (f === "flash_off") items.push({ ...FLAG_TEXT[f], text: flashOffText(view.flash) });
     else if (FLAG_TEXT[f]) items.push(FLAG_TEXT[f]);
   }
   // the pedal's conditions: as they stand where the diagnostics table was read, else latched

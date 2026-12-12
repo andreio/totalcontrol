@@ -11,6 +11,7 @@ import { accountBlocks, keptBits, keptOff } from "@/amplifire/account";
 import { formatValue, paramLabel } from "@/amplifire/schema";
 import { getMarks, getSession, useDiag, useEditable, useMeters, useValues, useView } from "./store";
 import { diagSettings } from "@/amplifire/limits";
+import { storeChip, storeChipParts } from "@/amplifire/hardware";
 import { QUALITY_HELP, runningText } from "./running";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -281,6 +282,19 @@ const FLASH_SAYS: Record<string, string> = {
   failed: "Writing failed too often and has stopped: what is stored now is gone at power-off.",
 };
 
+/** The store's chip as it answered at start-up; the ID selects with one click, to be sent in when
+ * the firmware does not know the chip. */
+export function StoreChipLine({ id, className }: { id: readonly number[]; className?: string }) {
+  const [before, text, after] = storeChipParts(id);
+  return (
+    <p className={cn("text-[12px] leading-snug", storeChip(id).known ? "text-slate-400" : "text-amber-300", className)}>
+      {before}
+      <span className="select-all font-mono">{text}</span>
+      {after}
+    </p>
+  );
+}
+
 function Store() {
   const s = getSession();
   const view = useView();
@@ -298,6 +312,7 @@ function Store() {
             Flash: {f.state}. {FLASH_SAYS[f.state] ?? ""}
             {f.why ? ` The last failure: ${f.why}.` : ""}
           </p>
+          <StoreChipLine id={f.id} />
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[12px]">
             <dt className="text-slate-500">Records waiting to be written</dt>
             <dd className="text-right tabular-nums text-slate-200">
