@@ -35,9 +35,11 @@ function at(schema: Schema, set: Record<string, string | number>) {
 const order = (set: Record<string, string | number>) => arrange(chain, at(dev, set)).map((u) => u.block.id);
 const between = (ids: string[], id: string) => [ids[ids.indexOf(id) - 1], ids[ids.indexOf(id) + 1]];
 
-test("the schema: three Positions, each its block's last, the delay's Before amp offered in Analog and Tape", () => {
+test("the schema: five Positions, each its block's last, the delay's Before amp offered in Analog and Tape", () => {
   for (const [key, values, def] of [
     ["comp.place", ["Before drive", "After amp"], 0],
+    ["chorus.place", ["Before drive", "After amp"], 0],
+    ["flanger.place", ["Before drive", "After amp"], 0],
     ["mod.place", ["Before drive", "After drive", "After amp"], 0],
     ["delay.place", ["Before amp", "After amp"], 1],
   ] as const) {
@@ -65,6 +67,16 @@ test("the chain: each block where its Position puts it, following the setting", 
   const amp = order({ "comp.place": "After amp", "mod.place": "After amp" });
   assert.deepEqual(amp.slice(amp.indexOf("nam"), amp.indexOf("nam") + 4), ["nam", "comp", "mod", "cab"]);
   assert.deepEqual(between(order({ "mod.place": "After amp" }), "mod"), ["nam", "cab"]);
+  // firmware 1.3.1: the chorus and the flanger too; all four behind the amp keep the firmware's order
+  assert.deepEqual(between(order({ "chorus.place": "After amp" }), "chorus"), ["nam", "cab"]);
+  assert.deepEqual(between(order({ "flanger.place": "After amp" }), "flanger"), ["nam", "cab"]);
+  const all = order({ "comp.place": "After amp", "chorus.place": "After amp", "flanger.place": "After amp", "mod.place": "After amp" });
+  assert.deepEqual(all.slice(all.indexOf("nam"), all.indexOf("nam") + 6), ["nam", "comp", "chorus", "flanger", "mod", "cab"]);
+  assert.deepEqual(all.slice(all.indexOf("wah"), all.indexOf("wah") + 2), ["wah", "drive"]);
+  // the flanger behind the amp: the Mod block stays in front of the drive, behind the chorus
+  const split = order({ "flanger.place": "After amp" });
+  assert.deepEqual(between(split, "mod"), ["chorus", "drive"]);
+  assert.deepEqual(between(order({ "chorus.place": "After amp" }), "comp"), ["wah", "flanger"]);
   // the delay in front of the amp: Analog or Tape only, the last thing there (behind an FX loop there), one channel
   const analog = { "delay.mode": "Analog", "delay.place": "Before amp" };
   assert.deepEqual(between(order(analog), "delay"), ["preeq", "nam"]);
@@ -75,7 +87,7 @@ test("the chain: each block where its Position puts it, following the setting", 
   // in another mode it stays after the amp whatever the Position says
   assert.deepEqual(between(order({ "delay.mode": "Digital", "delay.place": "Before amp" }), "delay"), ["dbl", "reverb"]);
   // the chain re-arranges on the Positions and the delay's mode
-  assert.deepEqual(placingParams(chain).map((p) => p.key).sort(), ["comp.place", "delay.mode", "delay.place", "loop.pos", "mod.place"]);
+  assert.deepEqual(placingParams(chain).map((p) => p.key).sort(), ["chorus.place", "comp.place", "delay.mode", "delay.place", "flanger.place", "loop.pos", "mod.place"]);
 });
 
 test("what the views say: the place's meaning, a Position not in force, the delay's settings that do nothing in front", () => {
@@ -83,6 +95,9 @@ test("what the views say: the place's meaning, a Position not in force, the dela
   assert.match(placeNote(mod, at(dev, { "mod.place": "After amp" }))!, /tremolo belongs.*blackface Fender/);
   assert.match(placeNote(mod, at(dev, { "mod.place": "Before drive" }))!, /vintage place for a phaser or a Uni-Vibe/);
   assert.match(placeNote(dev.param("comp.place")!, at(dev, { "comp.place": "After amp" }))!, /levels the amped sound/);
+  assert.match(placeNote(dev.param("chorus.place")!, at(dev, {}))!, /pedal-into-amp/);
+  assert.match(placeNote(dev.param("chorus.place")!, at(dev, { "chorus.place": "After amp" }))!, /in front of the cabinet/);
+  assert.match(placeNote(dev.param("flanger.place")!, at(dev, { "flanger.place": "After amp" }))!, /most pronounced/);
   const delay = dev.param("delay.place")!;
   assert.match(placeNote(delay, at(dev, { "delay.mode": "Tape", "delay.place": "Before amp" }))!, /into the amp's distortion/);
   assert.match(placeNote(delay, at(dev, { "delay.mode": "Digital", "delay.place": "Before amp" }))!, /^Before amp is not used in this mode: the block stays after amp\./);

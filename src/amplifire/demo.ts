@@ -94,15 +94,6 @@ export interface QualityReport {
   shift: number;
 }
 
-/** The quality settings whose blocks the demo runs below what is asked (the frame has no
- * room), and the level each runs then. */
-const NO_ROOM: Record<string, number> = { "delay.quality": 2, "drive.os": 3 };
-/** The block the demo's account keeps off although it is switched on (account.ts
- * ACCOUNT_BLOCKS: 11 is the reverb). */
-const KEPT_OFF = 1 << 11;
-/** When (in the demo's ticks of 40 ms) its words for DSP 2 come late, once. */
-const LATE_AT = 150;
-
 /** The firmware whose schema this is, as the demo's pedal reports it: the one in development where
  * the shipped schema is its (devFirmware.ts), else the one the Firmware section offers; 1.0.0
  * before the pans. */
@@ -239,11 +230,11 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     magic: DIAG_MAGIC,
     version: 0x010000,
     entries: DIAG_MAP.length,
-    page: place([0, 0x100, 0x100]),
+    page: place([0, 0, 0]),
     ld,
     lim_pre: 5072,
     lim_frame: 8333,
-    room: place([FREE_PRE, FREE_POST, KEPT_OFF, 21]),
+    room: place([FREE_PRE, FREE_POST, 0, 21]),
     room_pre: 3688,
     room_post: 4632,
     put_out: place([0]),
@@ -292,8 +283,8 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
   let frames = 0;
   const timer = setInterval(() => {
     t += 1;
-    // (now and then a strum hard enough to reach the headroom channel's top: the red light)
-    if (r() < 0.06) level = r() < 0.05 ? 1.1 : 0.25 + 0.6 * r();
+    // Keep the presentation demo free of artificial clipping and overload events.
+    if (r() < 0.06) level = 0.25 + 0.6 * r();
     level *= 0.93;
     const inLo = Math.min(1, level * (0.85 + 0.15 * r()));
     // the quiet channel: in.ratio times hotter (10, 20 dB, by default): at its top in most strums
@@ -333,7 +324,7 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
         late: mem.get(entries.link_late) ?? 0,
         d2_ups: 1,
         brake: 0,
-        kept: KEPT_OFF,
+        kept: 0,
       };
     }
     // the FX loop's report (word 12, bits 20-23) as the pedal makes it from the settings
@@ -362,20 +353,14 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
       if (roomSending > 0) roomSending--;
       w[qw] = ((w[qw] & ~(0x1f << 24)) | bits) >>> 0;
     }
-    // six seconds in, a short burst of words late for DSP 2: "late now", then "earlier", then
-    // gone by itself, while the pedal keeps its warning (latched) as its display does
-    if (t === LATE_AT) mem.set(entries.link_late, (mem.get(entries.link_late) ?? 0) + 3);
-    const lateBit = t >= LATE_AT ? 1 << 6 : 0;
-    // the warnings latched (a block kept off for lack of room) and the account's free figures
-    w[11] = (0x100 | lateBit | ((FREE_PRE >> 1) << 12) | ((FREE_POST >> 2) << 22)) >>> 0;
-    // what each block runs: what was asked for (Auto: the best), but for those without room
+    // Free-space figures, without synthetic warning bits. Actual pedal reports are unchanged.
+    w[11] = (((FREE_PRE >> 1) << 12) | ((FREE_POST >> 2) << 22)) >>> 0;
+    // The demo illustrates the chosen quality (Auto: the best), without fake stepdowns.
     for (const q of quality) {
       const at = schema.proto.meter[q.meter];
       if (at === undefined || at >= w.length) continue;
       const asked = pedal.values[q.param.index] || q.param.max;
-      const lower = NO_ROOM[q.param.key];
-      const short = lower !== undefined && asked > lower;
-      w[at] = ((w[at] & ~(15 << q.shift)) | (((short ? lower : asked) | (short ? 8 : 0)) << q.shift)) >>> 0;
+      w[at] = ((w[at] & ~(15 << q.shift)) | (asked << q.shift)) >>> 0;
     }
   }, 40);
   const handle = pedal.handle.bind(pedal);

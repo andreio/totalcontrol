@@ -60,6 +60,52 @@ export function settingsSections(schema: Schema): SettingsSection[] {
 /** A footswitch's name from its setting's name: "Stomp does 0" -> "0", "Hybrid toggles 6" -> "6". */
 export const switchLabel = (p: SchemaParam) => /(\S+)$/.exec(p.name)?.[1] ?? p.name;
 
+/** The footswitches by pedal: how many presets a bank has, what each mode's switches do, which
+ * printed switch takes each entry of the Stomp and Hybrid lists (null: the 12's own labels, from the
+ * settings' names), and how the mode and the tuner are reached. The 12: ten switches and two
+ * arrows. The 6, from firmware 1.3.1 (amplifire-nam docs/firmware.md): its 3 and 6 are the arrows,
+ * its 1, 2, 4 and 5 the four footswitches, banks of four; before 1.3.1 a 6 ran the 12's layout on
+ * the switches it has. */
+export interface SwitchLayout {
+  bank: number;
+  notes: Record<string, string>;
+  stomp: string[] | null;
+  hybrid: string[] | null;
+  hybridTitle: string;
+  hold: string;
+}
+const LAYOUT_12: SwitchLayout = {
+  bank: 10,
+  notes: {
+    presets: "1-9 and 0 load the bank's presets. The arrows change the bank.",
+    stomp: "Each switch does what is set in the Stomp list. The arrows step through the presets.",
+    hybrid: "1-5 load the bank's first five presets; 6-9 and 0 do what is set in the Hybrid list.",
+  },
+  stomp: null,
+  hybrid: null,
+  hybridTitle: "Hybrid list (6-9, 0)",
+  hold: "On the pedal: hold the up arrow for the next mode, the down arrow for the tuner.",
+};
+const LAYOUT_6: SwitchLayout = {
+  bank: 4,
+  notes: {
+    presets: "1, 2, 4 and 5 load the bank's four presets. 3 (down) and 6 (up) change the bank.",
+    stomp: "1, 2, 4 and 5 do the first four entries of the Stomp list. 3 and 6 step through the presets.",
+    hybrid: "1 and 2 load the bank's first two presets and, pressed again, the other two (or the preset's own B); 4 and 5 do the first two entries of the Hybrid list.",
+  },
+  stomp: ["1", "2", "4", "5"],
+  hybrid: ["4", "5"],
+  hybridTitle: "Hybrid list (4, 5)",
+  hold: "On the pedal: hold 6 for the next mode, 3 for the tuner.",
+};
+/** The layout of this pedal: `model` the controller's model byte (hardware.ts: 2 is the 6),
+ * `firmware` what the NAM firmware reports (none: not known, taken as current). */
+export function switchLayout(model: number | null | undefined, firmware?: readonly number[] | null): SwitchLayout {
+  const [a, b, c] = firmware ?? [1, 3, 1];
+  const has6 = a > 1 || (a === 1 && (b > 3 || (b === 3 && c >= 1)));
+  return model === 2 && has6 ? LAYOUT_6 : LAYOUT_12;
+}
+
 /** The footswitch lists: what each switch does and what it toggles, in Stomp mode (1-9, 0) and
  * in Hybrid mode (6-9, 0), each a row of (function, target). */
 export function switchLists(schema: Schema): { stomp: [SchemaParam, SchemaParam | undefined][]; hybrid: [SchemaParam, SchemaParam | undefined][] } {

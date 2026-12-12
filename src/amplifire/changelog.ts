@@ -1,7 +1,7 @@
-// User-facing release notes, shown on the editor's About page (aboutView.tsx). The released entries
+// User-facing release notes, shown on the landing page (namplifire/releaseNotes.ts). The released entries
 // follow amplifire-nam commits 5b6b268 (1.2.0), 49b2732 (1.1.2), 36498e9 (1.1.0 / 1.1.1) and 1ddce33
-// (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10. Keep upcoming work marked unreleased until its
-// firmware files are published.
+// (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10, 1.3.1 the branch fx-1.4. Keep upcoming work
+// marked unreleased until its firmware files are published.
 //
 // Each version: its date (or unreleased), one line on what it is about, and its changes in the owner's
 // two groups (2026-12-10): "New", the new things, highlighted; "Fixed", a plain list of the
@@ -50,6 +50,24 @@ const feature = (title: string, text: string): Change => ({ kind: "feature", tit
 const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, text });
 
 export const CHANGELOG: readonly Release[] = [
+  {
+    version: "1.3.1",
+    date: "2026-12-12",
+    summary: "More room: a lower DSP load and free memory for what comes next; Positions for the chorus and the flanger; every preset by foot on a 6.",
+    changes: [
+      fixed("Editor: delay", "The repeat diagram now animates, and Doubler appears only in its own block on firmware 1.3 and later."),
+      feature("Chorus and flanger Positions", "Put the chorus and the flanger before the drive or after the amp, each on its own. After the amp they sit behind the compressor, in front of the Mod block and the cabinet."),
+      feature("AmpliFIRE 6 footswitches", "A layout of its own: 1, 2, 4 and 5 are the footswitches, 3 and 6 the arrows, banks of four presets. Every preset is reached by foot, in every mode."),
+      feature("Hybrid by default", "A pedal with no stored settings starts in Hybrid footswitch mode. A pedal that has settings keeps its mode."),
+      feature("Lower DSP load", "The germanium Fuzz Face, the reverbs, a stereo cabinet pair and the stereo equalisers cost less, and the pedal keeps a smaller reserve for its own work, which now covers fast changes too: more blocks run together at full quality."),
+      fixed("Amp with the Room IR", "The Room IR no longer takes time from the amp model's dearest samples."),
+      fixed("Reverb behind a cabinet", "A full preset with a cabinet and a reverb could run late for a moment, a click and a quality step down: the reverbs are now measured beside a cabinet."),
+      fixed("Fast parameter changes", "A quick stream of changes from the editor or MIDI could make the pedal run late for a moment: a click and a quality step down."),
+      fixed("Chorus start", "Switching the chorus on and changing its voicing within a few milliseconds (a preset change can do it) could stop the effects DSP."),
+      fixed("Memory", "The code that does not run every sample is stored in the chip's short form, with no change to the sound or the latency: about nine times the free fast memory for new effects."),
+      fixed("Editor: AmpliFIRE 6", "The footswitch settings and Match levels show the 6's own switches and its banks of four."),
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-12-10",

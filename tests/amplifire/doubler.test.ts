@@ -168,7 +168,7 @@ test("firmware 1.1.1: the Offset to 110 ms; the Second offset's rule said under 
 
 test("firmware 1.3: the Doubler a block of its own beside the delay, its six kept by their stored ids, Detune 0-50 ct; its page, its picture, the demo", () => {
   const dev = new Schema(JSON.parse(readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8")));
-  assert.equal(dev.hash, 0xe169678c, "the shipped schema is firmware 1.3.0's");
+  assert.equal(dev.hash, 0x15ec129a, "the shipped schema is firmware 1.3.1's");
   const dbl = dev.block("dbl")!;
   assert.deepEqual(dev.blockParams(dbl).map((p) => p.id), ["on", "voices", "offset", "second", "loose", "rate", "detune", "level", "spread", "locut", "hicut"]);
   for (const id of ["voices", "offset", "second", "loose", "rate", "level"]) assert.equal(dev.param(`dbl.${id}`)!.id16, schema.param(`delay.d_${id}`)!.id16, `${id}: 1.2.0's stored id`);

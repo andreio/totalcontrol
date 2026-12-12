@@ -64,11 +64,15 @@ export const STORE_SLOTS: Record<string, SlotBank> = { "room.ir": "room" };
  * main.asm runs between the two since 2026-12-05). */
 export const PLACED: Record<string, { param: string; after: string[][] }> = {
   loop: { param: "loop.pos", after: [["preeq"], ["room", "posteq"]] },
-  // firmware 1.3's Positions (place.ts; amplifire-nam docs/notes/main.md 23, 24): the compressor behind the
-  // wah or the amp; the Mod block behind the flanger, the drive or the amp (the compressor first); the
-  // delay last in front of the amp (behind the pre-EQ and an FX loop there) or at its own place
+  // firmware 1.3's Positions (place.ts; amplifire-nam docs/notes/main.md 23, 24, and 26 for 1.3.1's two):
+  // the compressor, the chorus and the flanger behind the wah or the amp; the Mod block behind them in
+  // front of the drive, behind the drive, or behind the amp; where several sit at one place they keep
+  // the firmware's order there (compressor, chorus, flanger, Mod: the schema's, which `arrange` keeps);
+  // the delay last in front of the amp (behind the pre-EQ and an FX loop there) or at its own place
   comp: { param: "comp.place", after: [["wah", "gate"], ["nam"]] },
-  mod: { param: "mod.place", after: [["flanger", "chorus"], ["drive"], ["nam"]] },
+  chorus: { param: "chorus.place", after: [["wah", "gate"], ["nam"]] },
+  flanger: { param: "flanger.place", after: [["wah", "gate"], ["nam"]] },
+  mod: { param: "mod.place", after: [["wah", "gate"], ["drive"], ["nam"]] },
   delay: { param: "delay.place", after: [["preeq"], ["dbl", "tri"]] },
 };
 
@@ -79,8 +83,8 @@ export function placingParams(chain: Chain): SchemaParam[] {
 
 /** The units in the order they are on the path with these values: each placed unit behind the
  * block its place in force names (place.ts: a value whose condition does not hold puts it at its
- * default place), behind the placed units already there (the order of the schema: the compressor
- * then the Mod block behind the amp, the FX loop then the delay behind the pre-EQ). A unit moved in
+ * default place), behind the placed units already there (the order of the schema: the compressor,
+ * the chorus, the flanger, then the Mod block; the FX loop then the delay behind the pre-EQ). A unit moved in
  * front of where the path turns stereo is one channel there (the delay in front of the amp). */
 export function arrange(chain: Chain, values: ArrayLike<number>): ChainUnit[] {
   const placed = chain.units.filter((u) => u.place);

@@ -20,6 +20,7 @@ import { plainError } from "@/amplifire/errors";
 import { hex32 } from "@/amplifire/schema";
 import { useStandaloneEditor } from "./presentation";
 import { AF3_COMING_SOON, modelName } from "@/amplifire/hardware";
+import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 
 const FLAG_TEXT: Record<string, { text: string; level: "warn" | "info" }> = {
   store_ro: { text: "The pedal's memory is from a newer firmware: nothing can be stored.", level: "warn" },
@@ -50,6 +51,7 @@ function Warnings() {
   const off = useLimitsOff();
   // the table's counters as last read (the chain and Diagnostics read it): no reads of its own
   const alarms = useAlarms(false);
+  if (view.transport === "simulated pedal") return null;
   const items: { text: string; level: "warn" | "info" | "earlier"; fade?: number }[] = [];
   // happening now; what happened in the last half minute and is over (it goes by itself)
   const breaking = alarmText(alarms, off);
@@ -201,7 +203,7 @@ function StoreButtons() {
   const storing = view.preset;
   return (
     <div className="af-save-actions flex items-center gap-2">
-      {edited ? (
+      {view.transport === "simulated pedal" ? null : edited ? (
         <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
           <span className="size-1.5 rounded-full bg-amber-400" />
           {standalone ? "Unsaved changes" : "Not stored"}
@@ -352,8 +354,10 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
     <div className={cn("flex flex-col gap-2", standalone && "nam-header-stack")}>
       <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-slate-800 pb-3", standalone && "nam-header")}>
         {standalone ? (
-          <div className="nam-brand" aria-label="NAMplifire editor">
+          <div className="nam-brand" aria-label={`NAMplifire editor, firmware ${NAM_VERSION}`}>
             <span className="nam-wordmark"><span>NAM</span>plifire</span>
+            {/* the firmware this editor offers (firmwareManifest.ts), on the logo */}
+            <span className="nam-version" title={`This editor offers NAM firmware ${NAM_VERSION}`}>{NAM_VERSION}</span>
           </div>
         ) : <Identity />}
           <nav aria-label="AmpliFIRE views" className="af-navigation flex flex-wrap gap-1">

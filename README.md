@@ -5,10 +5,21 @@ This template provides a minimal setup to get React working in Vite with HMR and
 ## NAMplifire engineering
 
 Every user-visible NAMplifire firmware or editor change must update
-[`src/amplifire/changelog.ts`](src/amplifire/changelog.ts), which supplies the About page,
+[`src/amplifire/changelog.ts`](src/amplifire/changelog.ts), which supplies the landing page’s changelog,
 in the same work. Follow the firmware repository's
 [engineering checklist](../amplifire-nam/docs/firmware.md#editor-changelog-and-releases)
 for release status, schema sync and editor builds.
+
+The standalone NAMplifire build has two static entry points: `/` is the public
+landing page and `/editor/` opens the existing editor. Run
+`npx vite --config vite.namplifire.config.ts` for both during development, or
+`npm run build:namplifire` to produce `dist-namplifire/`. Serve that whole directory,
+including `editor/index.html`, `images/`, `assets/` and `firmware/`; no SPA rewrite
+is needed. `NAMPLIFIRE_BASE=/namplifire/` builds both pages for a subdirectory.
+
+The landing page uses its own CSS and a small feature-tour script. It does not
+load the editor or connect to a pedal. Its screenshots show demo sessions;
+update `public-namplifire/images/landing/` when the product visuals change.
 
 ## Vite setup
 

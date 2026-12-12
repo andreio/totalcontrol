@@ -95,7 +95,8 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
   border-bottom: 1px solid #43413b;
   background: #202121;
 }
-.nam-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.nam-brand { display: flex; flex-direction: row; align-items: baseline; gap: 7px; }
+.nam-version { font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: 0.2px; font-variant-numeric: tabular-nums; color: var(--af-muted); }
 .nam-wordmark { font-size: 27px; font-weight: 800; font-style: italic; line-height: 1; letter-spacing: -0.9px; }
 .nam-wordmark > span { color: var(--af-red); }
 .namplifire-app .af-navigation { height: 68px; gap: 4px; flex-wrap: nowrap; }

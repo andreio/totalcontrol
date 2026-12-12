@@ -375,7 +375,7 @@ test("the manifest: five files, the two builds of the main DSP; the real files p
   // (the version is the files': the names say it)
   assert.match(NAM_VERSION, /^\d+\.\d+\.\d+$/);
   for (const f of FIRMWARE_FILES.filter((x) => x.whose === "nam")) assert.ok(f.name.startsWith(`namplifire-${NAM_VERSION}-`), f.name);
-  assert.equal(NAM_AMP_PROGRAM, "N 0.5.0");
+  assert.equal(NAM_AMP_PROGRAM, "N 0.5.1");
   // the files themselves, where the copy script put them (not in git)
   const dir = new URL("../../public-namplifire/firmware/", import.meta.url);
   if (!existsSync(dir)) return;

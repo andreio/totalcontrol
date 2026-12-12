@@ -20,7 +20,7 @@ import { LOOP_BITS, loopOf, loopState, sendTaken } from "../../src/amplifire/loo
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
 import { DEV_FIRMWARE } from "../../src/amplifire/devFirmware.ts";
-import { settingsSections, switchLabel, switchLists } from "../../src/amplifire/settings.ts";
+import { settingsSections, switchLabel, switchLayout, switchLists } from "../../src/amplifire/settings.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const schema = Schema.parse(read("../../src/amplifire/schema.json"));
@@ -36,13 +36,13 @@ const RELEASED = "../../src/amplifire/schemas/schema-c656c633.json";
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
   assert.equal(DEV_FIRMWARE, null, "no firmware in development: the shipped schema is the offered firmware's");
-  assert.equal(schema.hash, 0xe169678c, "firmware 1.3.0's");
+  assert.equal(schema.hash, 0x15ec129a, "firmware 1.3.1's");
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));
   assert.equal(released.hash, 0xc656c633);
   assert.deepEqual([released.params.length, released.nPreset, released.blocks.length], [506, 330, 42]);
   const kept = readdirSync(new URL("../../src/amplifire/schemas/", import.meta.url));
-  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d", "c656c633"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d", "c656c633", "e169678c"]) assert.ok(kept.includes(`schema-${h}.json`), h);
   for (const file of kept.filter((name) => name.endsWith(".json"))) {
     const doc = JSON.parse(read(`../../src/amplifire/schemas/${file}`));
     const old = new Schema(doc);
@@ -147,6 +147,13 @@ test("the footswitches: three modes, the Stomp list 1-0 and the Hybrid list 6-0"
   const { stomp, hybrid } = switchLists(schema);
   assert.deepEqual(stomp.map(([fn]) => switchLabel(fn)), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
   assert.deepEqual(hybrid.map(([fn]) => switchLabel(fn)), ["6", "7", "8", "9", "0"]);
+  // firmware 1.3.1: Hybrid is the default, and a 6 has its own layout (four switches, banks of four)
+  assert.equal(schema.param("panel.fs_mode")!.default, 2);
+  assert.deepEqual([switchLayout(1).bank, switchLayout(1).stomp, switchLayout(null).bank], [10, null, 10]);
+  const six = switchLayout(2, [1, 3, 1]);
+  assert.deepEqual([six.bank, six.stomp, six.hybrid, six.hybridTitle], [4, ["1", "2", "4", "5"], ["4", "5"], "Hybrid list (4, 5)"]);
+  assert.equal(switchLayout(2, [1, 3, 0]).bank, 10, "a 6 on 1.3.0 still runs the 12's layout");
+  assert.equal(switchLayout(2, [1, 4, 0]).bank, 4);
   assert.ok(stomp.every(([, par]) => par?.type === "ref") && hybrid.every(([, par]) => par?.type === "ref"));
   // a stomp's target: the blocks' on switches first, the FX loop's among them
   assert.ok(isToggleRef(schema.param("panel.fs_par0")!) && isToggleRef(schema.param("panel.hy_par0")!));

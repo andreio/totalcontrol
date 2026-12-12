@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { groupParams, type SchemaParam } from "@/amplifire/schema";
-import { expressionTable, settingsSections, switchLabel, switchLists, type SettingsSection } from "@/amplifire/settings";
+import { expressionTable, settingsSections, switchLabel, switchLayout, switchLists, type SettingsSection } from "@/amplifire/settings";
 import { INPUT_HELP, inputExplanation, inputOf, resetInput } from "@/amplifire/input";
 import { START_LAST_TEXT, startOf } from "@/amplifire/startup";
 import { getSession, useParam, useView, useEditable } from "./store";
@@ -129,12 +129,12 @@ function ExpressionCalibration() {
 }
 
 /** One footswitch: what it does, and what it toggles when it toggles. */
-function SwitchRow({ fn, par }: { fn: SchemaParam; par?: SchemaParam }) {
+function SwitchRow({ fn, par, label }: { fn: SchemaParam; par?: SchemaParam; label?: string | null }) {
   const does = useParam(fn.index);
   const toggles = /toggle/i.test(fn.values[does] ?? "");
   return (
-    <tr className="border-b border-slate-900 last:border-0">
-      <td className="w-8 px-2 py-1 text-center tabular-nums text-slate-300">{switchLabel(fn)}</td>
+    <tr className={cn("border-b border-slate-900 last:border-0", label === null && "opacity-40")} title={label === null ? "This pedal has no switch for this entry" : undefined}>
+      <td className="w-8 px-2 py-1 text-center tabular-nums text-slate-300">{label === undefined ? switchLabel(fn) : label ?? "-"}</td>
       <td className="px-2 py-1">
         <Choice param={fn} compact className="w-28" />
       </td>
@@ -143,15 +143,17 @@ function SwitchRow({ fn, par }: { fn: SchemaParam; par?: SchemaParam }) {
   );
 }
 
-function SwitchTable({ title, rows, dim }: { title: string; rows: [SchemaParam, SchemaParam | undefined][]; dim: boolean }) {
+/** `labels`: the printed switch of each entry where the pedal's are not the settings' own (the 6);
+ * an entry past them has no switch on this pedal. */
+function SwitchTable({ title, rows, dim, labels }: { title: string; rows: [SchemaParam, SchemaParam | undefined][]; dim: boolean; labels?: string[] | null }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", dim && "opacity-50")}>
       <span className="text-[12px] text-slate-400">{title}</span>
       <div className="overflow-x-auto rounded-md border border-slate-800">
         <table className="text-[12px]">
           <tbody>
-            {rows.map(([fn, par]) => (
-              <SwitchRow key={fn.key} fn={fn} par={par} />
+            {rows.map(([fn, par], k) => (
+              <SwitchRow key={fn.key} fn={fn} par={par} label={labels ? labels[k] ?? null : undefined} />
             ))}
           </tbody>
         </table>
@@ -160,14 +162,10 @@ function SwitchTable({ title, rows, dim }: { title: string; rows: [SchemaParam, 
   );
 }
 
-const MODE_NOTE: Record<string, string> = {
-  presets: "1-9 and 0 load the bank's presets. The arrows change the bank.",
-  stomp: "Each switch does what is set in the Stomp list. The arrows step through the presets.",
-  hybrid: "1-5 load the bank's first five presets; 6-9 and 0 do what is set in the Hybrid list.",
-};
-
 function Footswitches({ section }: { section: SettingsSection }) {
   const s = getSession();
+  const view = useView();
+  const layout = switchLayout(view.versions?.model, view.hello?.firmware);
   const mode = s.schema.param("panel.fs_mode");
   const raw = useParam(mode?.index);
   const lists = switchLists(s.schema);
@@ -179,15 +177,15 @@ function Footswitches({ section }: { section: SettingsSection }) {
       {mode && (
         <div className="flex flex-wrap items-center gap-3">
           <Choice param={mode} label="Mode" />
-          <span className="text-[12px] text-slate-500">{MODE_NOTE[name] ?? ""}</span>
+          <span className="text-[12px] text-slate-500">{layout.notes[name] ?? ""}</span>
         </div>
       )}
       <div className="flex flex-wrap gap-6">
-        {lists.stomp.length > 0 && <SwitchTable title="Stomp list" rows={lists.stomp} dim={name !== "stomp"} />}
-        {lists.hybrid.length > 0 && <SwitchTable title="Hybrid list (6-9, 0)" rows={lists.hybrid} dim={name !== "hybrid"} />}
+        {lists.stomp.length > 0 && <SwitchTable title="Stomp list" rows={lists.stomp} dim={name !== "stomp"} labels={layout.stomp} />}
+        {lists.hybrid.length > 0 && <SwitchTable title={layout.hybridTitle} rows={lists.hybrid} dim={name !== "hybrid"} labels={layout.hybrid} />}
       </div>
       {rest.length > 0 && <ParamGroups groups={groupParams(rest)} columns={2} />}
-      <span className="text-[11px] text-slate-500">On the pedal: hold the up arrow for the next mode, the down arrow for the tuner.</span>
+      <span className="text-[11px] text-slate-500">{layout.hold}</span>
     </Card>
   );
 }

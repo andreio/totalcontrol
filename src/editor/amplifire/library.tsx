@@ -207,7 +207,7 @@ function Presets() {
               slot={slot}
               current={k === view.preset}
               onOpen={slot.state === "ok" && editable ? () => load(k) : undefined}
-              extra={k === view.preset && edited ? <span title="Changed since loaded or stored" className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-400" /> : undefined}
+              extra={k === view.preset && edited && view.transport !== "simulated pedal" ? <span title="Changed since loaded or stored" className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-400" /> : undefined}
             >
               <RowMenu>
                 <DropdownMenuItem disabled={!editable || slot.state !== "ok"} onSelect={() => load(k)}>

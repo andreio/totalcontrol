@@ -11,7 +11,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
@@ -26,7 +26,7 @@ import {
 import { isExpressionRef, isToggleRef, suggestedTargets, toggleTargets } from "@/amplifire/expression";
 import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
 import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
-import { SECOND_KEYS, SECOND_RULE, SHORTCUT_LABEL, SHORTCUT_TEXT, doublerShortcut } from "@/amplifire/doubler";
+import { SECOND_KEYS, SECOND_RULE, doublerShortcut } from "@/amplifire/doubler";
 import { rotaryMixFollow } from "@/amplifire/rotary";
 import { modPlaceFollow, modRateFollow } from "@/amplifire/mod";
 import { PLACE_KEYS, offeredReason, placeNote, valueOffered } from "@/amplifire/place";
@@ -538,26 +538,15 @@ export function Segmented({
   );
 }
 
-/** An enum's entries for a list. The delay's Doubler, on a schema with the Doubler block, is a
- * shortcut that converts (doubler.ts doublerShortcut): set apart at the end and said as such. */
+/** Hide the legacy conversion shortcut when Doubler has its own block. Keep the actual
+ * Doubler mode on older firmware, and preserve the firmware's enum values. */
 export function EnumItems({ param: p }: { param: SchemaParam }) {
   const shortcut = doublerShortcut(getSession().schema, p);
   return (
     <>
-      {p.values.map((v, i) =>
-        i === shortcut ? (
-          <React.Fragment key={v + i}>
-            <SelectSeparator />
-            <SelectItem value={String(i)} title={SHORTCUT_TEXT}>
-              {SHORTCUT_LABEL}
-            </SelectItem>
-          </React.Fragment>
-        ) : (
-          <SelectItem key={v + i} value={String(i)}>
-            {v}
-          </SelectItem>
-        )
-      )}
+      {p.values.map((v, i) => i === shortcut ? null : (
+        <SelectItem key={v + i} value={String(i)}>{v}</SelectItem>
+      ))}
     </>
   );
 }

@@ -1,8 +1,9 @@
-// The Positions (firmware 1.3; amplifire-nam docs/notes/main.md 23 and 24): where three blocks sit in
-// the chain, by a parameter of their own, "Position" (short "Place"). The compressor: Before drive
-// (behind the wah) or After amp. The Mod block: Before drive (behind the flanger), After drive (in front
+// The Positions (firmware 1.3; amplifire-nam docs/notes/main.md 23 and 24; the chorus and the flanger
+// since 1.3.1, main.md 26): where five blocks sit in the chain, by a parameter of their own, "Position"
+// (short "Place"). The compressor, the chorus and the flanger: Before drive (behind the wah, in that
+// order) or After amp. The Mod block: Before drive (behind the flanger), After drive (in front
 // of the pre-EQ) or After amp. After amp is right behind the amp model, in front of the cabinet, one
-// channel still; the compressor first. The delay: After amp (its place in every mode) or Before amp (the
+// channel still; the compressor first, then the chorus, the flanger and the Mod block. The delay: After amp (its place in every mode) or Before amp (the
 // last thing in front of the amp, mono), offered only in the modes its `values_when` names (Analog and
 // Tape); in another mode the firmware keeps it after the amp whatever the parameter says. The chain
 // draws each where it is (chain.ts PLACED); this is what the views say about it.
@@ -10,12 +11,16 @@
 import type { Schema, SchemaParam } from "./schema.ts";
 
 /** The Position parameters, by key. */
-export const PLACE_KEYS = ["comp.place", "mod.place", "delay.place"];
+export const PLACE_KEYS = ["comp.place", "chorus.place", "flanger.place", "mod.place", "delay.place"];
 
 /** What each place means to a player, by parameter and value name (the editor's words). */
 const PLACE_NOTES: Record<string, string> = {
   "comp.place:Before drive": "In front of the drive: it evens out your playing before the drive and the amp.",
   "comp.place:After amp": "Behind the amp, in front of the cabinet: it levels the amped sound.",
+  "chorus.place:Before drive": "In front of the drive: the pedal-into-amp sound, the amp's distortion thickens the chorus.",
+  "chorus.place:After amp": "Behind the amp, in front of the cabinet: a cleaner, wider shimmer over the amped sound.",
+  "flanger.place:Before drive": "In front of the drive: the pedal-into-amp sound, the sweep is smoothed by the amp's distortion.",
+  "flanger.place:After amp": "Behind the amp, in front of the cabinet: the sweep is at its most pronounced, the jet over the whole amped sound.",
   "mod.place:Before drive": "In front of the drive: the vintage place for a phaser or a Uni-Vibe.",
   "mod.place:After drive": "Behind the drive: the sweep comes out more pronounced.",
   "mod.place:After amp": "Behind the amp, in front of the cabinet: where a tremolo belongs, and where the blackface Fender's own tremolo acts.",

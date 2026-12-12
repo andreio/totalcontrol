@@ -3,47 +3,149 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NAMplifire: NAM firmware for Atomic AmpliFIRE 12 and 6</title>
-    <meta name="description" content="NAM firmware and USB editor for Atomic AmpliFIRE 12 and 6, with amp captures, cabinet IRs and effects. AmpliFIRE 3 support is coming soon." />
-    <meta name="keywords" content="Atomic AmpliFIRE NAM, AmpliFIRE 12 NAM firmware, AmpliFIRE 6 NAM firmware, AmpliFIRE Neural Amp Modeler, NAMplifire, Atomic AmpliFIRE custom firmware, AmpliFIRE firmware update, NAM A2 hardware, Neural Amp Modeler pedal, amp modeler, impulse responses" />
-    <meta name="author" content="OED" />
+    <title>NAMplifire — Your AmpliFIRE. Ready for a bigger stage.</title>
+    <meta name="description" content="Full NAM A2 amp captures. Professional effects. A complete stereo rig powered by dual SHARC DSPs. Free firmware and browser editor for AmpliFIRE 12 and 6." />
+    <meta name="author" content="Andrei Oprea, OED" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://namplifire.oed.ro/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NAMplifire" />
-    <meta property="og:title" content="NAMplifire: NAM firmware for Atomic AmpliFIRE 12 and 6" />
-    <meta property="og:description" content="Free NAM firmware and USB editor for Atomic AmpliFIRE 12 and 6, with amp captures, cabinet IRs and effects. AmpliFIRE 3 support is coming soon." />
+    <meta property="og:title" content="NAMplifire — Your AmpliFIRE. Ready for a bigger stage." />
+    <meta property="og:description" content="Your AmpliFIRE. Ready for a bigger stage. Full NAM A2 amp captures, professional effects and a complete stereo rig, powered by the dual SHARC DSPs already under your feet." />
     <meta property="og:url" content="https://namplifire.oed.ro/" />
-    <meta property="og:locale" content="en_US" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="NAMplifire: NAM firmware for Atomic AmpliFIRE 12 and 6" />
-    <meta name="twitter:description" content="Free NAM firmware and USB editor for Atomic AmpliFIRE 12 and 6, with amp captures, cabinet IRs and effects. AmpliFIRE 3 support is coming soon." />
-    <meta name="theme-color" content="#181919" />
+    <meta property="og:image" content="https://namplifire.oed.ro/images/landing/editor.webp" />
+    <meta property="og:image:alt" content="NAMplifire editor showing its signal chain and NAM amp controls" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#171a18" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23222323'/%3E%3Cpath d='M8 24V8h4l8 13V8h4v16h-4L12 11v13z' fill='%23ed7a6a'/%3E%3C/svg%3E" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://oed.ro/#organization","name":"OED","url":"https://oed.ro/","sameAs":["https://oed.ro/"]},{"@type":"WebSite","@id":"https://namplifire.oed.ro/#website","url":"https://namplifire.oed.ro/","name":"NAMplifire","inLanguage":"en","publisher":{"@id":"https://oed.ro/#organization"}},{"@type":"SoftwareApplication","@id":"https://namplifire.oed.ro/#software","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB editor for Atomic AmpliFIRE 12 and 6, with amp captures, cabinet IRs and effects. AmpliFIRE 3 support is coming soon.","applicationCategory":"MultimediaApplication","applicationSubCategory":"Guitar amp modeller firmware and editor","operatingSystem":"Atomic AmpliFIRE 12 and 6; editor in Chrome or Edge (Windows, macOS, Linux)","softwareVersion":"1.2.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"featureList":["Neural Amp Modeler A2 captures","Cabinet impulse responses","Convolution room","12 drive pedal models","Delay, reverb, chorus, flanger, wah, compressor, EQ","128 presets","Browser editor and firmware installer over USB","Under 0.5 ms latency"],"author":{"@id":"https://oed.ro/#organization"},"publisher":{"@id":"https://oed.ro/#organization"}}]}</script>
+    <link rel="stylesheet" href="./landing.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB browser editor for Atomic AmpliFIRE 12 and 6. AmpliFIRE 3 support is coming soon.","applicationCategory":"MultimediaApplication","operatingSystem":"Atomic AmpliFIRE 12 and 6; editor in desktop Chrome or Edge","softwareVersion":"1.3.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"Andrei Oprea"},"featureList":["NAM A2-Full and A2-Lite amp captures at 48 kHz","Mono and stereo cabinet impulse responses","12 drive models","Tremolo, harmonic tremolo, phaser and Uni-Vibe","Rotary speaker and micropitch Doubler","128 presets","USB editor, backups and firmware installer"]}</script>
   </head>
-  <body class="dark namplifire-app">
-    <noscript>This editor needs JavaScript, and Chrome or Edge on a computer.</noscript>
-    <!-- What is in #root until the editor starts (and what a crawler reads): the editor replaces it. -->
-    <div id="root">
-      <main style="max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; color: #cbd5e1; font-family: system-ui, sans-serif; line-height: 1.55">
-        <h1 style="color: #f1f5f9">NAMplifire: Atomic AmpliFIRE 12 and 6 running NAM (Neural Amp Modeler)</h1>
-        <p>NAMplifire is a free, unofficial custom firmware that runs NAM, the Neural Amp Modeler, on Atomic AmpliFIRE 12 and 6 guitar pedals. AmpliFIRE 3 support is coming soon. The firmware turns the pedal into a Neural Amp Modeler player with a full effects chain, and this page is its editor and installer: it runs in Chrome or Edge and talks to the pedal over USB.</p>
-        <h2 style="color: #f1f5f9">What it does</h2>
-        <ul>
-          <li>Plays Neural Amp Modeler (NAM A2) amp captures, with gain, master and tone controls</li>
-          <li>Your own cabinet impulse responses and a convolution room</li>
-          <li>Twelve drive, distortion and fuzz models; wah, compressor, chorus, flanger, EQ, tri-chorus, delay, reverb, an FX loop and a tuner</li>
-          <li>128 presets, footswitches as presets or stomps, expression pedal, stereo panning per preset</li>
-          <li>Under half a millisecond of latency: every sample is processed as it arrives</li>
-          <li>Installs, updates and restores the pedal's firmware from the browser</li>
-        </ul>
-        <p>Not affiliated with or endorsed by Neural Amp Modeler.</p>
-        <p>NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps.</p>
-        <p>Atomic, AmpliFIRE and all other product names, logos and trademarks are the property of their respective owners.</p>
-        <p>Made by Andrei Oprea. Developed in collaboration with <a href="https://oed.ro/" style="color: #7dd3fc">OED.ro</a>.</p>
-      </main>
-    </div>
-    <script type="module" src="./main.tsx"></script>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu <span aria-hidden="true">+</span></button>
+        <nav id="site-nav" aria-label="Main navigation">
+          <a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
+        </nav>
+        <a class="button button-small" href="%BASE_URL%editor/">Open editor</a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-topline"><p class="eyebrow">Independent firmware. Standalone editor.</p><a class="release-link" href="#new-fx">Inside 1.3 <span aria-hidden="true">/</span> New effects</a></div>
+        <div class="hero-copy">
+          <h1 id="hero-title">Your AmpliFIRE.<br /><span>Ready for a bigger stage.</span></h1>
+          <div class="hero-intro">
+            <p>Full NAM A2 amp captures. Professional effects. Two SHARC DSPs running at 400 MHz each, backed by dedicated FIR acceleration. NAMplifire puts that power under your feet, from responsive amp tones to rich stereo soundscapes.</p>
+            <p class="hero-latency"><strong>0.46 ms latency.</strong> About a quarter of the latency of other devices running at 2 ms or more.</p>
+            <div class="hero-actions"><a class="button" href="%BASE_URL%editor/">Open editor</a><a class="text-link" href="#explore">Take a look inside</a></div>
+            <p class="small-note">Free to use. AmpliFIRE 12 &amp; 6.<br /> Chrome or Edge on your computer.</p>
+          </div>
+        </div>
+        <figure class="hero-editor">
+          <div class="frame-label"><span>The NAMplifire editor</span><span>Your amps. Your effects. Your sound.</span><button id="preview-motion" type="button" hidden>Pause previews</button></div>
+          <button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the full NAMplifire editor screenshot">
+            <img src="%BASE_URL%images/landing/editor.webp" alt="The NAMplifire editor with its preset library, colour-coded signal path and red NAM amp control panel" width="1800" height="1270" fetchpriority="high" />
+            <span class="zoom-label">View full size <span aria-hidden="true">+</span></span>
+          </button>
+          <figcaption>Actual editor, recorded in demo mode. Silent previews; explore the controls yourself without connecting a pedal.</figcaption>
+        </figure>
+        <div class="spec-strip" aria-label="At a glance">
+          <div><strong>NAM A2</strong><span>Full &amp; Lite captures</span></div>
+          <div><strong>12</strong><span>Drive, distortion &amp; fuzz models</span></div>
+          <div><strong>Stereo</strong><span>Cabinet IRs &amp; effects</span></div>
+          <div><strong>0.46 ms</strong><span>Signal-path latency</span></div>
+          <div><strong>2 × 400 MHz</strong><span>Dual SHARC DSPs</span></div>
+        </div>
+      </section>
+
+      <section id="explore" class="section tour-section" aria-labelledby="tour-title">
+        <div class="wrap">
+          <div class="section-intro"><div><p class="eyebrow">A closer look</p><h2 id="tour-title">The whole rig.<br /><span class="muted">Right in front of you.</span></h2></div><p>Find the right amount of grit, bring a lead forward or soften the space around a clean part. See your whole rig as you listen and adjust.</p></div>
+          <div class="tour-layout">
+            <div class="tour-tabs" role="tablist" aria-label="Explore editor features" aria-orientation="vertical">
+              <button id="tab-amp" type="button" role="tab" aria-selected="true" aria-controls="tour-panel" data-tour="amp">Amp &amp; cabinet<span>NAM captures and your own IRs</span></button>
+              <button id="tab-drive" type="button" role="tab" aria-selected="false" aria-controls="tour-panel" tabindex="-1" data-tour="drive">Drive &amp; dynamics<span>From a gentle push to full-on fuzz</span></button>
+              <button id="tab-mod" type="button" role="tab" aria-selected="false" aria-controls="tour-panel" tabindex="-1" data-tour="mod">Movement &amp; modulation<span>Classic circuits, new textures</span></button>
+              <button id="tab-space" type="button" role="tab" aria-selected="false" aria-controls="tour-panel" tabindex="-1" data-tour="space">Space &amp; stereo<span>Depth, width and ambience</span></button>
+              <button id="tab-control" type="button" role="tab" aria-selected="false" aria-controls="tour-panel" tabindex="-1" data-tour="control">Your pedal, your way<span>Your sounds, ready under your feet</span></button>
+            </div>
+            <div id="tour-panel" class="tour-panel" role="tabpanel" aria-labelledby="tab-amp" tabindex="0">
+              <div class="tour-description"><h3 id="tour-heading">Start with an amp you love.</h3><p id="tour-copy">Make a favourite amp capture the heart of your rig. Pair it with the cabinet that gives it the right weight and bite, then dial in everything from a clean rhythm sound to a singing lead.</p></div>
+              <button type="button" class="screenshot-button tour-image" data-zoom aria-label="Enlarge the feature screenshot"><img id="tour-image" src="%BASE_URL%images/landing/amp.webp" alt="NAM amp editor with capture selection, gain, master, presence, tone controls and the tone response graph" width="1400" height="700" loading="lazy" /><span class="zoom-label">View full size <span aria-hidden="true">+</span></span></button>
+              <ul id="tour-points" class="tour-points"><li>Your favourite compatible NAM captures</li><li>Your own mono &amp; stereo cabinets</li><li>Familiar controls to shape your tone</li></ul>
+            </div>
+          </div>
+          <noscript><p class="small-note">Enable JavaScript for the interactive screenshot tour. The full feature list is below.</p></noscript>
+        </div>
+      </section>
+
+      <section id="new-fx" class="section new-section wrap" aria-labelledby="new-title">
+        <div class="section-intro"><div><p class="eyebrow"><span class="release-tag">Firmware 1.3</span> More to play</p><h2 id="new-title">A little movement.<br />A lot of dimension.</h2></div><p>Give a lead more width, make clean chords shimmer or set a riff in motion. Explore the Doubler, four modulation effects and a rotary speaker that moves from a gentle swirl to a driven whirl.</p></div>
+        <div class="fx-stories">
+          <article class="fx-story"><div class="story-heading"><span class="effect-label blue">Doubler / Micropitch</span><h3>Make room for another you.</h3><p>Give rhythm parts more weight and leads a wider stereo presence. Go from subtle double-tracking to the lush shimmer of micropitch.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Doubler controls"><img src="%BASE_URL%images/landing/doubler.webp" alt="Doubler controls with two voices detuned by plus and minus nine cents" width="1400" height="759" loading="lazy" /></button></article>
+          <article class="fx-story"><div class="story-heading"><span class="effect-label teal">Rotary speaker</span><h3>Put the room in motion.</h3><p>Let clean chords drift through a slow swirl, then build to a fast, swirling lead. Add grit for a rougher edge and hear the movement spread across the stereo field.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Rotary controls"><img src="%BASE_URL%images/landing/rotary.webp" alt="Rotary speaker visualisation with horn and drum, speed controls, drive and stereo mix" width="1400" height="1172" loading="lazy" /></button></article>
+        </div>
+        <div class="mod-line"><div><span class="effect-label gold">The Mod block</span><h3>Four ways to find your pulse.</h3></div><ul><li>Tremolo<span>Soft pulses or a sharp rhythmic chop</span></li><li>Harmonic tremolo<span>Warm, rolling movement</span></li><li>Phaser<span>A gentle sweep or a deep swirl</span></li><li>Uni-Vibe<span>Liquid chords and wavering leads</span></li></ul></div>
+      </section>
+
+      <section id="effects" class="section rack-section" aria-labelledby="rack-title">
+        <div class="wrap rack-layout">
+          <div class="rack-intro"><p class="eyebrow">The full signal chain</p><h2 id="rack-title">From the first<br />pick attack<br /><span class="muted">to the last repeat.</span></h2><p>Tighten a rhythm part, add sustain to a solo or surround a melody with moving echoes. Combine amps, pedals and spaces to build a sound for each song.</p><p class="small-note">Start with the essentials, then explore. Each effect has the controls to take it from a subtle finishing touch to the centre of your sound.</p><a class="text-link" href="%BASE_URL%editor/">Explore every control in the editor</a></div>
+          <div class="feature-list">
+            <details open><summary><span>Input &amp; dynamics</span><span class="feature-count">Gate · Wah · Compressor</span></summary><div><p>Keep pauses quiet, even out clean picking or add sustain with the noise gate and compressor. Give a phrase its own voice with six wah models: Cry Baby, Vox V847, Jen, Colorsound, Dallas and Foxx.</p><p>Explore how pickup, volume and cable choices change the feel of your drive with the guitar volume simulator. Place compression before the drive or after the amp to shape how your notes respond.</p></div></details>
+            <details><summary><span>Drive, distortion &amp; fuzz</span><span class="feature-count">12 models</span></summary><div><p>Klon, TubeScreamer, King of Tone, RAT, DS-1, SD-1, Big Muff, Fuzz Face, Rangemaster, Distortion+, FZ-1 and germanium Fuzz Face.</p><p>Push a clean amp into breakup, tighten a heavy rhythm sound or lean into thick, unruly fuzz. Each model brings its own character and controls.</p></div></details>
+            <details><summary><span>Amp, cabinet &amp; EQ</span><span class="feature-count">Capture · Shape · Refine</span></summary><div><p>Build around your favourite compatible amp captures, then shape their gain, weight and bite with familiar amp controls. Supports NAM A2-Full and A2-Lite captures at 48 kHz.</p><p>Find the right cabinet for a tight low end, a brighter attack or a broader stereo sound. Import mono or stereo WAV / AFCB responses, export cabinets as AFCB, and refine your tone with Pre-EQ and Post-EQ.</p></div></details>
+            <details><summary><span>Chorus &amp; modulation</span><span class="feature-count">Sweep · Pulse · Spin</span></summary><div><p>Add shimmer with chorus, a sweeping edge with Dual / Intense / Mistress flanging, or a wider wash with tri chorus. Rotary brings the swell and swirl of a rotating speaker.</p><p>Explore five tremolo shapes, harmonic tremolo, 4 / 6 / 8 / 12-stage phasing and Uni-Vibe. Move Mod before the drive, after the drive or after the amp to change how its movement colours your sound.</p></div></details>
+            <details><summary><span>Delay, Doubler &amp; reverb</span><span class="feature-count">Time · Width · Space</span></summary><div><p>From a short slapback to rhythmic repeats and reverse textures: choose digital, analog, tape, ping-pong, multi-tap or reverse delay. Add weight and stereo width with the Doubler’s double-tracking and micropitch sounds.</p><p>Place your guitar in a small room, a broad hall or a splash of spring reverb. Combine plate, hall, room or spring sounds with your own room responses for anything from a little air to a spacious stereo wash.</p></div></details>
+            <details><summary><span>Routing &amp; expression</span><span class="feature-count">Connect your rig</span></summary><div><p>Bring your favourite external pedals into the rig with the FX loop. Shape volume swells and wah sweeps with an expression pedal, and give each preset its own output level and stereo placement.</p><p>Place the loop before or after the amp, and use the supported effect positions to explore how changing the order changes your tone.</p></div></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="section work-section wrap" aria-labelledby="work-title">
+        <div class="section-intro"><div><p class="eyebrow">Beyond the knobs</p><h2 id="work-title">Ready for the way<br />you actually play.</h2></div><p>Keep your favourite sounds close, move through a set by foot and make changes without reaching for a mouse. Set up your rig once, then get on with playing.</p></div>
+        <div class="workflow-grid">
+          <article><span class="line-icon" aria-hidden="true">≡</span><h3>A library that stays in reach.</h3><p>Keep sounds for different guitars, songs and sets across 128 presets. Find them by name or number, copy a favourite as a starting point and match levels before rehearsal. Your amps, cabinets and rooms stay close at hand.</p></article>
+          <article><span class="line-icon switches-icon" aria-hidden="true"><i></i><i></i><i></i></span><h3>Set it up for the stage.</h3><p>Change a whole sound or kick in an effect with your feet. Choose preset, stomp or hybrid control, put useful adjustments on the knobs and expression pedals, and connect your MIDI rig. The tuner is always close at hand.</p></article>
+          <article><span class="line-icon" aria-hidden="true">↺</span><h3>Keep your work. Keep playing.</h3><p>Save a backup of your sounds, libraries and settings before trying something new. Restore your rig when you need it, get new features through firmware updates, or return to Atomic firmware from the editor.</p></article>
+        </div>
+        <div class="detail-note"><span>See what is happening.</span><p>Check your levels, spot an overloaded chain and see which edits still need saving. Meters and clear status indicators help you spend more time listening and less time troubleshooting.</p></div>
+      </section>
+
+      <section id="compatibility" class="section compatibility-section" aria-labelledby="compat-title">
+        <div class="wrap compatibility-layout">
+          <div><p class="eyebrow">Made for the pedal you have</p><h2 id="compat-title">Older hardware.<br /><span class="muted">Serious firepower.</span></h2><p class="compat-copy">Don’t let its age fool you. Keep the pedal you know and build the rig you want: your favourite amp captures, detailed cabinet and room responses, and effects ready for rehearsal, recording and the stage.</p>
+            <div class="models" aria-label="Supported pedals"><div><strong>AmpliFIRE 12</strong><span class="supported">Supported</span></div><div><strong>AmpliFIRE 6</strong><span class="supported">Supported</span></div><div><strong>AmpliFIRE 3</strong><span>Coming soon</span></div></div>
+          </div>
+          <div class="start-guide"><h3>Your next session starts here.</h3><ol><li><strong>Open the editor.</strong><p>Use Chrome or Edge on a Windows, macOS or Linux computer. No desktop editor to install.</p></li><li><strong>Connect your pedal by USB.</strong><p>Choose your device in the browser. The Firmware tab guides you through installing or updating NAMplifire.</p></li><li><strong>Load a sound. Make it yours.</strong><p>Add a compatible NAM capture and cabinet IR, set your effects, then save your preset.</p></li></ol><a class="button" href="%BASE_URL%editor/">Open editor</a><p class="small-note">Just looking? Choose “Open demo” in the editor.<br />The demo explores the controls; it does not process audio.</p></div>
+        </div>
+      </section>
+
+      <section class="section faq-section wrap" aria-labelledby="faq-title">
+        <div><p class="eyebrow">A few useful answers</p><h2 id="faq-title">Before you plug in.</h2></div>
+        <div class="feature-list faq-list">
+          <details><summary>Does the browser process my guitar sound?</summary><div><p>No. The audio processing runs on the pedal. The browser edits parameters, manages your libraries and handles firmware installation over USB.</p></div></details>
+          <details><summary>What does 0.46 ms latency mean?</summary><div><p>The firmware’s 22-sample signal path at 48 kHz works out to approximately 0.46 ms from input to output, including conversion. That is about a quarter of the latency of other devices running at 2 ms or more. External pedals in the FX loop and effects that deliberately delay sound add their own timing.</p></div></details>
+          <details><summary>Can I combine all the effects?</summary><div><p>You can combine effects to build your own presets. How much fits at once depends on the amp capture, effects and quality settings you choose. The editor shows DSP load, and automatic load limits can reduce quality or hold effects off on demanding presets. Available controls and effect positions depend on the connected firmware.</p></div></details>
+          <details><summary>Which NAM captures can I use?</summary><div><p>The pedal supports A2-Full and A2-Lite NAM models at 48 kHz. The editor checks your .nam file before upload and explains when its model is not supported. Not every NAM architecture is compatible.</p></div></details>
+          <details><summary>Can I try the editor without a pedal?</summary><div><p>Yes. Open the editor and select “Open demo” to browse example presets, try the controls and explore the interface. Demo mode simulates a pedal; it does not play or process audio.</p></div></details>
+          <details><summary>Can I use a phone, Safari or Firefox?</summary><div><p>You can browse this page on any screen. For a USB connection to the pedal, open the editor in Chrome or Edge on a computer. Safari and Firefox do not provide the USB device access the editor needs.</p></div></details>
+          <details><summary>Can I back up or return to the original firmware?</summary><div><p>Yes. The editor can back up and restore your NAMplifire presets, libraries and settings. The Firmware tab also offers a return to Atomic firmware. Read the installer’s steps and backup information before proceeding.</p></div></details>
+          <details><summary>Is this an official Atomic or Neural Amp Modeler product?</summary><div><p>No. NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps. It is also not affiliated with or endorsed by Neural Amp Modeler. Project credits and licences are in the editor’s About tab.</p></div></details>
+        </div>
+      </section>
+      <section id="changelog" class="section release-section wrap" aria-labelledby="changelog-title">
+        <div class="section-intro"><div><p class="eyebrow">Release notes</p><h2 id="changelog-title">What’s new.</h2></div><p>New sounds, useful additions and the fixes along the way. Explore the full NAMplifire release history.</p></div>
+        <!-- NAMPLIFIRE_RELEASE_NOTES -->
+      </section>
+      <section class="final-cta wrap" aria-labelledby="cta-title"><div><p class="eyebrow">Less menu diving. More playing.</p><h2 id="cta-title">Make it sound like you.</h2></div><a class="button" href="%BASE_URL%editor/">Open editor</a></section>
+    </main>
+    <footer class="site-footer"><div class="wrap"><div class="footer-main"><a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a><p>Made by Andrei Oprea. Developed in collaboration with <a href="https://oed.ro/">OED.ro</a>.</p><a href="mailto:totaltotal@oed.ro">Get in touch</a></div><div class="footer-legal"><p>NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps.</p><p>Atomic, AmpliFIRE and all other product names, logos and trademarks are the property of their respective owners. Not affiliated with or endorsed by Neural Amp Modeler.</p><p>AmpliFIRE 3 support is coming soon.</p></div></div></footer>
+    <dialog id="image-dialog" class="image-dialog" aria-label="Editor preview"><button type="button" class="dialog-close" autofocus>Close <span aria-hidden="true">×</span></button><img id="dialog-image" alt="" /><video id="dialog-video" controls muted loop playsinline preload="none" aria-label="Animated editor demonstration" hidden></video><p>Actual NAMplifire editor · Demo mode · No audio</p></dialog>
+    <script type="module" src="./landing.ts"></script>
   </body>
 </html>

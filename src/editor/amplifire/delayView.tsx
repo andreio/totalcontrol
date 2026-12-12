@@ -11,11 +11,12 @@ import { Wand2 } from "lucide-react";
 import type { SchemaParam } from "@/amplifire/schema";
 import { Button } from "@/components/ui/button";
 import { BLOCK_KEYS, DETUNE_OFFSET_MAX_MS, MICROPITCH, MICROPITCH_TEXT, MODE_KEYS, SLAPBACK_MS, SLAPBACK_TEXT, doublerLayout, offsetTop } from "@/amplifire/doubler";
-import { getSession, useEditable, useParams } from "./store";
+import { getSession, useEditable, useParams, useReducedMotion } from "./store";
 import { useWidth } from "./geometry";
 
 /** What the picture is drawn from; without the time or the feedback there is none. */
 const PARAMS = {
+  on: "delay.on",
   time: "delay.time",
   sync: "delay.sync",
   tempo: "delay.tempo",
@@ -57,6 +58,7 @@ export function DelayView() {
   const timeMs = beats !== null ? (60000 / bpm) * beats : v(P.time, 400);
   const fbk = Math.min(1.2, v(P.fbk, 30) / 100);
   const mix = v(P.mix, 30) / 100;
+  const on = !P.on || values[P.on.index] !== 0;
   const ratio = v(P.ratio, 100) / 100;
   const pingPong = /ping/i.test(modeName);
   const reverse = /reverse/i.test(modeName);
@@ -93,7 +95,7 @@ export function DelayView() {
       </div>
       <div ref={ref} className="w-full" style={{ height: H }}>
         {w > 0 && (
-          <svg width={w} height={H} className="block" aria-label={`Delay repeats every ${Math.round(timeMs)} ms`}>
+          <svg width={w} height={H} className="block" style={{ opacity: on ? 1 : 0.4 }} aria-label={`Delay repeats every ${Math.round(timeMs)} ms`}>
             <rect width={w} height={H} rx={6} className="fill-slate-950" />
             {ticks.map((t) => (
               <g key={t}>
@@ -112,7 +114,7 @@ export function DelayView() {
                 <line x1={x(0)} x2={x(0)} y1={lane[l]} y2={lane[l] - 22} className="stroke-slate-300" strokeWidth={3} strokeLinecap="round" />
               </g>
             ))}
-            {taps
+            {(multi ? [] : taps)
               .filter((tp) => tp.t <= span)
               .map((tp, i) => {
                 const hgt = Math.max(3, 22 * Math.sqrt(Math.min(1, tp.a)));
@@ -136,10 +138,60 @@ export function DelayView() {
                   />
                 );
               })}
+            <DelayMotion width={w} span={span} taps={multi ? [] : taps} on={on} />
           </svg>
         )}
       </div>
     </div>
+  );
+}
+
+type DelayTap = { lane: "L" | "R"; t: number; a: number };
+
+/** Illustrates a note travelling through the repeats; no audio or parameter writes. */
+function DelayMotion({ width, span, taps, on }: { width: number; span: number; taps: DelayTap[]; on: boolean }) {
+  const reduced = useReducedMotion();
+  const cursor = React.useRef<SVGLineElement>(null);
+  const pulses = React.useRef<SVGGElement>(null);
+  const live = React.useRef({ width, span, taps });
+  live.current = { width, span, taps };
+  React.useEffect(() => {
+    if (!on || reduced) return;
+    let raf = 0;
+    const start = performance.now();
+    const frame = (now: number) => {
+      const { width, span, taps } = live.current;
+      const t = (now - start) % Math.max(1500, span + 600);
+      const x = 36 + (width - 48) * Math.min(t, span) / span;
+      cursor.current?.setAttribute("x1", String(x));
+      cursor.current?.setAttribute("x2", String(x));
+      cursor.current?.setAttribute("opacity", t <= span ? "0.45" : "0");
+      const circles = pulses.current?.children;
+      if (circles) Array.from(circles).forEach((el, i) => {
+        const tap = i < 2 ? { t: 0, a: 1 } : taps[i - 2];
+        const age = t - tap.t;
+        const glow = age >= 0 && age < 240 ? (1 - age / 240) * Math.min(1, Math.sqrt(tap.a)) : 0;
+        el.setAttribute("opacity", String(glow));
+        el.setAttribute("r", String(3 + 4 * glow));
+      });
+      raf = requestAnimationFrame(frame);
+    };
+    const visibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    };
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", visibility); };
+  }, [on, reduced]);
+  const marks: DelayTap[] = [{ lane: "L", t: 0, a: 1 }, { lane: "R", t: 0, a: 1 }, ...taps];
+  return (
+    <g className="af-delay-motion" aria-hidden="true" style={{ visibility: on && !reduced ? "visible" : "hidden" }}>
+      <line ref={cursor} x1={36} x2={36} y1={8} y2={106} className="stroke-sky-300" opacity={0} />
+      <g ref={pulses}>
+        {marks.map((tap, i) => <circle key={i} cx={36 + (width - 48) * tap.t / span} cy={(tap.lane === "L" ? 34 : 92) - Math.max(3, 22 * Math.sqrt(Math.min(1, tap.a)))} r={3} opacity={0} className="fill-sky-200" style={{ display: tap.t <= span ? undefined : "none" }} />)}
+      </g>
+    </g>
   );
 }
 

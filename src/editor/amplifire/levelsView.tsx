@@ -10,11 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CLAIM } from "@/amplifire/levels";
+import { switchLayout } from "@/amplifire/settings";
 import { LevelRun, RUN_DEFAULTS, lastApplied, spoilersNow, undoLast, type RunStep } from "@/amplifire/levelRun";
 import { getSession, useView } from "./store";
 
-/** The pedal's banks: ten presets each (its footswitches 1 to 9 and 0). */
-const BANK = 10;
 
 /** What he chose last (kept while the page is open: a run again starts from it). */
 interface Choice {
@@ -90,6 +89,8 @@ function Choose({ onStart }: { onStart: (run: LevelRun) => void }) {
   const view = useView();
   const list = view.presets ?? [];
   const stored = list.map((x, k) => (x.state === "ok" ? k : -1)).filter((k) => k >= 0);
+  // the pedal's banks: ten presets each on a 12, four on a 6 (settings.ts), named as its screen names them
+  const BANK = switchLayout(view.versions?.model, view.hello?.firmware).bank;
   const bankOf = (k: number) => Math.floor(k / BANK);
   const banks = [...new Set(stored.map(bankOf))];
   const was = lastChoice.get(s);
@@ -146,7 +147,7 @@ function Choose({ onStart }: { onStart: (run: LevelRun) => void }) {
           <SelectContent>
             {banks.map((b) => (
               <SelectItem key={b} value={String(b)}>
-                Bank {b + 1} ({b * BANK + 1} to {Math.min(list.length, b * BANK + BANK)})
+                Bank {String(b).padStart(2, "0")} ({b * BANK + 1} to {Math.min(list.length, b * BANK + BANK)})
               </SelectItem>
             ))}
           </SelectContent>

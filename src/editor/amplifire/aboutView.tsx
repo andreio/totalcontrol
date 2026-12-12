@@ -1,4 +1,4 @@
-// About: the editor, its changelog, who made it, the projects the pedal's effects are
+// About: the editor, who made it, the projects the pedal's effects are
 // ported from with their licences and links (src/amplifire/credits.ts), Neural Amp Modeler's
 // MIT notice, where to write. Also the switch for the advanced views (diagnostics).
 
@@ -8,7 +8,6 @@ import { Switch } from "@/components/ui/switch";
 import { COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, CREDITS, EDITOR_LIBRARIES, INDEPENDENCE_NOTICE, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS, TRADEMARK_NOTICE } from "@/amplifire/credits";
 import { useAdvanced } from "./prefs";
 import { useStandaloneEditor } from "./presentation";
-import { ChangelogView } from "./changelogView";
 import { AF3_COMING_SOON } from "@/amplifire/hardware";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -45,9 +44,7 @@ export function AboutView() {
           </ul>
           <p className="text-[12px] leading-relaxed text-slate-400">{INDEPENDENCE_NOTICE}</p>
           <p className="text-[12px] leading-relaxed text-slate-400">{TRADEMARK_NOTICE}</p>
-        </Card>
-        <Card title="Changelog">
-          <ChangelogView />
+          <p className="text-[13px]"><A href={standalone ? `${import.meta.env.BASE_URL}#changelog` : "https://namplifire.oed.ro/#changelog"}>Release notes on the NAMplifire website</A></p>
         </Card>
         <Card title="Credits and licences">
           <p className="text-[12px] text-slate-500">The pedal's effects are ported from these projects (or checked against them), each under its own licence.</p>

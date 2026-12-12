@@ -1,4 +1,4 @@
-// The changelog (src/amplifire/changelog.ts, shown on the About page by changelogView.tsx): every
+// The changelog (src/amplifire/changelog.ts, shown on the landing page by releaseNotes.ts): every
 // version a date (or unreleased) and a line on what it is about, its changes in the owner's two groups,
 // "New" then "Fixed" (2026-12-10); each change a short name and a short plain sentence; no fact of the
 // entries before the rewrite lost.
@@ -78,5 +78,5 @@ test("no fact lost: what the entries said before the rewrite, each still said", 
     "1.0.0": [/Room IR/, /room's response/, /Doubler/, /FX loop/, /Preset, Stomp and Hybrid, including A\/B preset switching/, /trim and blend/],
   };
   for (const [v, list] of Object.entries(facts)) for (const re of list) assert.match(text(v), re, `${v}: ${re}`);
-  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
+  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.3.1", "1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
 });

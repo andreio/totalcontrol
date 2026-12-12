@@ -427,7 +427,7 @@ function useBlockChanged(block: SchemaBlock) {
     return out;
   }, [s, block]);
   const values = useParams(indices);
-  return blockChanged(s.schema, block, values, view.stored);
+  return view.transport !== "simulated pedal" && blockChanged(s.schema, block, values, view.stored);
 }
 
 interface Spans {

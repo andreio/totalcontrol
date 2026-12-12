@@ -320,7 +320,7 @@ export function BlockEditor({ blockId }: { blockId: string }) {
         {unit?.on && <Toggle param={unit.on} compact />}
         {unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
         <KeptNote block={block} on={!unit?.on || values[unit.on.index] !== 0} />
-        {changed && (
+        {changed && view.transport !== "simulated pedal" && (
           <div className="ml-auto flex items-center gap-3">
             <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
               <span className="size-1.5 rounded-full bg-amber-400" />
