@@ -221,6 +221,8 @@ export const MidiCommsContextProvider = ({
         startSave(pendingRackSave, rackState, state.setRackSaveStatus);
         send(makeRackPresetData(rackState));
       },
+      // A firmware from before the NAMplifire view doesn't answer for it:
+      // that view stays unread, and nothing else is the matter.
       requestViews: () => {
         for (let view = 0; view < VIEWS; view++) {
           send(makeViewRequestData(view));

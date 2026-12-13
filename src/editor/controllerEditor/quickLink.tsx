@@ -4,6 +4,7 @@ import {
   LinkTypeToHint,
   MOMENTARY_HINT,
   MOMENTARY_TYPES,
+  TargetType,
 } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 import { TargetIcon, TargetSelect } from "../targetSelect";
@@ -15,7 +16,9 @@ export const QuickLink = () => {
   const state = useStateContext();
   const { linkType, linkTarget, linkMomentary } = state.getControllerState();
   // A loop or a rack preset: the types that have a target, and Momentary.
-  const isLinked = MOMENTARY_TYPES.includes(linkType);
+  // The NAMplifire's types are for the views only.
+  const isLinked =
+    linkType !== TargetType.none && linkType < LINK_TYPE_OPTIONS.length;
   return (
     <div className="flex gap-3 items-start">
       <span className="h-9 flex items-center">Quick link:</span>

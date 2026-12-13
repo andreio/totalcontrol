@@ -2,19 +2,19 @@ import {
   BUTTON_LABELS,
   DEFAULT_LOOP_NAMES,
   EMPTY_MESSAGE_STATE,
-  IControllerMessageState,
-  IControllerState,
-  IPresetCopy,
-  IRackState,
-  IStateContext,
-  IViewSlot,
+  type IControllerMessageState,
+  type IControllerState,
+  type IPresetCopy,
+  type IRackState,
+  type IStateContext,
+  type IViewSlot,
   MOMENTARY_TYPES,
   MSG_TYPE_DEFAULTS,
   MSG_TYPES_WITH_CHANNEL,
   MsgAction,
   MsgType,
   PRESET_OPTION_ON_OFF,
-  PresetId,
+  type PresetId,
   PresetMode,
   PRESETS_TO_BANK,
   RACK_LINK_CCS,
@@ -27,10 +27,13 @@ import {
   TARGET_MOMENTARY,
   TargetType,
   TargetTypeToText,
+  NAM_FUNCTIONS,
   VIEW_FUNCTIONS,
   VIEW_SLOTS,
   VIEWS,
-} from "@/consts";
+} from "../consts.ts";
+import type { Schema } from "../amplifire/schema.ts";
+import { namBlockName, namPresetText } from "./nam.ts";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -102,7 +105,7 @@ export const parseResponse = (
 };
 
 // The type byte of a link or of a slot: the type, and Momentary in bit 6 for
-// a loop or a rack preset. A type from a newer firmware keeps the bit as it
+// a loop, a rack preset or a NAM block. A type from a newer firmware keeps the bit as it
 // came.
 const joinTargetType = (type: TargetType, momentary: boolean) =>
   type |
@@ -324,14 +327,16 @@ export const loopLabel = (loopNames: string[], index: number) => {
 };
 
 // The name the pedal shows on a button for what it is linked to, or on a
-// tile of a view for its slot.
+// tile of a view for its slot. A NAM block is named from the NAMplifire's
+// schema, when there is one.
 export const targetName = (
   type: TargetType,
   target: number,
   state: Pick<
     IStateContext,
     "getRackLoopNames" | "getAllRackPresetIds" | "getAllControllerPresetIds"
-  >
+  >,
+  schema?: Schema
 ) => {
   switch (type) {
     case TargetType.loop:
@@ -347,6 +352,13 @@ export const targetName = (
       return `Preset ${target + 1}`;
     case TargetType.function:
       return VIEW_FUNCTIONS[target] ?? `Function ${target}`;
+    case TargetType.namBlock:
+      return namBlockName(schema, target);
+    // The pedal shows the NAMplifire's name of it, when it knows it.
+    case TargetType.namPreset:
+      return `NAM preset ${target + 1}`;
+    case TargetType.namFunction:
+      return NAM_FUNCTIONS[target] ?? `Function ${target}`;
     default:
       return "";
   }
@@ -365,6 +377,8 @@ export const targetPlace = (type: TargetType, target: number) => {
         .padStart(2, "0")} ${BUTTON_LABELS[target % PRESETS_TO_BANK]}`;
     case TargetType.bankPreset:
       return "any bank";
+    case TargetType.namPreset:
+      return namPresetText(target);
     default:
       return "";
   }

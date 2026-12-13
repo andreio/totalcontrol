@@ -56,8 +56,8 @@ await t.run(async () => {
       message(5, 2, 30, 5, 0, 6, 2); // CC, action 30
       message(6, 8, 1, 0, 0, 3, 0, 5); // Bank, option 5
       message(7, 1, 1, 0, 9, 0, 20); // PC, channel 21
-      pedal.store.links[0] = { type: 7, momentary: 0, target: 99 };
-      pedal.store.links[1] = { type: 7, momentary: 1, target: 99 };
+      pedal.store.links[0] = { type: 10, momentary: 0, target: 99 };
+      pedal.store.links[1] = { type: 10, momentary: 1, target: 99 };
       pedal.store.links[2] = { type: 1, momentary: 0, target: 20 };
       pedal.store.views[0][0] = { type: 9, momentary: 0, target: 3 };
       pedal.store.views[0][1] = { type: 5, momentary: 0, target: 7 };
@@ -72,7 +72,7 @@ await t.run(async () => {
         pedal.store.links[index] = { type: 63, momentary: 1, target: 127 };
       };
       wild(4, [1, 2, 3, 4, 5, 6, 7, 8]);
-      wild(5, [9, 10, 11, 12, 13, 0, 127, 127]);
+      wild(5, [9, 10, 11, 12, 13, 0, 14, 127]);
       pedal.store.presets[6].fill(127);
       pedal.store.options[6] = 1;
       pedal.store.views[1] = Array.from({ length: 8 }, () => ({ type: 63, momentary: 1, target: 127 }));
@@ -85,7 +85,7 @@ await t.run(async () => {
   check("and \"Action 30\" on a CC message", (await t.text(ui.select(m(6), "Action:"))) === "Action 30" && (await t.text(ui.select(m(6), "CC Number:"))) === "5");
   check("a loop set to Toggle shows as Toggle, beside Keep, On, Off", (await ui.chosen(m(2), "COMP")) === "Toggle" && (await q(`__ui.all(${ui.group(m(2), "COMP")}, "button").map(__ui.textOf).join()`)) === "Keep,On,Off,Toggle");
   check("a Rack message with the old option 1 reads Apply", (await ui.chosen(m(5), "Apply or toggle")) === "Apply" && (await t.text(ui.select(m(5), "Rack preset:"))) === "050 C.R050");
-  check("an unknown link type reads \"Type 7\"", await q(`__ui.textOf(${link}).includes("Type 7")`), await t.text(link));
+  check("an unknown link type reads \"Type 10\"", await q(`__ui.textOf(${link}).includes("Type 10")`), await t.text(link));
   check("with no link choice lit", (await ui.chosen(link, "Quick link")) === null);
   check("the unknown action can be chosen away from, and is still offered", (await t.offered(ui.select(m(1), "Action:"))).includes("Action 12"));
   await renameAndSave("only the name changed: every unknown byte goes back as it came", 0, "RENAMED");
@@ -93,7 +93,7 @@ await t.run(async () => {
 
   await t.click(ui.tab(1));
   await nameIs("N001");
-  check("an unknown momentary link type reads \"Type 7\"", await q(`__ui.textOf(${link}).includes("Type 7")`));
+  check("an unknown momentary link type reads \"Type 10\"", await q(`__ui.textOf(${link}).includes("Type 10")`));
   await renameAndSave("an unknown link type keeps its bit 6 when written back", 1, "RENAMED1");
 
   await t.click(ui.tab(2));

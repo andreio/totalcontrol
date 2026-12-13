@@ -32,6 +32,7 @@ import { PCScrollPresetMessageEditor } from "./pcScrollPresetMessageEditor";
 import { CCScrollPresetMessageEditor } from "./ccScrollPresetMessageEditor";
 import { TAEPresetMessageEditor } from "./taePresetMessageEditor";
 import { ModePresetMessageEditor } from "./modePresetMessageEditor";
+import { NAMPresetMessageEditor } from "./namPresetMessageEditor";
 import {
   ClipboardCheckIcon,
   ClipboardPasteIcon,
@@ -263,6 +264,10 @@ function getMessageEditor(
     case MsgType.mode:
       return (
         <ModePresetMessageEditor state={messageState} presetIndex={index} />
+      );
+    case MsgType.nam:
+      return (
+        <NAMPresetMessageEditor state={messageState} presetIndex={index} />
       );
     // A type from a newer firmware: nothing to edit.
     default:

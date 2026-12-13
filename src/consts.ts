@@ -16,6 +16,8 @@ export enum MsgType {
   "ccScroll",
   "tae",
   "mode",
+  // The NAMplifire on the controller's USB host port: see NamOp.
+  "nam",
 }
 export enum MsgAction {
   "none",
@@ -74,6 +76,7 @@ export const MsgTypeToText: Record<MsgType, string> = {
   [MsgType.ccScroll]: "CC Scroll",
   [MsgType.tae]: "BOSS TAE",
   [MsgType.mode]: "View",
+  [MsgType.nam]: "NAMplifire",
 };
 
 // The type select, in this order.
@@ -95,6 +98,7 @@ export const MSG_TYPE_GROUPS: { label: string; types: MsgType[] }[] = [
     label: "Pedal",
     types: [MsgType.delay, MsgType.bank, MsgType.preset, MsgType.mode],
   },
+  { label: "USB host", types: [MsgType.nam] },
 ];
 
 export const MsgActionToText: Record<MsgAction, string> = {
@@ -142,6 +146,13 @@ export enum TargetType {
   "bankPreset",
   // A function of the pedal on a switch of its own: see VIEW_FUNCTIONS.
   "function",
+  // The NAMplifire, only in a view. A block that has an "on" parameter, by
+  // its place in the NAMplifire's schema: a press toggles it.
+  "namBlock",
+  // A NAMplifire preset, 0-127: a press loads it.
+  "namPreset",
+  // A function of the NAMplifire: see NAM_FUNCTIONS.
+  "namFunction",
 }
 
 export const TargetTypeToText: Record<TargetType, string> = {
@@ -151,6 +162,9 @@ export const TargetTypeToText: Record<TargetType, string> = {
   [TargetType.preset]: "Preset",
   [TargetType.bankPreset]: "Bank preset",
   [TargetType.function]: "Function",
+  [TargetType.namBlock]: "NAM block",
+  [TargetType.namPreset]: "NAM preset",
+  [TargetType.namFunction]: "NAM function",
 };
 
 // The target of a Function slot: the position in the list is the value the
@@ -163,11 +177,20 @@ export const VIEW_FUNCTIONS = [
   "Save",
 ];
 
+// The target of a NAM function slot: the position in the list is the value
+// the pedal stores. The preset before or after the NAMplifire's, wrapping
+// 0-127.
+export const NAM_FUNCTIONS = ["Preset -", "Preset +"];
+
 // Momentary: bit 6 of the type byte of a link or of a slot. The press toggles
-// the target and the release toggles it back. Only a loop and a rack preset
-// can have it.
+// the target and the release toggles it back. Only a loop, a rack preset and a
+// NAM block can have it.
 export const TARGET_MOMENTARY = 0x40;
-export const MOMENTARY_TYPES = [TargetType.loop, TargetType.rackPreset];
+export const MOMENTARY_TYPES = [
+  TargetType.loop,
+  TargetType.rackPreset,
+  TargetType.namBlock,
+];
 export const MOMENTARY_HINT =
   "Momentary: the press toggles it, the release toggles it back.";
 
@@ -182,6 +205,9 @@ export const VIEW_SLOT_TYPES = [
   TargetType.preset,
   TargetType.bankPreset,
   TargetType.function,
+  TargetType.namBlock,
+  TargetType.namPreset,
+  TargetType.namFunction,
 ];
 
 export const LinkTypeToHint: Partial<Record<TargetType, string>> = {
@@ -193,16 +219,21 @@ export const LinkTypeToHint: Partial<Record<TargetType, string>> = {
     "A press toggles the rack preset. The pedal shows its name on the button, lit while it is on.",
 };
 
-// Three views of 8 slots, one slot per footswitch.
-export const VIEWS = 3;
+// Four views of 8 slots, one slot per footswitch: the three user views and
+// the NAMplifire view. A firmware from before the NAMplifire view doesn't
+// answer for the fourth: it stays unread.
+export const VIEWS = 4;
 export const VIEW_SLOTS = 8;
+export const NAM_VIEW = 3;
+export const VIEW_NAMES = ["View 1", "View 2", "View 3", "NAMplifire"];
 
 export type IViewSlot = {
   type: TargetType;
   // Kept apart from the type here; one byte with it on the pedal.
   momentary: boolean;
   // Loop 0-8, rack preset 0-127, controller preset 0-127, bank preset 0-7,
-  // function 0-4.
+  // function 0-4, NAM block (its place in the schema), NAM preset 0-127, NAM
+  // function 0-1.
   target: number;
 };
 
@@ -245,9 +276,12 @@ export const FOOTSWITCH_MODES = [
   "View 1",
   "View 2",
   "View 3",
+  "NAMplifire",
 ];
-// The modes from this one on are the views.
+// The modes from this one on are the views; the last one is the NAMplifire
+// view.
 export const FOOTSWITCH_MODE_VIEW_1 = 3;
+export const FOOTSWITCH_MODE_NAM = 6;
 
 // BOSS WAZA Tube Amp Expander: the function is the message's ccNumber.
 export const TAE_FUNCTIONS = [
@@ -267,6 +301,44 @@ export const TAE_RIGS = 10;
 // A Delay message keeps its time in ccValue, in steps of 10 ms.
 export const DELAY_STEP_MS = 10;
 
+// What a NAMplifire message does: its option byte (omni). The values are the
+// bytes the pedal stores: keep the order. The parameter (a block's "on" for
+// the block operations) and the values are kept in the loops bytes: see
+// src/lib/nam.ts.
+export enum NamOp {
+  "load",
+  "presetDown",
+  "presetUp",
+  "blockOff",
+  "blockOn",
+  "blockToggle",
+  "paramSet",
+  // To B when it is A, else to A.
+  "paramToggle",
+  // By B: a value is held at its ends, an enumeration wraps.
+  "paramStep",
+}
+
+export const NamOpToText: Record<NamOp, string> = {
+  [NamOp.load]: "Load preset",
+  [NamOp.presetDown]: "Preset down",
+  [NamOp.presetUp]: "Preset up",
+  [NamOp.blockOff]: "Block off",
+  [NamOp.blockOn]: "Block on",
+  [NamOp.blockToggle]: "Block toggle",
+  [NamOp.paramSet]: "Set value",
+  [NamOp.paramToggle]: "Toggle A/B",
+  [NamOp.paramStep]: "Step",
+};
+
+export const NAM_BLOCK_OPS = [NamOp.blockOff, NamOp.blockOn, NamOp.blockToggle];
+export const NAM_PARAM_OPS = [
+  NamOp.paramSet,
+  NamOp.paramToggle,
+  NamOp.paramStep,
+];
+export const NAM_PRESETS = 128;
+
 export interface IMidiContext {
   output?: MIDIOutput;
   input?: MIDIInput;
@@ -285,7 +357,8 @@ export interface IMidiCommsContext {
   sendRackLoopNames(): void;
   requestControllerPresetIds(): void;
   requestRackPresetIds(): void;
-  // Asks for all three views.
+  // Asks for all the views. A firmware from before the NAMplifire view
+  // answers for the first three only.
   requestViews(): void;
   sendView(view: number, slots: IViewSlot[]): void;
   ping(): void;
@@ -472,6 +545,8 @@ export const MSG_TYPE_DEFAULTS: Partial<
     omni: TAE_STATE_TOGGLE,
     ccValue: 1,
   },
+  // Load preset 1, as the pedal starts a NAM message: every other byte 0.
+  [MsgType.nam]: { omni: NamOp.load },
 };
 
 // The types that send on the message's own MIDI channel.

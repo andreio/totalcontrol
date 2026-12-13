@@ -120,7 +120,7 @@ await t.run(async () => {
   );
   check("the pedal is back to its factory names", (await pedal.name("presets[9].slice(0, 9)")) === "P1" && (await pedal.name("bankNames[1]")) === "B1" && (await pedal.name("rackPresets[9].slice(0, 9)")) === "RP1");
   // Then everything is read again, as at start-up, and the views.
-  await t.until(`__pedal.sent.length >= ${beforeReset} + 9`, 9000);
+  await t.until(`__pedal.sent.length >= ${beforeReset} + 10`, 9000);
   await pedal.settle();
   const reread = await pedal.since(beforeReset + 1);
   const wanted = [
@@ -132,11 +132,12 @@ await t.run(async () => {
     request(REQUEST.REQUEST_VIEW_STATE, 0),
     request(REQUEST.REQUEST_VIEW_STATE, 1),
     request(REQUEST.REQUEST_VIEW_STATE, 2),
+    request(REQUEST.REQUEST_VIEW_STATE, 3),
   ];
-  check("after the reset: preset 0, the ids, rack preset 0, the rack ids, the loop names, the three views", reread.length === 8 && reread.every((bytes, index) => bytes.join() === wanted[index].join()), reread.map((bytes) => bytes.slice(2, -1)));
+  check("after the reset: preset 0, the ids, rack preset 0, the rack ids, the loop names, the four views", reread.length === 9 && reread.every((bytes, index) => bytes.join() === wanted[index].join()), reread.map((bytes) => bytes.slice(2, -1)));
   const waited = await q(`__pedal.sentAt[${beforeReset} + 1] - __pedal.sentAt[${beforeReset}]`);
   check("the pedal gets 2 s before it is asked for anything", waited >= 2000 && waited < 4000, Math.round(waited));
-  check("every request was answered", (await q(`__pedal.answers.slice(-8).map((bytes) => bytes[2]).join()`)) === "0,2,1,3,4,7,7,7", await q(`__pedal.answers.slice(-8).map((bytes) => bytes[2])`));
+  check("every request was answered, but the NAMplifire view's: a firmware with three views", (await q(`__pedal.answers.slice(-8).map((bytes) => bytes[2]).join()`)) === "0,2,1,3,4,7,7,7", await q(`__pedal.answers.slice(-8).map((bytes) => bytes[2])`));
   check(
     "the editor shows the pedal as the reset left it: P0 to P7 in B0, a Scene without a link",
     (await tabNames()).join() === "P0,P1,P2,P3,P4,P5,P6,P7" && (await t.value(ui.input(null, "Short name:"))) === "P0" && (await t.value(ui.input(null, "Bank name:"))) === "B0" && (await ui.chosen(null, "Press again"))?.startsWith("Scene") && (await ui.chosen(ui.quickLink(), "Quick link")) === "None",

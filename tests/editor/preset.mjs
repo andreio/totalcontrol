@@ -1,5 +1,6 @@
 // A preset: its name, its bank's name, Press again, and each of the 14
-// message types with every field and every action. Each Save must send
+// message types before the NAMplifire's (its bytes are in nam.test.ts) with
+// every field and every action. Each Save must send
 // exactly the bytes the firmware expects.
 import { ACTION, LOOP, REQUEST, TYPE, presetWrite, session } from "./lib.mjs";
 
@@ -71,8 +72,8 @@ await t.run(async () => {
   );
   const types = await t.offered(ui.select(m(1), "Type:"));
   check(
-    "the 14 message types",
-    types.join() === "None,Control Change,Program Change,Note,PC Scroll,CC Scroll,Start / Stop,BOSS TAE,Loops,Rack Preset,Delay,Bank,Preset,View",
+    "the 15 message types",
+    types.join() === "None,Control Change,Program Change,Note,PC Scroll,CC Scroll,Start / Stop,BOSS TAE,Loops,Rack Preset,Delay,Bank,Preset,View,NAMplifire",
     types
   );
   const B = ["Program Change", "Control Change", "Loops", "Rack Preset", "Note", "Delay", "Preset", "Rack Preset"];
@@ -266,22 +267,22 @@ await t.run(async () => {
   await set(7, "Low PC:", "21");
   check("Low above High: a warning", await t.says("Low is above High"));
 
-  // ---- preset D: the View message, all six options ------------------------
+  // ---- preset D: the View message, all seven options ----------------------
   await showTab(3, "N003");
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 7; i++) {
     await ui.setType(i, "View");
   }
   const views = await q(`__ui.all(${ui.group(m(1), "View")}, "button").map(__ui.textOf)`);
-  check("a View message offers the six views", views.join() === "Presets,Loops,Rack,View 1,View 2,View 3", views);
+  check("a View message offers the seven views", views.join() === "Presets,Loops,Rack,View 1,View 2,View 3,NAMplifire", views);
   check("and starts at Presets", (await ui.chosen(m(1), "View")) === "Presets");
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 7; i++) {
     await choose(i, "View", views[i - 1]);
   }
-  await save("the View message: Presets, Loops, Rack, View 1, View 2, View 3", {
+  await save("the View message: Presets, Loops, Rack, View 1, View 2, View 3, NAMplifire", {
     index: 3,
     bank: "SONGS",
     name: "N003",
-    messages: [0, 1, 2, 3, 4, 5].map((omni) => ({ type: TYPE.mode, action: press, omni })),
+    messages: [0, 1, 2, 3, 4, 5, 6].map((omni) => ({ type: TYPE.mode, action: press, omni })),
   });
   check("only View messages: the hint that the preset leaves the loops alone", await t.says("this preset leaves the loops alone"));
   await ui.setType(7, "Control Change");

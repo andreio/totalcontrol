@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { IViewSlot, TargetType } from "@/consts";
+import { IViewSlot, NAM_VIEW, TargetType, VIEW_NAMES } from "@/consts";
 import { useMidiCommsContext } from "@/hooks/useMidiComms";
 import { useMidiContext } from "@/hooks/useMidiContext";
 import { useStateContext } from "@/hooks/useStateContext";
@@ -16,8 +16,8 @@ const viewStatus = (slots: IViewSlot[] | undefined) => {
   return used ? `${used} of ${slots.length} set` : "empty";
 };
 
-// The three user views: what each of the 8 footswitches does in View 1, 2
-// and 3. A view is written to the pedal on every change.
+// The views: what each of the 8 footswitches does in View 1, 2 and 3, and in
+// the NAMplifire view. A view is written to the pedal on every change.
 export const ViewsPane = () => {
   const state = useStateContext();
   const { output } = useMidiContext();
@@ -45,7 +45,7 @@ export const ViewsPane = () => {
               value={view.toString()}
               className="h-14 w-36 flex-col transition-colors duration-300"
             >
-              View {view + 1}
+              {VIEW_NAMES[view] ?? `View ${view + 1}`}
               <span className="text-xs font-normal">{viewStatus(slots)}</span>
             </TabsTrigger>
           ))}
@@ -81,7 +81,8 @@ export const ViewsPane = () => {
             <div className="flex items-center gap-3 text-sm">
               <InfoIcon className="size-4 shrink-0" />
               Not read from the pedal yet. The pedal must be connected, with a
-              firmware that has views.
+              firmware that has{" "}
+              {view === NAM_VIEW ? "the NAMplifire view" : "views"}.
               <Button variant="secondary" size="sm" onClick={requestViews}>
                 <MonitorDownIcon />
                 Read
@@ -97,8 +98,18 @@ export const ViewsPane = () => {
         follows bank changes. A Function slot puts bank down, bank up, the
         next view of the flow, tap tempo or Save on a footswitch of its own.
         Save: hold the footswitch to save the loops into the active preset.
-        Momentary, on a Loop or Rack preset slot: the press toggles it, the
-        release toggles it back.
+        Momentary, on a Loop, Rack preset or NAM block slot: the press toggles
+        it, the release toggles it back.
+      </p>
+      <p className="text-xs text-slate-300">
+        The NAMplifire, on the pedal's USB host port: a NAM block slot switches
+        a block on and off, lit while it is on. A NAM preset slot loads that
+        preset of the NAMplifire, lit while it is the NAMplifire's preset. A NAM
+        function slot loads the preset before or after the NAMplifire's. They
+        can be in any view; the NAMplifire view starts with Preset -, Preset +,
+        Comp, Drive, Mod, Delay, Reverb and Tuner, and on the pedal its LEARN
+        assigns what you change on the NAMplifire to the footswitch you press
+        next. For a value of a block, use a preset with a NAMplifire message.
       </p>
       <div className="flex flex-col gap-2 rounded-sm bg-slate-800 p-3 text-sm">
         <p className="flex items-center gap-2">

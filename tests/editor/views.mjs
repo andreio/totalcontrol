@@ -1,6 +1,7 @@
-// The Views pane: it reads the three views; every slot type and target;
-// Momentary on loop and rack slots; each change sends the whole view; a view
-// that was not read can't be overwritten; a firmware without views.
+// The Views pane: it reads the four views (the fake pedal, as firmware 1.2,
+// answers for three: the NAMplifire view stays unread); every slot type and
+// target; Momentary on loop and rack slots; each change sends the whole view;
+// a view that was not read can't be overwritten; a firmware without views.
 import { LINK, MOMENTARY, REQUEST, request, session, viewWrite } from "./lib.mjs";
 
 const t = await session("views");
@@ -14,7 +15,7 @@ const nameOf = (slot) => t.text(`${ui.slot(slot)}.querySelector("span.truncate")
 const placeOf = (slot) => t.text(`${ui.slot(slot)}.querySelector("span.ml-auto")`);
 const tabStatus = (view) => t.text(`${ui.tab(view)}.querySelector("span")`);
 const slotCount = () => q(`__ui.all(document.querySelector("[role=tabpanel][data-state=active]"), "[role=group]").length`);
-const viewRequests = [0, 1, 2].map((view) => request(REQUEST.REQUEST_VIEW_STATE, view));
+const viewRequests = [0, 1, 2, 3].map((view) => request(REQUEST.REQUEST_VIEW_STATE, view));
 
 await t.run(async () => {
   await t.open();
@@ -24,10 +25,11 @@ await t.run(async () => {
 
   // ---- reading -------------------------------------------------------------
   let sent = await pedal.since(mark);
-  check("opening the pane asks for the three views", sent.length === 3, sent.length);
+  check("opening the pane asks for the four views", sent.length === 4, sent.length);
   viewRequests.forEach((want, view) => checkBytes(`the request for view ${view + 1}`, sent[view], want));
   check("View 1 is the pedal's default: all 8 set", (await tabStatus(0)) === "8 of 8 set", await tabStatus(0));
   check("Views 2 and 3 are empty", (await tabStatus(1)) === "empty" && (await tabStatus(2)) === "empty");
+  check("a firmware with three views leaves the NAMplifire view unread", (await t.text(ui.tab(3))).startsWith("NAMplifire") && (await tabStatus(3)) === "not read", await t.text(ui.tab(3)));
   check("View 1 shows 8 footswitches", (await slotCount()) === 8);
   const shown = [];
   for (let slot = 1; slot <= 8; slot++) {
@@ -60,7 +62,7 @@ await t.run(async () => {
     checkBytes(`${what}: the whole view`, sent.at(-1), viewWrite(1, slots));
   };
   const types = await t.offered(typeOf(1));
-  check("the slot types", types.join() === "None,Loop,Rack preset,Preset,Bank preset,Function", types);
+  check("the slot types", types.join() === "None,Loop,Rack preset,Preset,Bank preset,Function,NAM block,NAM preset,NAM function", types);
 
   // Loops
   await change("slot 1, Loop", 1, [LINK.loop, 0], () => t.pick(typeOf(1), "Loop"));
@@ -152,7 +154,7 @@ await t.run(async () => {
   await ui.pane("Views");
   await pedal.settle();
   sent = await pedal.since(mark);
-  check("the pane opened again asks for the three views again", sent.length === 3 && sent.every((bytes, view) => bytes.join() === viewRequests[view].join()), sent);
+  check("the pane opened again asks for the four views again", sent.length === 4 && sent.every((bytes, view) => bytes.join() === viewRequests[view].join()), sent);
   check("and shows what the pedal has now", (await tabStatus(2)) === "1 of 8 set", await tabStatus(2));
   await t.click(ui.tab(2));
   check(
@@ -188,7 +190,7 @@ await t.run(async () => {
   await t.click(ui.button(`document.querySelector("[role=tabpanel][data-state=active]")`, "Read"));
   await pedal.settle();
   sent = await pedal.since(mark);
-  check("Read asks for the three views", sent.length === 3 && sent.every((bytes, view) => bytes.join() === viewRequests[view].join()), sent);
+  check("Read asks for the four views", sent.length === 4 && sent.every((bytes, view) => bytes.join() === viewRequests[view].join()), sent);
   check("and View 2 shows", (await tabStatus(1)) === "1 of 8 set" && (await slotCount()) === 8 && (await t.text(targetOf(3))) === "L6.REVERB", await tabStatus(1));
 
   // ---- the pane opened before the pedal is there -----------------------------
@@ -197,11 +199,11 @@ await t.run(async () => {
   await t.sleep(700);
   check("without a pedal the views read \"not read\" and nothing is sent", (await tabStatus(0)) === "not read" && (await pedal.count()) === 0);
   await q("__pedal.plug()");
-  await t.until(`__pedal.sent.filter((bytes) => bytes[2] === 11).length >= 3`);
+  await t.until(`__pedal.sent.filter((bytes) => bytes[2] === 11).length >= 4`);
   await pedal.settle();
   check("when the pedal appears the pane reads the views", (await tabStatus(0)) === "8 of 8 set" && (await tabStatus(1)) === "empty", await tabStatus(0));
   await t.started();
-  check("each view was asked once", (await pedal.sent()).filter((bytes) => bytes[2] === REQUEST.REQUEST_VIEW_STATE).length === 3);
+  check("each view was asked once", (await pedal.sent()).filter((bytes) => bytes[2] === REQUEST.REQUEST_VIEW_STATE).length === 4);
 
   // ---- a firmware without views --------------------------------------------
   await t.open({
@@ -213,7 +215,7 @@ await t.run(async () => {
   await ui.pane("Views");
   await t.sleep(600);
   sent = await pedal.since(mark);
-  check("firmware 1.1 is asked for the three views", sent.length === 3, sent.length);
+  check("firmware 1.1 is asked for the four views", sent.length === 4, sent.length);
   check("it never answers: all three read \"not read\"", (await tabStatus(0)) === "not read" && (await tabStatus(1)) === "not read" && (await tabStatus(2)) === "not read");
   check("no slots, and the pane says why", (await slotCount()) === 0 && (await t.says("a firmware that has views")));
   for (const view of [1, 2]) {
@@ -223,6 +225,6 @@ await t.run(async () => {
   mark = await pedal.count();
   await t.click(ui.button(`document.querySelector("[role=tabpanel][data-state=active]")`, "Read"));
   await t.sleep(300);
-  check("Read asks again, and nothing breaks", (await pedal.since(mark)).length === 3 && (await tabStatus(0)) === "not read");
+  check("Read asks again, and nothing breaks", (await pedal.since(mark)).length === 4 && (await tabStatus(0)) === "not read");
   check("nothing was written", (await pedal.sent()).every((bytes) => bytes[2] !== REQUEST.SEND_VIEW_STATE));
 });

@@ -14,13 +14,15 @@ import {
   TargetTypeToText,
   VIEW_SLOT_TYPES,
 } from "@/consts";
+import { shipped } from "@/editor/amplifire/store";
 import { useStateContext } from "@/hooks/useStateContext";
+import { namBlocks } from "@/lib/nam";
 import { cn, targetName, targetPlace } from "@/lib/utils";
 import { TargetIcon, TargetSelect } from "../targetSelect";
 
 // One look per kind, as on the pedal: a loop is framed in the pedal's green,
 // a rack preset in its cream, a preset and a function are plain tiles, an
-// empty slot a dashed outline.
+// empty slot a dashed outline. The NAMplifire's are framed in amber.
 const TILE: Record<TargetType, string> = {
   [TargetType.none]: "border-dashed border-slate-400 bg-transparent",
   [TargetType.loop]: "border-lime-400 bg-lime-950/60",
@@ -28,7 +30,17 @@ const TILE: Record<TargetType, string> = {
   [TargetType.preset]: "border-slate-950 bg-slate-800",
   [TargetType.bankPreset]: "border-slate-950 bg-slate-800",
   [TargetType.function]: "border-slate-950 bg-slate-800",
+  [TargetType.namBlock]: "border-amber-400 bg-amber-950/50",
+  [TargetType.namPreset]: "border-amber-400 bg-amber-950/50",
+  [TargetType.namFunction]: "border-amber-400 bg-amber-950/50",
 };
+
+// The target a slot starts with when its type is chosen: the first block
+// that can be switched for a NAM block, else 0.
+const firstTarget = (type: TargetType) =>
+  type === TargetType.namBlock
+    ? namBlocks(shipped())[0]?.block.index ?? 0
+    : 0;
 
 // A slot of a view as one tile: the footswitch, what the pedal shows on it,
 // and the type and target it is set to.
@@ -67,7 +79,9 @@ export const ViewSlot = ({
             isEmpty && "font-normal text-slate-400"
           )}
         >
-          {isEmpty ? "Empty" : targetName(slot.type, slot.target, state)}
+          {isEmpty
+            ? "Empty"
+            : targetName(slot.type, slot.target, state, shipped())}
         </span>
         <span className="ml-auto shrink-0 text-xs text-slate-400">
           {targetPlace(slot.type, slot.target)}
@@ -80,7 +94,7 @@ export const ViewSlot = ({
           onValueChange={(value) =>
             onChange({
               type: +value,
-              target: 0,
+              target: firstTarget(+value),
               momentary: slot.momentary && MOMENTARY_TYPES.includes(+value),
             })
           }
