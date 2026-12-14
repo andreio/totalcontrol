@@ -51,11 +51,12 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "Plexi 50 prototype",
+    version: "Plexi 50 / Blackface Super prototype",
     unreleased: true,
-    summary: "A private DSP2 audition build replaces NAM playback with a jumpered 50-watt amp.",
+    summary: "A private DSP2 audition build replaces NAM playback with two circuit models.",
     changes: [
-      feature("Virtual mains", "Compare 120 V and 90 V using model slots 6 and 10. Your saved captures are unchanged."),
+      feature("Blackface Super", "Model slot 1 plays the dry Super Reverb Vibrato channel. Your cabinet selection stays the same."),
+      feature("Plexi 50", "Compare 120 V and 90 V using model slots 6 and 10. Your saved captures are unchanged."),
     ],
   },
   {
