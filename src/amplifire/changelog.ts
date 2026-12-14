@@ -51,6 +51,14 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "Plexi 50 prototype",
+    unreleased: true,
+    summary: "A private DSP2 audition build replaces NAM playback with a jumpered 50-watt amp.",
+    changes: [
+      feature("Virtual mains", "Compare 120 V and 90 V using model slots 6 and 10. Your saved captures are unchanged."),
+    ],
+  },
+  {
     version: "1.3.1",
     date: "2026-12-12",
     summary: "More room: a lower DSP load and free memory for what comes next; Positions for the chorus and the flanger; every preset by foot on a 6.",
