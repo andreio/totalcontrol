@@ -95,7 +95,11 @@ export function getChain(): Chain {
 
 export function useView() {
   const s = getSession();
-  return React.useSyncExternalStore(s.subscribe, s.getView);
+  const view = React.useSyncExternalStore(s.subscribe, s.getView);
+  // Polling must still follow the pedal's actual preset until the user saves.
+  return React.useMemo(() => view.emptyTarget === null ? view : {
+    ...view, preset: view.emptyTarget, currentEmpty: true, stored: null,
+  }, [view]);
 }
 
 /** One parameter's raw value. */

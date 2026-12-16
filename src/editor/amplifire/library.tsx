@@ -167,13 +167,18 @@ function Presets() {
   const [ask, setAsk] = React.useState<React.ComponentProps<typeof AskDialog>["ask"]>(null);
   const list = view.presets;
   const edited = view.flags.has("edited");
+  const canSelect = (slot: Slot) => editable && !view.presetBusy && (slot.state === "ok" || slot.state === "empty");
   const load = (k: number) => {
+    if (list?.[k]?.state === "empty") {
+      void s.selectPreset(k);
+      return;
+    }
     if (k === view.preset && !edited) return;
     const ask = view.currentEmpty
       ? `Slot ${view.preset + 1} is empty: what is on screen is not stored there. Load preset ${k + 1} anyway?`
       : `Preset ${view.preset + 1} has changes that are not stored. Load preset ${k + 1} anyway?`;
     if (edited && !confirm(ask)) return;
-    void s.loadPreset(k);
+    void s.selectPreset(k);
   };
   if (!list) return <p className="px-2 py-6 text-center text-[13px] text-slate-500">Reading the presets...</p>;
   const used = list.filter((x) => x.state !== "empty").length;
@@ -206,13 +211,14 @@ function Presets() {
               k={k}
               slot={slot}
               current={k === view.preset}
-              onOpen={slot.state === "ok" && editable ? () => load(k) : undefined}
+              onOpen={canSelect(slot) ? () => load(k) : undefined}
+              title={slot.state === "empty" ? "Keep the current sound and select this slot for saving in the editor" : undefined}
               extra={k === view.preset && edited && view.transport !== "simulated pedal" ? <span title="Changed since loaded or stored" className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-400" /> : undefined}
             >
               <RowMenu>
-                <DropdownMenuItem disabled={!editable || slot.state !== "ok"} onSelect={() => load(k)}>
+                <DropdownMenuItem disabled={!canSelect(slot)} onSelect={() => load(k)}>
                   <FolderUp />
-                  Load
+                  {slot.state === "empty" ? "Select empty slot" : "Load"}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={!editable}
@@ -416,7 +422,14 @@ function Models() {
   const s = getSession();
   const view = useView();
   const editable = useEditable();
-  const { param, value } = useBankParam("nam");
+  const { param, value: slotNumber } = useBankParam("nam");
+  const engine = s.schema.param("nam.engine");
+  const value = useParam(engine?.index) === 0 ? slotNumber : undefined;
+  const selectModel = (k: number) => {
+    if (!param) return;
+    s.setParam(param.index, k);
+    if (engine) s.setParam(engine.index, 0);
+  };
   const [ask, setAsk] = React.useState<React.ComponentProps<typeof AskDialog>["ask"]>(null);
   const [file, setFile] = React.useState<File | null>(null);
   const [prefer, setPrefer] = React.useState<number | undefined>();
@@ -459,7 +472,7 @@ function Models() {
               current={k === value}
               text={side ? sideText(s.schema, list, k) : undefined}
               title={side ? `Taken by room IR ${side.place + 1} (its ${SIDE_NAMES[side.side]} side): see Room IRs` : undefined}
-              onOpen={param && editable && slot.state === "ok" ? () => s.setParam(param.index, k) : undefined}
+              onOpen={param && editable && slot.state === "ok" ? () => selectModel(k) : undefined}
               extra={
                 <span className="ml-auto flex shrink-0 items-center gap-2 text-[11px]">
                   {h && <span className="text-slate-500">{modelKind(h.channels)}</span>}
@@ -468,7 +481,7 @@ function Models() {
               }
             >
               <RowMenu>
-                <DropdownMenuItem disabled={!editable || !param || slot.state !== "ok"} onSelect={() => param && s.setParam(param.index, k)}>
+                <DropdownMenuItem disabled={!editable || !param || slot.state !== "ok"} onSelect={() => selectModel(k)}>
                   <FolderUp />
                   Use in this preset
                 </DropdownMenuItem>

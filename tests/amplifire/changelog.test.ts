@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CHANGELOG, CHANGE_GROUPS, dateText, grouped } from "../../src/amplifire/changelog.ts";
+import { NAM_VERSION } from "../../src/amplifire/firmwareManifest.ts";
+import { renderReleaseNotes } from "../../src/namplifire/releaseNotes.ts";
 
 const cmp = (a: string, b: string) => {
   const [x, y] = [a.split(".").map(Number), b.split(".").map(Number)];
@@ -37,6 +39,24 @@ test("the groups: New, then Fixed, as the owner named them; an empty one left ou
   assert.deepEqual(grouped(CHANGELOG.find((r) => r.version === "1.1.2")!).map((g) => g.heading), ["New"]);
 });
 
+test("public notes distinguish previews from available firmware without internal release commentary", () => {
+  const html = renderReleaseNotes();
+  assert.doesNotMatch(html, /release blocker|release-blocker|worst-case frame allowance|on hold/i);
+  const entries = html.split('<details class="release"').slice(1);
+  assert.equal(entries.length, CHANGELOG.length);
+  for (const [i, release] of CHANGELOG.entries()) {
+    const entry = entries[i];
+    assert.equal(entry.includes("release-status available"), release.version === NAM_VERSION);
+    assert.equal(entry.includes("release-status unreleased"), !!release.unreleased);
+    if (release.unreleased) assert.notEqual(release.version, NAM_VERSION);
+    assert.equal((entry.match(/<h4>/g) ?? []).length, grouped(release).length);
+  }
+});
+
+test("public notes do not link to or advertise source archives", () => {
+  assert.doesNotMatch(renderReleaseNotes(), /-source\.zip|source downloads|source ZIPs|show GPL evidence/i);
+});
+
 test("each change: a short name, one short plain sentence, no word of the firmware's inside", () => {
   for (const r of CHANGELOG)
     for (const c of r.changes) {
@@ -50,6 +70,7 @@ test("each change: a short name, one short plain sentence, no word of the firmwa
 
 test("no fact lost: what the entries said before the rewrite, each still said", () => {
   const facts: Record<string, RegExp[]> = {
+    "1.4.0": [/MicroPitch.*fully wet/, /Picking dynamics.*two controls/, /Circular.*diffusion/, /Plexi 50/, /Blackface Super/, /AC30 Top Boost/, /Room IR.*dry signal/],
     "1.3.0": [
       /different amp profiles.*quicker/, /one silent gap of about 88 ms/, /preset and its amp change together/,
       /missing or damaged amp profile, or a change of Room response, no longer silences the amp/,
@@ -78,5 +99,5 @@ test("no fact lost: what the entries said before the rewrite, each still said", 
     "1.0.0": [/Room IR/, /room's response/, /Doubler/, /FX loop/, /Preset, Stomp and Hybrid, including A\/B preset switching/, /trim and blend/],
   };
   for (const [v, list] of Object.entries(facts)) for (const re of list) assert.match(text(v), re, `${v}: ${re}`);
-  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.3.1", "1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
+  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.4.0", "1.3.1", "1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
 });

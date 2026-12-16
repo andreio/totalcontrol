@@ -56,6 +56,7 @@ function missingText(bank: "cab" | "nam", view: ReturnType<typeof useView>): str
 
 function Warnings() {
   const view = useView();
+  const ampEngine = useParam(getSession().schema.param("nam.engine")?.index);
   const meters = useMeters();
   const off = useLimitsOff();
   // the table's counters as last read (the chain and Diagnostics read it): no reads of its own
@@ -72,6 +73,7 @@ function Warnings() {
   }
   if (off) items.push({ text: "Load limits are off: too much switched on breaks the sound.", level: "info" });
   for (const f of view.flags) {
+    if (f === "nam_missing" && ampEngine !== 0) continue;
     const bank = f === "cab_missing" ? "cab" : f === "nam_missing" ? "nam" : null;
     if (bank) items.push({ text: missingText(bank, view), level: "warn" });
     else if (f === "flash_off") items.push({ ...FLAG_TEXT[f], text: flashOffText(view.flash) });
@@ -206,14 +208,16 @@ function StoreButtons() {
   const standalone = useStandaloneEditor();
   const s = getSession();
   const view = useView();
-  const editable = useEditable();
+  const editable = useEditable() && !view.presetBusy;
   const [to, setTo] = React.useState("");
   const [naming, setNaming] = React.useState<string | null>(null);
   const edited = view.flags.has("edited");
   const storing = view.preset;
   return (
     <div className="af-save-actions flex items-center gap-2">
-      {view.transport === "simulated pedal" ? null : edited ? (
+      {view.emptyTarget !== null ? (
+        <span className="text-[12px] text-amber-300">Current sound · {standalone ? "Save" : "Store"} here in the editor</span>
+      ) : view.transport === "simulated pedal" ? null : edited ? (
         <span className="flex items-center gap-1.5 text-[12px] text-amber-300">
           <span className="size-1.5 rounded-full bg-amber-400" />
           {standalone ? "Unsaved changes" : "Not stored"}
@@ -345,7 +349,7 @@ export function PresetBar() {
           <PresetName />
         </div>
         <div className="af-b-preset"><BPreset /></div>
-        <StoreButtons />
+        <StoreButtons key={view.preset} />
       </>}
       <div className="af-preset-status ml-auto flex items-center gap-3">
         {view.jobs.length > 0 && <div className="w-56"><JobBar job={view.jobs[0]} /></div>}
@@ -360,14 +364,15 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
   const s = getSession();
   const [advanced] = useAdvanced();
   const standalone = useStandaloneEditor();
+  const demoVersion = view.transport === "simulated pedal" && view.hello?.firmware.join(".");
+  const badge = demoVersion ? `Demo firmware ${demoVersion}` : `This editor offers NAM firmware ${NAM_VERSION}`;
   return (
     <div className={cn("flex flex-col gap-2", standalone && "nam-header-stack")}>
       <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-slate-800 pb-3", standalone && "nam-header")}>
         {standalone ? (
-          <div className="nam-brand" aria-label={`NAMplifire editor, firmware ${NAM_VERSION}`}>
+          <div className="nam-brand" aria-label={`NAMplifire editor, ${badge}`}>
             <span className="nam-wordmark"><span>NAM</span>plifire</span>
-            {/* the firmware this editor offers (firmwareManifest.ts), on the logo */}
-            <span className="nam-version" title={`This editor offers NAM firmware ${NAM_VERSION}`}>{NAM_VERSION}</span>
+            <span className="nam-version" title={badge}>{demoVersion || NAM_VERSION}</span>
           </div>
         ) : <Identity />}
           <nav aria-label="AmpliFIRE views" className="af-navigation flex flex-wrap gap-1">

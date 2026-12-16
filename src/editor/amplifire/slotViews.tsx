@@ -11,6 +11,7 @@ import { cabFromRecordBody, joinCabRecords, type Cab, FLAG_LEFT, FLAG_RIGHT, FLA
 import { responseDb } from "@/amplifire/response";
 import { AMP_TONE, ampToneSections, logFreqs, sectionsDb, type Band } from "@/amplifire/eq";
 import type { ChainUnit } from "@/amplifire/chain";
+import { isCircuitKey } from "@/amplifire/circuit";
 import type { SchemaParam } from "@/amplifire/schema";
 import { decodeHead, modelKind, type NamHead } from "@/amplifire/models";
 import { placeText } from "@/amplifire/room";
@@ -27,7 +28,7 @@ const INPUT_LEVEL = "nam_set.in_dbu";
 
 /** Which slot a block plays: a list of the bank's slots with their names (the Room IR: its
  * places, by the response in each). */
-export function SlotPicker({ unit }: { unit: ChainUnit }) {
+export function SlotPicker({ unit, label: accessibleLabel }: { unit: ChainUnit; label?: string }) {
   const s = getSession();
   const view = useView();
   const editable = useEditable();
@@ -46,7 +47,7 @@ export function SlotPicker({ unit }: { unit: ChainUnit }) {
   };
   return (
     <Select value={String(raw)} disabled={!editable} onValueChange={(v) => s.setParam(slot.param.index, Number(v))}>
-      <SelectTrigger className="h-8 w-56 bg-slate-900 text-[13px]" aria-label={slot.param.name}>
+      <SelectTrigger className="h-8 w-56 bg-slate-900 text-[13px]" aria-label={accessibleLabel ?? slot.param.name}>
         <SelectValue>{label(raw)}</SelectValue>
       </SelectTrigger>
       <SelectContent className="max-h-80">
@@ -257,10 +258,11 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
       <div className="af-tone-curve">{standalone && <span className="nam-curve-label">Tone response</span>}<ToneCurve height={standalone ? 80 : 96} /></div>
       <div className="af-amp-panel flex flex-wrap items-end justify-between gap-4 border-y border-slate-800 py-4">
         {knobs.map((k) =>
-          k.target ? (
+          k.target && !isCircuitKey(k.target.key) ? (
             <Knob key={k.ref.key} param={k.target} size="lg" label={k.name} />
           ) : (
-            <div key={k.ref.key} className="flex flex-col items-center gap-1 opacity-40" title={`${k.name} is not assigned (Setup, Knobs)`}>
+            <div key={k.ref.key} className="flex flex-col items-center gap-1 opacity-40"
+              title={k.target ? `${k.name} controls ${k.target.name} on a built-in amp` : `${k.name} is not assigned (Setup, Knobs)`}>
               <div className="size-[76px] rounded-full border border-dashed border-slate-700" />
               <span className="text-[12px] text-slate-500">{k.name}</span>
             </div>

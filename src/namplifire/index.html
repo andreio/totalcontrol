@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#171a18" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23222323'/%3E%3Cpath d='M8 24V8h4l8 13V8h4v16h-4L12 11v13z' fill='%23ed7a6a'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./landing.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB browser editor for Atomic AmpliFIRE 12 and 6. AmpliFIRE 3 support is coming soon.","applicationCategory":"MultimediaApplication","operatingSystem":"Atomic AmpliFIRE 12 and 6; editor in desktop Chrome or Edge","softwareVersion":"1.3.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"Andrei Oprea"},"featureList":["NAM A2-Full and A2-Lite amp captures at 48 kHz","Mono and stereo cabinet impulse responses","12 drive models","Tremolo, harmonic tremolo, phaser and Uni-Vibe","Rotary speaker and micropitch Doubler","128 presets","USB editor, backups and firmware installer"]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB browser editor for Atomic AmpliFIRE 12 and 6. AmpliFIRE 3 support is coming soon.","applicationCategory":"MultimediaApplication","operatingSystem":"Atomic AmpliFIRE 12 and 6; editor in desktop Chrome or Edge","softwareVersion":"__NAM_VERSION__","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"Andrei Oprea"},"featureList":["NAM A2-Full and A2-Lite amp captures at 48 kHz","Mono and stereo cabinet impulse responses","12 drive models","Tremolo, harmonic tremolo, phaser and Uni-Vibe","Rotary speaker and micropitch Doubler","128 presets","USB editor, backups and firmware installer"]}</script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -28,14 +28,14 @@
         <a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu <span aria-hidden="true">+</span></button>
         <nav id="site-nav" aria-label="Main navigation">
-          <a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
+          <a href="#version-14">Inside 1.4</a><a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
         </nav>
         <a class="button button-small" href="%BASE_URL%editor/">Open editor</a>
       </div>
     </header>
     <main id="main">
       <section class="hero wrap" aria-labelledby="hero-title">
-        <div class="hero-topline"><p class="eyebrow">Independent firmware. Standalone editor.</p><a class="release-link" href="#new-fx">Inside 1.3 <span aria-hidden="true">/</span> New effects</a></div>
+        <div class="hero-topline"><p class="eyebrow">Independent firmware. Standalone editor.</p><a class="release-link" href="#version-14">New in 1.4 <span aria-hidden="true">/</span> Three circuit amps</a></div>
         <div class="hero-copy">
           <h1 id="hero-title">Your AmpliFIRE.<br /><span>Ready for a bigger stage.</span></h1>
           <div class="hero-intro">
@@ -43,12 +43,18 @@
             <p class="hero-latency"><strong>0.46 ms latency.</strong> About a quarter of the latency of other devices running at 2 ms or more.</p>
             <div class="hero-actions"><a class="button" href="%BASE_URL%editor/">Open editor</a><a class="text-link" href="#explore">Take a look inside</a></div>
             <p class="small-note">Free to use. AmpliFIRE 12 &amp; 6.<br /> Chrome or Edge on your computer.</p>
+            <form class="hero-support" action="https://www.paypal.com/donate" method="post" target="_top">
+              <span>Support NAMplifire</span>
+              <input type="hidden" name="hosted_button_id" value="__PAYPAL_BUTTON_ID__" />
+              <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" width="92" height="26" name="submit" alt="Donate with PayPal" title="Donate with PayPal" />
+              <img alt="" src="https://www.paypal.com/en_US/i/scr/pixel.gif" width="1" height="1" hidden />
+            </form>
           </div>
         </div>
         <figure class="hero-editor">
           <div class="frame-label"><span>The NAMplifire editor</span><span>Your amps. Your effects. Your sound.</span><button id="preview-motion" type="button" hidden>Pause previews</button></div>
           <button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the full NAMplifire editor screenshot">
-            <img src="%BASE_URL%images/landing/editor.webp" alt="The NAMplifire editor with its preset library, colour-coded signal path and red NAM amp control panel" width="1800" height="1270" fetchpriority="high" />
+            <img src="%BASE_URL%images/landing/editor.webp" alt="The NAMplifire editor with its preset library, colour-coded signal path and red NAM amp control panel" width="1440" height="1000" fetchpriority="high" />
             <span class="zoom-label">View full size <span aria-hidden="true">+</span></span>
           </button>
           <figcaption>Actual editor, recorded in demo mode. Silent previews; explore the controls yourself without connecting a pedal.</figcaption>
@@ -59,6 +65,51 @@
           <div><strong>Stereo</strong><span>Cabinet IRs &amp; effects</span></div>
           <div><strong>0.46 ms</strong><span>Signal-path latency</span></div>
           <div><strong>2 × 400 MHz</strong><span>Dual SHARC DSPs</span></div>
+        </div>
+      </section>
+
+      <section id="version-14" class="section amp-showcase" aria-labelledby="amps-title">
+        <div class="wrap">
+          <div class="section-intro">
+            <div><p class="eyebrow"><span class="release-tag">New in 1.4</span> Amp selection</p>
+              <h2 id="amps-title">Three circuit amps.<br /><span class="muted">No capture slots needed.</span></h2>
+            </div>
+            <p>Choose a circuit or a NAM capture in the same Amp block. Switch channels, turn the knobs and keep your cabinet. Each preset remembers your choice.</p>
+          </div>
+          <div class="amp-lineup">
+            <article>
+              <h3>Plexi 50</h3>
+              <p>Jump the Bright and Normal inputs, blend both volumes and vary the virtual mains from 85 to 125 V.</p>
+              <button type="button" class="screenshot-button" data-zoom aria-label="Enlarge Plexi 50 preview">
+                <img src="%BASE_URL%images/landing/plexi.webp" width="1184" height="548" loading="lazy" alt="Gold Plexi 50 panel with a virtual mains dial and jumped input jacks" />
+              </button>
+            </article>
+            <article>
+              <h3>Super 40</h3>
+              <p>Try the blackface circuit’s Vibrato and Normal channels. Flip Bright to bring out the pick attack.</p>
+              <button type="button" class="screenshot-button" data-zoom aria-label="Enlarge Super 40 preview">
+                <img src="%BASE_URL%images/landing/super.webp" width="1184" height="606" loading="lazy" alt="Super 40 blackface panel with Bright switch and two channels" />
+              </button>
+            </article>
+            <article>
+              <h3>AC30 Top Boost</h3>
+              <p>Plug into Brilliant for more bite or switch to Normal. Turn up Tone Cut to take the edge off.</p>
+              <button type="button" class="screenshot-button" data-zoom aria-label="Enlarge AC30 Top Boost preview">
+                <img src="%BASE_URL%images/landing/ac30.webp" width="1184" height="596" loading="lazy" alt="AC30 Top Boost panel with Brilliant and Normal inputs and Tone Cut" />
+              </button>
+            </article>
+          </div>
+          <div class="mod-line">
+            <div><span class="effect-label gold">Also in 1.4</span><h3>Beyond the amp</h3></div>
+            <ul>
+              <li>MicroPitch<span>Set pitch and delay separately on two voices, with feedback, modulation and a fully wet mix.</span></li>
+              <li>Picking dynamics<span>Control two settings with your pick attack. Reverse either range to duck an effect.</span></li>
+              <li>Circular &amp; Pan<span>Soften each trip around Circular’s feedback loop or repeat a clean stereo pair with Pan.</span></li>
+              <li>17 block presets<span>Start with six delay, seven reverb and four MicroPitch programs. Edit them and save them with your rig.</span></li>
+              <li>Hardware panels<span>Change models to see a different enclosure and controls, from a wah treadle to a tape echo.</span></li>
+            </ul>
+          </div>
+          <p class="preview-status"><a href="%BASE_URL%editor/">Open the editor</a> to install 1.4 from the Firmware tab or choose “Open demo” to try it without a pedal. <a href="#changelog">Read the release notes</a>.</p>
         </div>
       </section>
 
@@ -84,7 +135,7 @@
       </section>
 
       <section id="new-fx" class="section new-section wrap" aria-labelledby="new-title">
-        <div class="section-intro"><div><p class="eyebrow"><span class="release-tag">Firmware 1.3</span> More to play</p><h2 id="new-title">A little movement.<br />A lot of dimension.</h2></div><p>Give a lead more width, make clean chords shimmer or set a riff in motion. Explore the Doubler, four modulation effects and a rotary speaker that moves from a gentle swirl to a driven whirl.</p></div>
+        <div class="section-intro"><div><p class="eyebrow">Modulation &amp; stereo</p><h2 id="new-title">A little movement.<br />A lot of dimension.</h2></div><p>Give a lead more width, make clean chords shimmer or set a riff in motion. Explore the Doubler, four modulation effects and a rotary speaker that moves from a gentle swirl to a driven whirl.</p></div>
         <div class="fx-stories">
           <article class="fx-story"><div class="story-heading"><span class="effect-label blue">Doubler / Micropitch</span><h3>Make room for another you.</h3><p>Give rhythm parts more weight and leads a wider stereo presence. Go from subtle double-tracking to the lush shimmer of micropitch.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Doubler controls"><img src="%BASE_URL%images/landing/doubler.webp" alt="Doubler controls with two voices detuned by plus and minus nine cents" width="1400" height="759" loading="lazy" /></button></article>
           <article class="fx-story"><div class="story-heading"><span class="effect-label teal">Rotary speaker</span><h3>Put the room in motion.</h3><p>Let clean chords drift through a slow swirl, then build to a fast, swirling lead. Add grit for a rougher edge and hear the movement spread across the stereo field.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Rotary controls"><img src="%BASE_URL%images/landing/rotary.webp" alt="Rotary speaker visualisation with horn and drum, speed controls, drive and stereo mix" width="1400" height="1172" loading="lazy" /></button></article>

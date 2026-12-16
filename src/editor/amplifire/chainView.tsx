@@ -40,6 +40,7 @@ import { chooseEnum } from "./controls";
 import { LoopPill } from "./loopView";
 import { panState, panText, pansOf } from "@/amplifire/pan";
 import { blockColour, useStandaloneEditor } from "./presentation";
+import { hardwareFor } from "./hardware";
 
 /** Where a level sits on a meter's bar (-60 dB to full scale). */
 const meterShare = barShare;
@@ -121,7 +122,7 @@ function MeterPair({ which, labels }: { which: "in" | "out"; labels: [string, st
   );
 }
 
-function UnitLed({ unit, on, held = false }: { unit: ChainUnit; on: boolean; held?: boolean }) {
+function UnitLed({ unit, on, held = false, label }: { unit: ChainUnit; on: boolean; held?: boolean; label: string }) {
   const s = getSession();
   const editable = useEditable();
   const standalone = useStandaloneEditor();
@@ -136,7 +137,7 @@ function UnitLed({ unit, on, held = false }: { unit: ChainUnit; on: boolean; hel
         data-state={state}
         disabled={!editable}
         aria-pressed={on}
-        aria-label={`${unit.block.name} ${on ? held ? "on, held off by DSP load" : "on" : "off"}`}
+        aria-label={`${label} ${on ? held ? "on, held off by DSP load" : "on" : "off"}`}
         title={!on ? "Bypassed: click to switch on" : held ? "Enabled but held off by DSP load: click to bypass" : "Active: click to bypass"}
         onClick={(e) => {
           e.stopPropagation();
@@ -153,7 +154,7 @@ function UnitLed({ unit, on, held = false }: { unit: ChainUnit; on: boolean; hel
       type="button"
       disabled={!editable}
       aria-pressed={on}
-      aria-label={`${unit.block.name} ${on ? "on" : "off"}`}
+      aria-label={`${label} ${on ? "on" : "off"}`}
       title={on ? "On: click to bypass" : "Bypassed: click to switch on"}
       onClick={(e) => {
         e.stopPropagation();
@@ -237,7 +238,7 @@ function ActsAfter({ unit }: { unit: ChainUnit }) {
   const standalone = useStandaloneEditor();
   return (
     <span className={cn("af-unit-routing text-[10px] leading-tight text-slate-500", !unit.slot && "mt-auto")}>
-      {standalone ? "after " : "acts after the "}{getChain().units.find((x) => x.block === after)?.slot?.bank === "nam" ? "amp" : (after.short || after.name).toLowerCase()}
+      {standalone ? "after " : "acts after the "}{after.id === "nam" ? "amp" : (after.short || after.name).toLowerCase()}
     </span>
   );
 }
@@ -315,8 +316,14 @@ function Unit({
   const on = useParam(unit.on?.index) !== 0 || !unit.on;
   const changed = useBlockChanged(unit.block);
   const run = useBlockRun(unit.block);
-  const isAmp = unit.slot?.bank === "nam";
-  const name = standalone
+  const isAmp = unit.block.id === "nam";
+  const engine = isAmp ? getSession().schema.param("nam.engine") : undefined;
+  const selectedEngine = useParam(engine?.index);
+  const circuit = selectedEngine ? engine?.values[selectedEngine] : undefined;
+  const model = useParam(unit.chooser?.index);
+  const panel = !circuit && unit.chooser && hardwareFor(unit.block, unit.chooser.values[model]);
+  const identity = circuit ? `Amp · ${circuit}` : unit.block.name;
+  const name = engine ? "Amp" : standalone
     ? ({ gate: "Gate", comp: "Comp", nam: "Amp", cab: "Cab", room: "Room", loop: "Loop", tri: "Tri", out: "Out" } as Record<string, string>)[unit.block.id] ?? unit.block.short ?? unit.block.name
     : unit.block.short || unit.block.name;
   // Reserve room for the chooser's longest label so changing models does not move the chain.
@@ -341,9 +348,11 @@ function Unit({
             </React.Fragment>
           ))}
         </span>
-        {!standalone && <span className="flex h-[14px] items-center"><UnitLed unit={unit} on={on} /></span>}
+        {!standalone && <span className="flex h-[14px] items-center"><UnitLed unit={unit} on={on} label={identity} /></span>}
       </div>
-      {unit.chooser ? (
+      {circuit ? (
+        <span className="af-unit-detail mt-auto whitespace-nowrap text-[11px] text-slate-200">{circuit}</span>
+      ) : unit.chooser && !engine ? (
         <UnitChooser unit={unit} />
       ) : unit.slot ? (
         <>
@@ -356,7 +365,7 @@ function Unit({
       ) : unit.block.id === "out" ? (
         <PanMark />
       ) : null}
-      {standalone && <UnitLed unit={unit} on={on} held={!!run.kept} />}
+      {standalone && <UnitLed unit={unit} on={on} held={!!run.kept} label={identity} />}
     </>
   );
   const pad = "px-1 pb-1.5 pt-1.5 min-[1680px]:px-1.5 min-[1680px]:pb-2";
@@ -365,19 +374,19 @@ function Unit({
       ref={setRef}
       role="tab"
       aria-selected={selected}
-      aria-label={standalone ? `${unit.block.name}, ${!on ? "bypassed" : run.kept ? "held off" : "active"}` : unit.block.name}
+      aria-label={standalone ? `${identity}, ${!on ? "bypassed" : run.kept ? "held off" : "active"}` : identity}
       tabIndex={selected ? 0 : -1}
       data-unit={index}
       data-block={unit.block.id}
       data-on={on}
       data-state={!on ? "bypassed" : run.kept ? "held" : "active"}
       style={standalone ? {
-        "--block-colour": blockColour(unit.block.id),
+        "--block-colour": panel ? `color-mix(in srgb, ${panel.paint} 65%, ${panel.accent})` : blockColour(unit.block.id),
         "--block-width": `${tileWidth}px`,
-        "--block-min-width": `${unit.input ? tileWidth : headingWidth}px`,
+        "--block-min-width": `${unit.input ? tileWidth : engine ? 66 : headingWidth}px`,
         "--block-grow": unit.input || unit.slot ? 2 : 0,
       } as React.CSSProperties : undefined}
-      title={unit.actsAfter ? `${unit.block.name}: acts after ${unit.actsAfter.name}` : unit.block.name}
+      title={unit.actsAfter ? `${identity}: acts after ${unit.actsAfter.name}` : identity}
       onClick={() => onSelect(unit.block.id)}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -459,7 +468,7 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
   const orderKey = placing.map((i) => placeValues[i]).join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const units = React.useMemo(() => arrange(chain, placeValues), [chain, orderKey]);
-  const ampAt = units.findIndex((u) => u.slot?.bank === "nam");
+  const ampAt = units.findIndex((u) => u.block.id === "nam");
   const stereoAt = units.findIndex((u) => u.stereo);
   const preUnits = React.useMemo(() => (ampAt > 0 ? units.slice(0, ampAt) : []), [units, ampAt]);
   const postUnits = React.useMemo(() => (ampAt >= 0 ? units.slice(ampAt + 1) : units), [units, ampAt]);

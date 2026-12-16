@@ -21,6 +21,7 @@ import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
 import { DEV_FIRMWARE } from "../../src/amplifire/devFirmware.ts";
 import { settingsSections, switchLabel, switchLayout, switchLists } from "../../src/amplifire/settings.ts";
+import { panelFor } from "../../src/editor/amplifire/hardware.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const schema = Schema.parse(read("../../src/amplifire/schema.json"));
@@ -33,10 +34,55 @@ const PANS = "../../src/amplifire/schemas/schema-3601c24c.json";
 const DOUBLER = "../../src/amplifire/schemas/schema-a21dcbde.json";
 const STARTUP = "../../src/amplifire/schemas/schema-920b634d.json";
 const RELEASED = "../../src/amplifire/schemas/schema-c656c633.json";
+const V131 = "../../src/amplifire/schemas/schema-15ec129a.json";
+
+test("hardware follows model and active subtype edits in the live preset buffer", () => {
+  const values = Int16Array.from(schema.params, (p) => p.default);
+  const select = (key: string, name: string) => {
+    const p = schema.param(key)!;
+    const raw = p.values.indexOf(name);
+    assert.notEqual(raw, -1, name);
+    values[p.index] = raw;
+  };
+  for (const id of ["drive", "wah", "comp", "mod", "flanger", "chorus", "reverb", "delay", "dbl"]) {
+    const block = schema.block(id)!;
+    const models = schema.param(block.mode!)!.values;
+    const faces = models.map((name) => {
+      select(block.mode!, name);
+      return panelFor(schema, block, values).panel.id;
+    });
+    assert.equal(new Set(faces).size, models.length, `${id}: each model has its own face`);
+  }
+  const drive = () => panelFor(schema, schema.block("drive")!, values);
+  select("drive.model", "Big Muff");
+  select("drive_muff.type", "Russian");
+  assert.equal(drive().detail, "Russian");
+  select("drive.model", "Fuzz Face Ge");
+  assert.equal(drive().panel.chassis, "round");
+  assert.notEqual(drive().detail, "Russian");
+  select("tri.mode", "Rotary");
+  select("tri.rt_speed", "Stop");
+  assert.equal(panelFor(schema, schema.block("tri")!, values).detail, "Stop");
+  select("tri.mode", "Both");
+  assert.equal(panelFor(schema, schema.block("tri")!, values).detail, "Both");
+});
+
+test("capture and double tracking retain their panels before engine and pitch selectors existed", () => {
+  for (const path of [V131, RELEASED]) {
+    const s = Schema.parse(read(path));
+    const values = Int16Array.from(s.params, (p) => p.default);
+    assert.equal(panelFor(s, s.block("nam")!, values).panel.chassis, "head");
+    const mode = s.param("delay.mode")!;
+    values[mode.index] = mode.values.indexOf("Doubler");
+    const dbl = s.block("dbl") ?? s.block("delay")!;
+    assert.equal(panelFor(s, dbl, values).panel.title, "Doubler");
+  }
+});
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
-  assert.equal(DEV_FIRMWARE, null, "no firmware in development: the shipped schema is the offered firmware's");
-  assert.equal(schema.hash, 0x15ec129a, "firmware 1.3.1's");
+  assert.equal(DEV_FIRMWARE, null, "use the released firmware for the demo");
+  assert.equal(schema.hash, 0x595873bd);
+  assert.equal(Schema.parse(read(V131)).hash, 0x15ec129a);
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));
   assert.equal(released.hash, 0xc656c633);
@@ -77,7 +123,7 @@ test("the shipped schema is the newest image's; the ones before are kept for the
 });
 
 test("a pedal of an image before: edited with its own schema, not refused", async () => {
-  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde], [STARTUP, 0x920b634d], [RELEASED, 0xc656c633]] as const) {
+  for (const [path, hash] of [[OLD, 0xd085bcd0], [BEFORE, 0xf16697aa], [ROOM1, 0x4413ad68], [MERGED, 0xde24022c], [INPUT, 0xa8aba9ca], [PANS, 0x3601c24c], [DOUBLER, 0xa21dcbde], [STARTUP, 0x920b634d], [RELEASED, 0xc656c633], [V131, 0x15ec129a]] as const) {
     const old = Schema.parse(read(path));
     // the editor's new schema against it: no editing (what connect.ts then switches away from)
     const fakeOld = new FakePedal(old);
@@ -179,12 +225,13 @@ test("errors a person can act on", () => {
 test("the credits: every project with its licence and a link; the placeholders marked", () => {
   for (const c of CREDITS) {
     assert.match(c.url, /^https?:\/\/\S+$/, c.project);
-    assert.ok(c.licence && c.author && c.block, c.project);
+    assert.ok(c.author && c.block && c.contribution.trim(), c.project);
+    if (c.licence === null) assert.ok(c.kind === "comparison" || c.kind === "reference", c.project);
+    else assert.ok(c.licence, c.project);
   }
-  // every block of docs/effects.md's table that is ported from another project
-  for (const block of ["Noise gate", "Wah", "Compressor", "Chorus", "Flanger", "Drive: Klon", "Drive: RAT", "Drive: DS-1", "Drive: SD-1", "Drive: oversampling", "Equalisers", "Tri chorus", "Delay", "Reverb: plate", "Reverb: hall", "Reverb: spring", "Amp"])
+  for (const block of ["Noise gate", "Wah", "Compressor", "Chorus", "Flanger", "Mod", "Drive: Klon", "Drive: RAT", "Drive: DS-1", "Drive: SD-1", "Drive: oversampling", "Equalisers", "Tri chorus", "Rotary speaker", "Delay", "Reverb: plate", "Reverb: hall", "Reverb: spring", "Amp"])
     assert.ok(CREDITS.some((c) => c.block.startsWith(block)), block);
-  assert.ok(CREDITS.some((c) => c.project === "hx-stomp-nam" && c.licence === "GPL-3.0"));
+  assert.ok(CREDITS.some((c) => c.project === "hx-stomp-nam" && c.kind === "adapted" && c.licence === "GPL-3.0-or-later"));
   assert.ok(NAM_COPYRIGHTS.every((l) => /Steven Atkinson/.test(l)));
   assert.match(MIT_TEXT, /^Permission is hereby granted, free of charge/);
   assert.ok(!CONTACT_IS_PLACEHOLDER && /^[^@\s]+@oed\.ro$/.test(CONTACT_EMAIL), "the owner's address, set 2026-12-08");
@@ -196,6 +243,17 @@ test("the credits: every project with its licence and a link; the placeholders m
   const page = read("../../src/namplifire/index.html");
   assert.match(page, /<p>Made by Andrei Oprea\. Developed in collaboration with <a href="https:\/\/oed\.ro\/"[^>]*>OED\.ro<\/a>\.<\/p>/);
   assert.match(read("../../src/namplifire/main.tsx"), /\{MADE_BY_LINE\} Developed in collaboration with/);
+});
+
+test("GPL claims point to a pinned source, a notice and a location in the release", () => {
+  for (const c of CREDITS) {
+    if (c.kind === "comparison") assert.equal(c.licence, null, c.project);
+    if (!c.licence?.startsWith("GPL-")) continue;
+    assert.ok(c.trace && Object.keys(c.trace.locations).length, c.block);
+    const pinned = /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[a-f0-9]{40}\//;
+    const [upstream] = c.url.match(pinned) ?? [];
+    assert.ok(upstream && c.trace.licenceUrl.startsWith(upstream), c.project);
+  }
 });
 
 test("the worst figures: held until cleared, not for two seconds", async () => {

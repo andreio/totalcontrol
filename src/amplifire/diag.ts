@@ -99,7 +99,7 @@ export interface MeterSummary {
 export function summarize(m: Record<string, number>): MeterSummary {
   const w7 = m.dsp2 ?? 0;
   const w11 = m.spare1 ?? 0;
-  const clipBits = m.clip ?? 0;
+  const clipBits = (m.clip ?? 0) & 15;
   const warningBits = w11 & 0xfff;
   const ampCode = (w7 >> 4) & 15;
   return {

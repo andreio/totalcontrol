@@ -172,6 +172,9 @@ export interface SessionView {
   /** The values on screen are the pedal's (read after connecting and after a preset change). */
   ready: boolean;
   preset: number;
+  /** A Library save destination. USB LOAD cannot select an empty slot. */
+  emptyTarget: number | null;
+  presetBusy: boolean;
   presetName: string;
   flags: ReadonlySet<string>;
   presets: Slot[] | null;
@@ -202,6 +205,8 @@ const EMPTY: SessionView = {
   settingsSave: "saved",
   ready: false,
   preset: 0,
+  emptyTarget: null,
+  presetBusy: false,
   presetName: "",
   flags: new Set(),
   presets: null,
@@ -307,7 +312,12 @@ export class Session {
   };
   getView = () => this.view;
   private update(patch: Partial<SessionView>) {
-    this.view = { ...this.view, ...patch };
+    const next = { ...this.view, ...patch };
+    if (next.emptyTarget !== null && (next.phase !== "connected" || next.preset !== this.view.preset ||
+        next.presets?.[next.emptyTarget]?.state !== "empty")) {
+      next.emptyTarget = null;
+    }
+    this.view = next;
     for (const fn of this.listeners) fn();
   }
 
@@ -861,7 +871,9 @@ export class Session {
     this.lastCounterSeen = true;
     const same =
       v.preset === st.preset && v.flags.size === st.flags.size && [...st.flags].every((f) => v.flags.has(f));
-    if (!same) this.update({ preset: st.preset, flags: st.flags });
+    if (!same || presetChanged) {
+      this.update({ preset: st.preset, flags: st.flags, emptyTarget: presetChanged ? null : v.emptyTarget });
+    }
     if (lateNow(st.flags)) this.happen.event("late", performance.now());
   }
 
@@ -1054,26 +1066,55 @@ export class Session {
     await this.guarded("Reading the store's state", async (p) => this.update({ flash: await p.flash() }));
   }
 
+  /** Library selection, distinct from LOAD used by level matching and staging. */
+  async selectPreset(k: number) {
+    if (!this.editable || this.view.presetBusy) return;
+    const slot = this.view.presets?.[k];
+    if (slot?.state === "empty") {
+      if (this.view.emptyTarget !== k) this.update({ emptyTarget: k });
+      return;
+    }
+    if (slot?.state !== "ok") {
+      this.notify("error", `Preset ${k + 1} cannot be loaded.`);
+      return;
+    }
+    this.update({ presetBusy: true });
+    try {
+      await this.loadPreset(k);
+    } finally {
+      this.update({ presetBusy: false });
+    }
+  }
+
   /** Preset k becomes the current state (what is on screen is replaced). */
   async loadPreset(k: number | "staging") {
     await this.guarded(k === "staging" ? "Trying the preset" : `Loading preset ${Number(k) + 1}`, async (p) => {
       this.pending.clear();
       await p.load(k);
+      this.update({ emptyTarget: null });
       await this.readState(p);
     });
   }
 
   /** The current values (and name) become preset k. */
   async storePreset(k: number, name?: string) {
+    const expectEmpty = this.view.presets?.[k]?.state === "empty";
     const ok = await this.guarded(`Storing preset ${k + 1}`, async (p) => {
       await this.flush(p);
+      if (expectEmpty) {
+        const [entry] = await p.list(k, 1);
+        if (entry.state !== "empty") {
+          this.update({ presets: this.view.presets!.map((slot, i) => i === k ? entry : slot) });
+          throw new ProtocolError(`Slot ${k + 1} is no longer empty. Nothing was stored.`);
+        }
+      }
       if (name !== undefined) {
         await p.setName(name);
         this.update({ presetName: name.padEnd(this.schema.sizes.name_len).slice(0, this.schema.sizes.name_len) });
       }
       await p.store(k);
       await this.readStored(p, k);
-      this.update({ preset: k });
+      this.update({ preset: k, emptyTarget: null });
       return true;
     });
     if (ok) {

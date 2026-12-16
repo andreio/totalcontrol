@@ -18,10 +18,15 @@ import { BandStrip, EqCurve } from "./eqView";
 import { DelayView, DoublerView } from "./delayView";
 import { TriView } from "./triView";
 import { AmpView, CabView } from "./slotViews";
+import { CIRCUITS, isCircuitKey } from "@/amplifire/circuit";
+import { AmpEngines, CircuitView } from "./circuitView";
+import { panelFor } from "./hardware";
+import { HardwarePanel } from "./hardwareView";
 import { blockChanged, revertValues } from "./changes";
 import { QualityRows } from "./quality";
 import { useBlockRun } from "./running";
 import { ExpressionAssign, InputNote } from "./inputView";
+import { PickingView } from "./pickingView";
 import { LoopNote, useSendTaken } from "./loopView";
 import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
@@ -31,6 +36,36 @@ import { ReverbView } from "./reverbView";
 import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
 import { CELL_NOTE, modGroups, shapeOptions, type ControlGroup } from "@/amplifire/mod";
 import { placeDim } from "@/amplifire/place";
+import { rackPrograms, type RackBlock } from "@/amplifire/rackPresets";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+function RackPresets({ block, values }: { block: RackBlock; values: ArrayLike<number> }) {
+  const s = getSession();
+  const editable = useEditable();
+  const choices = React.useMemo(() => rackPrograms(s.schema, block), [s, block]);
+  const active = choices.find(({ edits }) => edits.every(({ index, raw }) => values[index] === raw));
+  if (!choices.length) return null;
+  const title = { delay: "Delay", reverb: "Reverb", dbl: "MicroPitch" }[block];
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      <Select value={active?.name ?? ""} disabled={!editable} onValueChange={(name) => {
+        const choice = choices.find((program) => program.name === name);
+        if (!choice) throw new Error(`Unknown ${block} preset: ${name}`);
+        for (const { index, raw } of choice.edits) s.setParam(index, raw);
+      }}>
+        <SelectTrigger className="h-8 w-48 max-w-full bg-slate-900 text-xs" aria-label={`${title} block preset`}>
+          <SelectValue placeholder="Block presets" />
+        </SelectTrigger>
+        <SelectContent>
+          {choices.map(({ name }) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <span className="min-w-0 flex-1 basis-56 text-slate-400" role="status">
+        {active?.description ?? (block === "dbl" ? "Choose a MicroPitch sound to switch modes and turn the block on." : "Lexicon-style presets turn this block on. Save the rig to keep your edits.")}
+      </span>
+    </div>
+  );
+}
 
 /** While the load account keeps the block off (it is switched on): says so, in its header. */
 function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
@@ -170,7 +205,7 @@ function MainControls({ main, choices }: { main: SchemaParam[]; choices: SchemaP
         </div>
       )}
       {rows.length > 0 && (
-        <div className="flex min-w-[220px] flex-col gap-2.5 self-center">
+        <div className="af-choice-bank flex min-w-[220px] flex-col gap-2.5 self-center">
           {rows.map((p) => (
             <ParamRow key={p.key} param={p} />
           ))}
@@ -242,22 +277,6 @@ function GroupedControls({
   );
 }
 
-/** A part's own controls (a drive model's, a reverb engine's). */
-function PartSection({ part, values }: { part: SchemaBlock; values: ArrayLike<number> }) {
-  const marks = getMarks();
-  const layout = layoutParams(
-    marks,
-    marks.schema.blockParams(part).filter((p) => marks.live(p, values))
-  );
-  return (
-    <div className="flex flex-col gap-3 border-t border-slate-800 pt-3">
-      <div className="text-[13px] font-medium text-slate-200">{part.name}</div>
-      <MainControls main={layout.main} choices={layout.choices} />
-      <FineTuning id={part.id} groups={layout.fine} />
-    </div>
-  );
-}
-
 export function BlockEditor({ blockId }: { blockId: string }) {
   const standalone = useStandaloneEditor();
   const s = getSession();
@@ -281,18 +300,37 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   const sendDim = useSendTaken();
   if (!block) return null;
 
+  const engine = block.id === "nam" ? schema.param("nam.engine") : undefined;
+  const circuit = engine && CIRCUITS[values[engine.index]];
   // what has its own place: the switch and the mode in the header, the slot and the bands in the picture
   const skip = new Set<number>();
+  if (engine) {
+    // The capture's stock tone stack and the circuit panels are mutually exclusive,
+    // including on schemas that don't carry individual `when` marks.
+    for (const p of own) if (circuit || p === engine || isCircuitKey(p.key)) skip.add(p.index);
+  }
   if (unit?.on) skip.add(unit.on.index);
   if (unit?.chooser) skip.add(unit.chooser.index);
+  if (block.id === "delay") {
+    const diffusion = schema.param("delay.diffusion");
+    const mode = schema.param("delay.mode");
+    if (diffusion && mode?.values[values[mode.index]] !== "Multi-tap") skip.add(diffusion.index);
+  }
   if (unit?.slot) skip.add(unit.slot.param.index);
   for (const b of bands) for (const p of [b.freq, b.gain, b.q, b.slope]) if (p) skip.add(p.index);
+  const picking = block.id === "exp" && !!schema.param("exp.pick_on");
+  if (picking) for (const p of own) if (p.key.startsWith("exp.pick_")) skip.add(p.index);
   const layout = layoutParams(
     marks,
     own.filter((p) => marks.live(p, values)),
     skip
   );
   const shownParts = parts.filter((p) => p.scope === block.scope && (!p.when || values[p.when.index] === p.when.value));
+  const active = shownParts.map((part) => ({
+    part,
+    ...layoutParams(marks, schema.blockParams(part).filter((p) => marks.live(p, values))),
+  }));
+  const hardware = panelFor(schema, block, values);
   const settingsParts = parts.filter((p) => p.scope !== block.scope);
   // the block's quality settings and those of the part in use, in one place on every page
   const quality = marks
@@ -303,22 +341,35 @@ export function BlockEditor({ blockId }: { blockId: string }) {
   const Picture = PICTURES[block.id];
   // the controls grouped as the effect's player looks for them: the tri chorus as the rotary speaker
   // (its other modes as they are), each of the Mod block's modes
-  const groups = block.id === "tri" && isRotary(schema, values) ? ROTARY_GROUPS : block.id === "mod" ? modGroups(schema, values) : null;
+  const pitch = block.id === "dbl" && unit?.chooser?.values[values[unit.chooser.index]] === "MicroPitch";
+  const groups = pitch ? [
+    { label: "A · Left", keys: ["dbl.pitch_a", "dbl.delay_a"] },
+    { label: "B · Right", keys: ["dbl.pitch_b", "dbl.delay_b"] },
+    { label: "Blend", keys: ["dbl.mix", "dbl.balance", "dbl.spread", "dbl.feedback"] },
+    { label: "Modulation", keys: ["dbl.source", "dbl.depth", "dbl.rate"] },
+    { label: "Tone", keys: ["dbl.locut", "dbl.hicut"] },
+  ] : block.id === "tri" && isRotary(schema, values) ? ROTARY_GROUPS : block.id === "mod" ? modGroups(schema, values) : null;
   // settings that do nothing where the block sits now (the delay in front of the amp: place.ts)
   const dim = block.id === "delay" ? placeDim(schema, [...values]) : undefined;
   const isAmp = unit?.slot?.bank === "nam";
-  const title = block.id === "gtr" ? "Guitar volume simulator" : block.name;
+  const display = unit?.slot?.bank === "cab" ? <CabView unit={unit} bands={bands} />
+    : unit?.slot?.bank === "room" ? <RoomView unit={unit} />
+    : isAmp ? <AmpView unit={unit} rest={layout.main} />
+    : bands.length ? <EqCurve bands={bands} />
+    : Picture ? <Picture /> : null;
+  const title = engine ? "Amp" : block.id === "gtr" ? "Guitar volume simulator" : block.name;
+  const identity = engine ? `${title} · ${engine.values[values[engine.index]]}` : title;
   const revert = () => {
     if (!view.stored) return;
     for (const { index, raw } of revertValues(schema, block, values, view.stored)) s.setParam(index, raw);
   };
 
   return (
-    <section aria-label={`${title} editor`} data-block={block.id} className="af-block-editor flex min-w-0 flex-col gap-4 border border-slate-800 bg-slate-900 p-4" style={standalone ? { "--block-colour": blockColour(block.id) } as React.CSSProperties : undefined}>
+    <section aria-label={`${identity} editor`} data-block={block.id} className="af-block-editor flex min-w-0 flex-col gap-4 border border-slate-800 bg-slate-900 p-4" style={standalone ? { "--block-colour": blockColour(block.id) } as React.CSSProperties : undefined}>
       <header className="af-block-heading flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-[17px] font-semibold text-slate-100">{title}</h2>
         {unit?.on && <Toggle param={unit.on} compact />}
-        {unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
+        {engine ? <AmpEngines param={engine} /> : unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
         <KeptNote block={block} on={!unit?.on || values[unit.on.index] !== 0} />
         {changed && view.transport !== "simulated pedal" && (
           <div className="ml-auto flex items-center gap-3">
@@ -334,38 +385,38 @@ export function BlockEditor({ blockId }: { blockId: string }) {
         )}
       </header>
 
-      {unit?.slot?.bank === "cab" ? (
-        <CabView unit={unit} bands={bands} />
-      ) : unit?.slot?.bank === "room" ? (
-        <RoomView unit={unit} />
-      ) : isAmp ? (
-        <AmpView unit={unit} rest={layout.main} />
-      ) : bands.length ? (
-        <EqCurve bands={bands} />
-      ) : Picture ? (
-        <Picture />
-      ) : null}
+      {(block.id === "delay" || block.id === "reverb" || block.id === "dbl") && <RackPresets block={block.id} values={values} />}
+      {circuit ? (
+        <CircuitView key={`${view.preset}:${circuit.prefix}`} circuit={circuit} power={unit?.on} />
+      ) : (
+        <HardwarePanel {...hardware} block={block} power={unit?.on} display={display}>
+          {picking && <PickingView />}
+          {bands.length > 0 && <BandStrip bands={bands} />}
+          {groups ? (
+            <GroupedControls
+              groups={groups}
+              params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)}
+              options={(p) => shapeOptions(schema, p, values)}
+              notes={{ "mod.cell": CELL_NOTE }}
+            />
+          ) : (
+            <MainControls
+              main={isAmp ? [] : [...active.flatMap((a) => a.main), ...layout.main]}
+              choices={[...active.flatMap((a) => a.choices), ...layout.choices]}
+            />
+          )}
+        </HardwarePanel>
+      )}
 
       {feeds && <InputNote unit={feeds} />}
       {block.id === "loop" && <LoopNote />}
-      {bands.length > 0 && <BandStrip bands={bands} />}
-      {groups ? (
-        <GroupedControls
-          groups={groups}
-          params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)}
-          options={(p) => shapeOptions(schema, p, values)}
-          notes={{ "mod.cell": CELL_NOTE }}
-        />
-      ) : (
-        <MainControls main={isAmp ? [] : layout.main} choices={layout.choices} />
-      )}
       {feeds && layout.main.filter((p) => p.type === "value").map((p) => <ExpressionAssign key={p.key} target={p} />)}
-      {shownParts.map((part) => (
-        <PartSection key={part.id} part={part} values={values} />
+      {active.map(({ part, fine }) => (
+        <FineTuning key={part.id} id={part.id} groups={fine} />
       ))}
       <FineTuning id={block.id} groups={layout.fine} dim={dim} />
       <QualityRows rows={quality} dim={dim} />
-      {settingsParts.map((part) => (
+      {!circuit && settingsParts.map((part) => (
         <div key={part.id} className="flex flex-col gap-3 border-t border-slate-800 pt-3">
           <div className="flex items-baseline gap-2 text-[12px] text-slate-300">
             {part.name}

@@ -1,6 +1,6 @@
 // The delay drawn as what it does: the dry sound, then the repeats on a time line, left and
 // right, each quieter by the feedback, at the time set or at the note of the tempo. A
-// multi-tap pattern's taps are the firmware's and are not drawn (the pattern is named). The
+// known multi-tap pattern shows each nominal pan and time in the repeating group. The
 // Doubler (amplifire-nam docs/notes/fx-doubler.md) has no repeats: the guitar and one or two
 // doubles a few tens of milliseconds behind it, each where its offset puts it, the stretch its
 // looseness lets a note's double land in shaded round it. Until firmware 1.2.0 it is the delay's
@@ -9,9 +9,10 @@
 import React from "react";
 import { Wand2 } from "lucide-react";
 import type { SchemaParam } from "@/amplifire/schema";
+import { rackTaps, type DelayTap } from "@/amplifire/rackPresets";
 import { Button } from "@/components/ui/button";
 import { BLOCK_KEYS, DETUNE_OFFSET_MAX_MS, MICROPITCH, MICROPITCH_TEXT, MODE_KEYS, SLAPBACK_MS, SLAPBACK_TEXT, doublerLayout, offsetTop } from "@/amplifire/doubler";
-import { getSession, useEditable, useParams, useReducedMotion } from "./store";
+import { getSession, useEditable, useParam, useParams, useReducedMotion } from "./store";
 import { useWidth } from "./geometry";
 
 /** What the picture is drawn from; without the time or the feedback there is none. */
@@ -25,6 +26,7 @@ const PARAMS = {
   mode: "delay.mode",
   ratio: "delay.ratio",
   pattern: "delay.pattern",
+  diffusion: "delay.diffusion",
   // the Doubler mode's own (schema/blocks/delay.toml, 1.2.0 and before)
   ...MODE_KEYS,
 };
@@ -55,14 +57,18 @@ export function DelayView() {
   const syncName = P.sync ? P.sync.values[values[P.sync.index]] ?? "Off" : "Off";
   const beats = noteBeats(syncName);
   const bpm = v(P.tempo, 120);
-  const timeMs = beats !== null ? (60000 / bpm) * beats : v(P.time, 400);
+  let timeMs = beats !== null ? (60000 / bpm) * beats : v(P.time, 400);
+  while (timeMs > 4000 && Number.isFinite(timeMs)) timeMs /= 2;
   const fbk = Math.min(1.2, v(P.fbk, 30) / 100);
   const mix = v(P.mix, 30) / 100;
   const on = !P.on || values[P.on.index] !== 0;
-  const ratio = v(P.ratio, 100) / 100;
+  const ratio = /digital|ping/i.test(modeName) ? v(P.ratio, 100) / 100 : 1;
   const pingPong = /ping/i.test(modeName);
   const reverse = /reverse/i.test(modeName);
   const multi = /multi/i.test(modeName);
+  const pattern = P.pattern?.values[values[P.pattern.index]] ?? "";
+  const diffuse = multi && pattern === "Circular" ? v(P.diffusion, 0) : 0;
+  const group = multi ? rackTaps(pattern, timeMs, mix, fbk, v(P.spread, 100) / 100) : null;
   const lastTap = (() => {
     let n = 1;
     while (n < 40 && mix * Math.pow(fbk, n - 1) >= 0.015) n++;
@@ -72,8 +78,8 @@ export function DelayView() {
   const H = 120;
   const lane = { L: 34, R: 92 };
   const x = (ms: number) => 36 + ((w - 48) * ms) / span;
-  const taps: { lane: "L" | "R"; t: number; a: number }[] = [];
-  for (let n = 1; n < 40; n++) {
+  const taps: DelayTap[] = group ?? [];
+  for (let n = 1; !multi && n < 40; n++) {
     const a = mix * Math.pow(fbk, n - 1);
     if (a < 0.015) break;
     if (pingPong) taps.push({ lane: n % 2 ? "L" : "R", t: n * timeMs, a });
@@ -87,11 +93,12 @@ export function DelayView() {
   for (let t = 0; t <= span; t += step) ticks.push(t);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3 text-[12px] text-slate-400">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-slate-400">
         <span className="text-[20px] font-semibold tabular-nums text-slate-100">{Math.round(timeMs)} ms</span>
         {beats !== null && <span>{`${syncName} at ${bpm.toFixed(1)} bpm`}</span>}
         {fbk >= 1 && <span className="text-amber-300">The repeats do not die away</span>}
-        {multi && P.pattern && <span>{P.pattern.values[values[P.pattern.index]]} pattern, taps not drawn</span>}
+        {multi && P.pattern && <span>{pattern} pattern{group === null ? ", taps not drawn" : ""}</span>}
+        {diffuse > 0 && fbk > 0 && <span>Feedback diffusion {diffuse}% · nominal taps</span>}
       </div>
       <div ref={ref} className="w-full" style={{ height: H }}>
         {w > 0 && (
@@ -114,7 +121,7 @@ export function DelayView() {
                 <line x1={x(0)} x2={x(0)} y1={lane[l]} y2={lane[l] - 22} className="stroke-slate-300" strokeWidth={3} strokeLinecap="round" />
               </g>
             ))}
-            {(multi ? [] : taps)
+            {taps
               .filter((tp) => tp.t <= span)
               .map((tp, i) => {
                 const hgt = Math.max(3, 22 * Math.sqrt(Math.min(1, tp.a)));
@@ -138,15 +145,13 @@ export function DelayView() {
                   />
                 );
               })}
-            <DelayMotion width={w} span={span} taps={multi ? [] : taps} on={on} />
+            <DelayMotion width={w} span={span} taps={taps} on={on} />
           </svg>
         )}
       </div>
     </div>
   );
 }
-
-type DelayTap = { lane: "L" | "R"; t: number; a: number };
 
 /** Illustrates a note travelling through the repeats; no audio or parameter writes. */
 function DelayMotion({ width, span, taps, on }: { width: number; span: number; taps: DelayTap[]; on: boolean }) {
@@ -198,6 +203,9 @@ function DelayMotion({ width, span, taps, on }: { width: number; span: number; t
 /** The Doubler block (firmware 1.3): its picture, with Detune, and a micropitch to start from. */
 export function DoublerView() {
   const s = getSession();
+  const mode = s.schema.param("dbl.mode");
+  const rawMode = useParam(mode?.index);
+  const pitch = mode?.values[rawMode] === "MicroPitch";
   const P = React.useMemo(
     () => Object.fromEntries(Object.entries(BLOCK_KEYS).map(([k, key]) => [k, key ? s.schema.param(key) : undefined])) as DoublerParams,
     [s]
@@ -207,6 +215,7 @@ export function DoublerView() {
   const [ref, w] = useWidth<HTMLDivElement>();
   const editable = useEditable();
   const v = (p: SchemaParam | undefined, d: number) => (p ? values[p.index] * p.step : d);
+  if (pitch) return <MicroPitchView />;
   if (!P.offset) return null;
   const micropitch = () => {
     for (const [key, value] of Object.entries(MICROPITCH)) {
@@ -222,7 +231,7 @@ export function DoublerView() {
       w={w}
       wref={ref}
       extra={
-        P.detune ? (
+        P.detune && !mode ? (
           <Button size="sm" variant="secondary" className="ml-auto h-7" disabled={!editable} onClick={micropitch} title={`Micropitch: ${MICROPITCH_TEXT} (the block switched on)`}>
             <Wand2 />
             Micropitch
@@ -230,6 +239,40 @@ export function DoublerView() {
         ) : null
       }
     />
+  );
+}
+
+function MicroPitchView() {
+  const { schema } = getSession();
+  const params = schema.blockParams(schema.block("dbl")!);
+  const values = useParams(params.map((p) => p.index));
+  const read = (key: string) => {
+    const p = schema.param(`dbl.${key}`)!;
+    return values[p.index] * p.step;
+  };
+  const mix = read("mix");
+  const span = Math.max(40, read("delay_a"), read("delay_b"));
+  return (
+    <div className="rounded-md border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-xs tabular-nums">
+      <div className="mb-3 flex flex-wrap justify-between gap-2 text-slate-400">
+        <span className="tracking-widest">MICROPITCH</span>
+        <span>{mix === 100 ? "Wet only" : `${100 - mix}% dry · ${mix}% wet`}</span>
+      </div>
+      {["a", "b"].map((id, i) => {
+        const cents = read(`pitch_${id}`);
+        const time = read(`delay_${id}`);
+        return (
+          <div key={id} className={`grid grid-cols-[3rem_4rem_minmax(1rem,1fr)_4rem] items-center gap-1 py-1.5 ${i ? "text-sky-300" : "text-amber-300"}`}>
+            <span>{i ? "B · R" : "A · L"}</span>
+            <span>{cents > 0 ? "+" : ""}{cents} ct</span>
+            <div className="h-1.5 rounded-sm bg-slate-800" aria-hidden>
+              <div className="h-full rounded-sm border-r-2 border-current" style={{ width: `${100 * time / span}%`, background: "repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px)" }} />
+            </div>
+            <span className="text-right">{time} ms</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

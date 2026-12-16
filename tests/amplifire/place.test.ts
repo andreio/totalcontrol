@@ -35,7 +35,8 @@ function at(schema: Schema, set: Record<string, string | number>) {
 const order = (set: Record<string, string | number>) => arrange(chain, at(dev, set)).map((u) => u.block.id);
 const between = (ids: string[], id: string) => [ids[ids.indexOf(id) - 1], ids[ids.indexOf(id) + 1]];
 
-test("the schema: five Positions, each its block's last, the delay's Before amp offered in Analog and Tape", () => {
+test("the five Positions retain their stored IDs and block offsets; Before amp only in Analog and Tape", () => {
+  const previous = read("../../src/amplifire/schemas/schema-15ec129a.json");
   for (const [key, values, def] of [
     ["comp.place", ["Before drive", "After amp"], 0],
     ["chorus.place", ["Before drive", "After amp"], 0],
@@ -45,9 +46,12 @@ test("the schema: five Positions, each its block's last, the delay's Before amp 
   ] as const) {
     const p = dev.param(key)!;
     assert.deepEqual([p.name, p.short, p.values, p.default], ["Position", "Place", values, def], key);
-    assert.equal(dev.blockParams(dev.block(p.block)!).at(-1), p, `${key}: its block's last`);
+    const old = previous.param(key)!;
+    assert.equal(p.id16, old.id16, key);
+    assert.equal(p.index - dev.block(p.block)!.first, old.index - previous.block(old.block)!.first, key);
   }
   const place = dev.param("delay.place")!;
+  assert.equal(dev.params[place.index + 1].key, "delay.diffusion");
   assert.deepEqual(Object.keys(place.values_when ?? {}), ["0"]);
   assert.equal(offeredReason(dev, place, 0), "Only with Mode Analog or Tape");
   assert.equal(offeredReason(dev, place, 1), null);

@@ -195,7 +195,7 @@ export function EqCurve({
 export function BandStrip({ bands }: { bands: Band[] }) {
   let handle = 0;
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${bands.length}, minmax(0, 1fr))` }}>
+    <div className="af-band-strip grid gap-2" style={{ gridTemplateColumns: `repeat(${bands.length}, minmax(0, 1fr))` }}>
       {bands.map((b) => (
         <div key={bandId(b)} className="flex flex-col items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-1 py-2">
           {/* room for a name of two lines where the cards are narrow, so that the knobs stay in a row */}

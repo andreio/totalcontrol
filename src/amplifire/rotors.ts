@@ -13,8 +13,8 @@
 
 /** Bit 15 of METERS word 4: the rotary runs, and bits 16-31 are its rotors' angles. */
 export const ROTORS_LIVE = 1 << 15;
-/** The clip flags' bits of the word (0-14): what two reads held together OR (session.ts heldTogether). */
-export const CLIP_FLAG_BITS = 0x7fff;
+/** Only bits 0–3 are sticky. The picking controller and rotors are instantaneous. */
+export const CLIP_FLAG_BITS = 0xf;
 
 /** Where each microphone is, in turns of a reported angle (docs/protocol.md): left at 0, right half a turn on. */
 export const MIC_TURNS = { left: 0, right: 0.5 } as const;

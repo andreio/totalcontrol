@@ -188,7 +188,9 @@ export class FakePedal {
     put(m.out_l, pk.outL);
     put(m.out_r, pk.outR);
     const handOver = this.schema.param("in.blend") !== undefined;
-    this.meterWords[m.clip] = (pk.inLo >= 1 || (!handOver && pk.inHi >= 1) ? 1 : 0) | (pk.clip & 8);
+    // The player owns only input and output clipping, not picking, rotor angles or amp flags.
+    const flags = (pk.inLo >= 1 || (!handOver && pk.inHi >= 1) ? 1 : 0) | (pk.clip & 8);
+    this.meterWords[m.clip] = ((this.meterWords[m.clip] & ~0b1001) | flags) >>> 0;
   }
 
   /** A raw panel event (knob, switch ...), sent only while the host asked for them. It is

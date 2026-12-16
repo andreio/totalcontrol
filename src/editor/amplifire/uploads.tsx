@@ -26,7 +26,9 @@ import {
   type PrepareResult,
   type WavData,
 } from "@/amplifire/irprep";
-import { analyseNam, loadNam, modelWords, parseNamJson, type NamAnalysis } from "@/amplifire/namModel";
+import { analyseNam, modelWords, type NamAnalysis, type NamFileModel } from "@/amplifire/namModel";
+import { ONSET_PERCENT, type NamProbe, type NamTimingResult } from "@/amplifire/namLatency";
+import NamLatencyWorker from "@/amplifire/namLatency.worker?worker";
 import { responseDb } from "@/amplifire/response";
 import { PIECE_MS, type Job } from "@/amplifire/session";
 import type { Slot } from "@/amplifire/client";
@@ -356,10 +358,77 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
 }
 
 // ------------------------------------------------------------------ amp models
+function useNamTiming(model: NamFileModel | undefined) {
+  const [done, setDone] = React.useState<{ model: NamFileModel; result: NamTimingResult } | null>(null);
+  React.useEffect(() => {
+    if (!model) {
+      setDone(null);
+      return;
+    }
+    let worker: Worker | undefined;
+    const finish = (result: NamTimingResult) => {
+      worker?.terminate();
+      setDone({ model, result });
+    };
+    try {
+      worker = new NamLatencyWorker();
+      worker.onmessage = ({ data }: MessageEvent<NamTimingResult>) => finish(data);
+      worker.onmessageerror = () => finish({ error: "The browser could not read the measurement." });
+      worker.onerror = () => finish({ error: "The capture analyzer could not run in this browser." });
+      const { channels, gainIn, gainOut, capture } = model;
+      worker.postMessage({ channels, gainIn, gainOut, weights: capture.weights } satisfies NamProbe);
+    } catch (e) {
+      finish({ error: e instanceof Error ? e.message : String(e) });
+    }
+    return () => worker?.terminate();
+  }, [model]);
+  return done && done.model === model ? done.result : null;
+}
+
+const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: NamTimingResult | null }) {
+  if (!result) return <p role="status" className="text-xs text-slate-400">Measuring capture response…</p>;
+  if ("error" in result) return (
+    <p role="status" className="text-xs text-amber-300">Capture response unavailable: {result.error} You can still upload this model.</p>
+  );
+  const { onset, peak, response } = result.timing;
+  const span = Math.min(response.length, Math.max(96, peak + 24));
+  const markers = [
+    ["Audible", onset, "border-sky-400"],
+    ["Peak", peak, "border-dashed border-slate-400"],
+  ] as const;
+  return (
+    <section aria-label="Capture response" className="flex flex-col gap-2 text-xs text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h3 className="font-semibold text-slate-100">Capture response</h3>
+        <span>Model only · 48 kHz</span>
+      </div>
+      <dl role="status" className="grid grid-cols-2 gap-3 tabular-nums">
+        {markers.map(([label, n, color]) => (
+          <div key={label}>
+            <dt className="flex items-center gap-1.5"><span className={cn("h-2.5 border-l-2", color)} />{label}</dt>
+            <dd className="flex flex-wrap items-baseline gap-x-2">
+              <strong className="text-sm font-medium text-slate-100 sm:text-base">{(n / 48).toFixed(3)} ms</strong>
+              <span>{n} {n === 1 ? "sample" : "samples"}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="relative overflow-hidden rounded">
+        <Waveform h={response} ms={span / 48} height={68} />
+        {markers.map(([label, n, color]) => (
+          <span key={label} className={cn("absolute inset-y-0 border-l-2", color)} style={{ left: `${100 * n / span}%` }} />
+        ))}
+      </div>
+      <p className="text-slate-300">
+        Time to audible attack is effectively latency. We estimate it at {ONSET_PERCENT}% of peak.
+      </p>
+    </section>
+  );
+});
+
 export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; prefer?: number; onClose: () => void }) {
   const s = getSession();
   const view = useView();
-  const [text, setText] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<NamAnalysis | null>(null);
   const [channels, setChannels] = React.useState(8);
   const [name, setName] = React.useState("");
@@ -369,30 +438,34 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
   const job = useJob("Uploading amp model");
 
   React.useEffect(() => {
-    if (!file) return;
     setInfo(null);
+    if (!file) return;
+    let cancelled = false;
     setError("");
     setSlot(firstEmpty(s.getView().nams, prefer));
     void file.text().then((t) => {
-      setText(t);
+      if (cancelled) return;
       const a = analyseNam(t, file.name);
       setInfo(a);
       if (a.models.length) {
         setChannels(a.models[0].channels);
         setName(a.models[0].name.slice(0, 12));
       }
+    }).catch((e) => {
+      if (!cancelled) setError(e instanceof Error ? e.message : String(e));
     });
+    return () => { cancelled = true; };
   }, [file, prefer, s]);
 
   const model = info?.models.find((m) => m.channels === channels);
+  const timing = useNamTiming(model);
   const upload = async () => {
-    if (!file || !text || !model) return;
+    if (!file || !model || !timing) return;
     const over = confirmModelOverRoom(s.getView().nams, slot);
     if (!over.go) return;
     setBusy(true);
     try {
-      const doc = parseNamJson(text);
-      const words = modelWords(loadNam(doc, file.name, channels));
+      const words = modelWords(model.capture);
       const ok = await s.uploadBig("nam", slot, name.slice(0, 12), words, { overRoom: over.overRoom });
       if (ok) onClose();
     } catch (e) {
@@ -403,17 +476,20 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
   };
   return (
     <Dialog open={!!file} onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className="max-w-xl">
-        <DialogTitle className="text-[15px] font-semibold">Add an amp model</DialogTitle>
-        <DialogDescription className="text-slate-400">{file?.name}</DialogDescription>
+      <DialogContent className="w-[36rem] max-w-full break-words">
+        <div className="space-y-1 pr-6">
+          <DialogTitle className="text-[15px] font-semibold">Add an amp model</DialogTitle>
+          <DialogDescription className="text-slate-400">{file?.name}</DialogDescription>
+        </div>
         {info && (
-          <div className="flex flex-col gap-2 rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-[12px] leading-relaxed text-slate-300">
+          <details open={info.problems.length > 0} className="text-xs leading-relaxed text-slate-300">
+            <summary className="cursor-pointer">{info.usable ? "Model details" : "File issues"}</summary>
             {info.lines.map((l, i) => (
-              <span key={i} className={cn(i > 0 && "pl-3", /not usable|no |cannot|refused|made for/i.test(l) && i > 0 && "text-amber-300")}>
+              <span key={i} className={cn("mt-2 block", i > 0 && "pl-3", /not usable|no |cannot|refused|made for/i.test(l) && i > 0 && "text-amber-300")}>
                 {l.replace(/^\s+/, "")}
               </span>
             ))}
-          </div>
+          </details>
         )}
         {info && !info.usable && (
           <p className="text-[13px] text-amber-300">
@@ -422,30 +498,29 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
         )}
         {error && <p className="text-[13px] text-red-300">{error}</p>}
         {info?.usable && (
-          <div className="flex flex-col gap-3 border-t border-slate-800 pt-3">
+          <div className="flex flex-col gap-4">
             {info.models.length > 1 && (
-              <div role="radiogroup" className="flex gap-2">
+              <div role="radiogroup" aria-label="Model size" className="grid grid-cols-2 gap-2">
                 {info.models.map((m) => (
                   <button
                     key={m.channels}
                     type="button"
                     role="radio"
                     aria-checked={channels === m.channels}
+                    disabled={busy}
                     onClick={() => setChannels(m.channels)}
                     className={cn(
-                      "flex flex-col rounded-md border px-3 py-2 text-left text-[12px]",
+                      "rounded-md border px-3 py-2 text-xs font-medium",
                       channels === m.channels ? "border-sky-500 bg-slate-800" : "border-slate-700 hover:bg-slate-800/60"
                     )}
                   >
-                    <span className="font-medium text-slate-100">{m.kind}</span>
-                    <span className="text-slate-400">
-                      {m.words.toLocaleString("en-US")} words, about {transferSeconds(m.words).toFixed(0)} s to send
-                    </span>
+                    {m.kind}
                   </button>
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-end gap-4">
+            <CaptureTiming result={timing} />
+            <div className="flex flex-wrap items-end gap-4 border-t border-slate-800 pt-3">
               <label className="flex flex-col gap-1 text-[12px] text-slate-400">
                 Name on the pedal (12 characters)
                 <Input className="h-8 w-48 bg-slate-950" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
@@ -460,7 +535,7 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
                     {model.kind}: about {transferSeconds(model.words).toFixed(model.words > 4000 ? 0 : 1)} s over USB
                   </span>
                 )}
-                <Button disabled={busy || !model || !name.trim() || view.phase === "lost"} onClick={upload}>
+                <Button disabled={busy || !model || !timing || !name.trim() || view.phase === "lost"} onClick={upload}>
                   <Upload />
                   Upload to slot {slot + 1}
                 </Button>

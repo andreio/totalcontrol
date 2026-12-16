@@ -34,7 +34,6 @@ test("METERS word 4: bit 15 and the two angles; without bit 15 nothing", () => {
   assert.deepEqual(decodeRotors(word(0, 0)), { horn: 0, drum: 0 });
   assert.deepEqual(decodeRotors(0x40c08000 | 0b1011), { horn: 0xc0 / 256, drum: 0x40 / 256 });
   assert.deepEqual(decodeRotors(0xffff8000), { horn: 255 / 256, drum: 255 / 256 });
-  assert.equal(CLIP_FLAG_BITS, 0x7fff);
 });
 
 test("the microphones by the firmware's convention: angle 0 faces the left one, half a turn the right one", () => {
@@ -61,6 +60,8 @@ test("two reads held together: the clip flags of either, the rotors of the later
   const off = heldTogether(a, { clip: 0b1000 });
   assert.equal(decodeRotors(off.clip), null, "the later read without the rotors: none, whatever the earlier had");
   assert.equal(off.clip, 0b1101);
+  const pick = heldTogether({ clip: (960 << 4) | 2 }, { clip: (50 << 4) | 1 });
+  assert.equal(pick.clip, (50 << 4) | 3, "use the latest picking level, not both readings ORed");
 });
 
 /** A pedal's rotor: its speed moves towards its target at a time constant (up, down), its angle is the speed's sum. */

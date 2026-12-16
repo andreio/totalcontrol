@@ -167,8 +167,8 @@ test("firmware 1.1.1: the Offset to 110 ms; the Second offset's rule said under 
 });
 
 test("firmware 1.3: the Doubler a block of its own beside the delay, its six kept by their stored ids, Detune 0-50 ct; its page, its picture, the demo", () => {
-  const dev = new Schema(JSON.parse(readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8")));
-  assert.equal(dev.hash, 0x15ec129a, "the shipped schema is firmware 1.3.1's");
+  const dev = Schema.parse(readFileSync(new URL("../../src/amplifire/schemas/schema-15ec129a.json", import.meta.url), "utf8"));
+  assert.equal(dev.hash, 0x15ec129a, "archived firmware 1.3.1");
   const dbl = dev.block("dbl")!;
   assert.deepEqual(dev.blockParams(dbl).map((p) => p.id), ["on", "voices", "offset", "second", "loose", "rate", "detune", "level", "spread", "locut", "hicut"]);
   for (const id of ["voices", "offset", "second", "loose", "rate", "level"]) assert.equal(dev.param(`dbl.${id}`)!.id16, schema.param(`delay.d_${id}`)!.id16, `${id}: 1.2.0's stored id`);
@@ -200,12 +200,37 @@ test("firmware 1.3: the Doubler a block of its own beside the delay, its six kep
     const p = dev.param(key)!;
     assert.ok(x / p.step >= p.min && x / p.step <= p.max, key);
   }
-  // the demo runs the firmware in development, with a preset that uses the Doubler detuned
+  // The 1.3.1 demo preset uses the classic Doubler detuned.
   const demo = startDemo(dev);
   try {
-    assert.deepEqual(demo.pedal.opts.firmware, (DEV_FIRMWARE?.version ?? NAM_VERSION).split(".").map(Number));
+    assert.deepEqual(demo.pedal.opts.firmware, NAM_VERSION.split(".").map(Number));
     const rec = demo.pedal.presets.map((w) => parseRecord(dev, w)).find((r) => r?.name.trim() === "Micro Double")!;
     assert.deepEqual(["dbl.on", "dbl.voices", "dbl.detune"].map((k) => rec.values.get(dev.param(k)!.id16 & 0xffff)), [1, 1, 9]);
+  } finally {
+    demo.stop();
+  }
+});
+
+test("the current demo defaults to classic Doubler and switches to the two independent pitch voices", () => {
+  const current = Schema.parse(readFileSync(new URL("../../src/amplifire/schema.json", import.meta.url), "utf8"));
+  const marks = new Marks(current);
+  const unit = buildChain(marks).units.find((u) => u.block.id === "dbl")!;
+  const mode = unit.chooser!;
+  const demo = startDemo(current);
+  try {
+    assert.deepEqual(demo.pedal.opts.firmware, (DEV_FIRMWARE?.version ?? NAM_VERSION).split(".").map(Number));
+    const values = Int16Array.from(current.params, (p) => p.default);
+    const visible = (key: string) => marks.live(current.param(`dbl.${key}`)!, values);
+    assert.equal(mode.values[values[mode.index]], "Doubler");
+    assert.ok(visible("detune") && !visible("pitch_a"));
+    values[mode.index] = mode.values.indexOf("MicroPitch");
+    assert.ok(!visible("detune") && !visible("voices"));
+    for (const key of ["pitch_a", "pitch_b", "delay_a", "delay_b", "mix", "balance", "feedback", "source", "depth"]) {
+      assert.ok(visible(key), key);
+    }
+    for (const old of schema.blockParams(schema.block("delay")!).filter((p) => p.id.startsWith("d_"))) {
+      assert.equal(current.param(`dbl.${old.id.slice(2)}`)!.id16, old.id16);
+    }
   } finally {
     demo.stop();
   }

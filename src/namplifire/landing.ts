@@ -30,7 +30,7 @@ const tours = {
     heading: "Give every note some room.",
     copy: "Thicken a rhythm part with double-tracking, widen a lead with micropitch or let a melody trail into echoes. From intimate rooms to long reverb tails, build a space around your playing.",
     image: "delay.webp",
-    alt: "Stereo delay with animated repeats, time, feedback and mix controls",
+    alt: "Tape Echo with animated stereo repeats, feedback, heads and wet level controls",
     points: ["Thicker doubles & wide micropitch leads", "Six delay flavours & four reverb styles", "Your own room responses"],
   },
   control: {

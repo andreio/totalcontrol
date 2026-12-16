@@ -57,7 +57,7 @@ export const KERNEL: readonly number[] = Object.freeze([
 export const DILATION: readonly number[] = Object.freeze([...D7, ...D7, 1, 13, ...D7])
 export const LAYERS = KERNEL.length
 export const HEAD_TAPS = 16
-const SLOPE = 0.01
+export const SLOPE = 0.01
 export const FULL = 8
 export const LITE = 3
 export const MAGIC = 0x4e414d01 // "NAM", format 1
@@ -823,7 +823,7 @@ interface Layer {
 }
 
 /** split(): where the parts are in the weights (offsets, not copies). */
-function split(c: number): { rech: number; layers: Layer[]; head: number; hbias: number; scale: number } {
+export function split(c: number): { rech: number; layers: Layer[]; head: number; hbias: number; scale: number } {
   let o = c
   const layers = KERNEL.map((k) => {
     const conv = o
@@ -1019,6 +1019,7 @@ export function describeModelWords(words: ArrayLike<number>): {
 
 // ------------------------------------------------------------------ a file, as main() says it
 export interface NamFileModel {
+  capture: NamModel
   channels: number
   kind: "A2-Full" | "A2-Lite"
   name: string
@@ -1099,6 +1100,7 @@ export function analyseNam(text: string, fileName: string): NamAnalysis {
         `gains: in ${fixed(gin, 4)}, out ${fixed(gout, 4)}`,
     )
     models.push({
+      capture: m,
       channels: c,
       kind,
       name: m.name,

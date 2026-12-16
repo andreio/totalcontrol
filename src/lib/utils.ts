@@ -34,12 +34,7 @@ import {
 } from "../consts.ts";
 import type { Schema } from "../amplifire/schema.ts";
 import { namBlockName, namPresetText } from "./nam.ts";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+export { cn } from "./cn.ts";
 
 // A name is 8 characters and an ending zero on the controller: a longer one
 // would push everything after it out of place. The pedal's font is ASCII, and

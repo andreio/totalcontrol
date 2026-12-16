@@ -7,6 +7,7 @@ import { RealtimeFakeTransport, FakePedal } from "./fakePedal.ts";
 import { FakeGuitar } from "./fakePlayer.ts";
 import { pansOf } from "./pan.ts";
 import { rotaryMode } from "./rotary.ts";
+import { CLIP_FLAG_BITS } from "./rotors.ts";
 import { NAM_VERSION } from "./firmwareManifest.ts";
 import { DEV_FIRMWARE } from "./devFirmware.ts";
 import { cabRecord, prepare } from "./irprep.ts";
@@ -279,6 +280,8 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
   // a guitar playing: strums every so often, a peak now and then near full scale
   const r = rng(5);
   let level = 0.02;
+  let envelope = 0;
+  const pickRaw = (id: string) => pedal.values[schema.param(`exp.pick_${id}`)!.index];
   let t = 0;
   let frames = 0;
   const timer = setInterval(() => {
@@ -296,6 +299,14 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     mem.set(ld + 2, 2860 + Math.round(120 * r()));
     frames = (frames + 2400) >>> 0;
     const w = pedal.meterWords;
+    if (schema.param("exp.pick_on")) {
+      const peak = Math.min(1, inLo * 10 ** (pickRaw("sens") / 20));
+      const ms = pickRaw(peak > envelope ? "attack" : "release");
+      envelope = pickRaw("on") ? peak + (envelope - peak) * Math.exp(-40 / ms) : 0;
+      const curve = pickRaw("curve");
+      const value = curve === 1 ? envelope ** 2 : curve === 2 ? 1 - (1 - envelope) ** 2 : envelope;
+      w[4] = ((w[4] & ~0x3ff0) | (Math.round(value * 1000) << 4)) >>> 0;
+    }
     // peaks and the clip flags are kept until read, as the firmware does
     // (the meters' first four words are the player's: METERS makes them)
     if (!pedal.player) {
@@ -370,7 +381,7 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
     if (report[0] === schema.proto.frame.request && report[3] === schema.proto.op.meters) {
       const w = pedal.meterWords;
       w[0] = w[1] = w[2] = w[3] = 0;
-      w[4] = 0;
+      w[4] = (w[4] & ~CLIP_FLAG_BITS) >>> 0;
       w[6] = 0;
     }
     return out;

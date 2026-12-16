@@ -1,0 +1,27 @@
+NAMplifire firmware source
+
+Use a clean directory on macOS or Linux with Python 3.11. From this folder run:
+
+  python3 rebuild.py /path/to/namplifire-<version>-dsp2.ldr
+
+Use the matching DSP2 file listed in SHA256SUMS, supplied separately with the
+editor under firmware/. It provides the stock boot kernel and initial NAM
+model only. Neither the Atomic images nor audio files are in the source ZIP.
+Use only inputs you have permission to use. The build writes both DSP1
+clock variants and DSP2 into build/ and checks them against SHA256SUMS.
+It does not connect to a pedal. Modified images will have different hashes.
+
+The DSP1 release uses the measured cycle data in calibration.json. No live
+recording or calibration pass is needed. The generated DSP2 circuit overlay
+is circuit.asm. To regenerate it after modifications, install NumPy and run
+tools/mkcombo.py as in rebuild.py without --circuit circuit.asm. Floating
+point differences across systems may change regenerated tables. The SHARC
+assembler and model tools come from hx-stomp-nam at commit 5b4388b.
+
+The standalone editor's Firmware tab installs matching release images after
+verifying their sizes and hashes. See the editor source for the manifest,
+installation code and instructions for local builds.
+
+See CREDITS.json, source headers and LICENSES for upstream attributions
+and applicable licences. A comparison or paper is not bundled software.
+These sources do not grant rights to redistribute Atomic firmware.

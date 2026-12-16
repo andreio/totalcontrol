@@ -208,8 +208,6 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
 .namplifire-app .af-knob-label { order: -1; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #c1c4ba; }
 .namplifire-app .af-knob > div:nth-child(2) { min-width: 64px; }
 .namplifire-app .af-knob > div:nth-child(2) button { color: #ead9bc; font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
-.namplifire-app .af-knob-pointer { stroke: #181b17; stroke-width: 2.5px; }
-.namplifire-app .af-knob svg > circle:first-of-type { fill: #171a16; stroke: #0c0e0b; }
 .namplifire-app .af-amp-view { gap: 14px; }
 .namplifire-app .af-model-row { align-items: center; gap: 12px 20px; }
 .namplifire-app .af-model-picker { flex-direction: row; align-items: center; gap: 12px; }
@@ -230,8 +228,6 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
   background: linear-gradient(110deg, #762e26, #542521);
 }
 .namplifire-app .af-amp-panel .af-knob-label { color: #e1c7b9; }
-.namplifire-app .af-amp-panel .af-knob .stroke-slate-700 { stroke: #966455; }
-.namplifire-app .af-amp-panel .af-knob-arc { stroke: #ffb595; }
 .namplifire-app .af-tone-curve { order: 2; }
 .nam-curve-label { display: block; margin-bottom: 9px; font-size: 10px; color: #a9ae9f; }
 .namplifire-app .af-amp-view > div:last-child:not(.af-amp-panel) { order: 3; }
@@ -248,9 +244,24 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
 .namplifire-app .af-connect > div > div:first-child svg { display: none; }
 .namplifire-app .af-connect p { font-size: 13px; }
 .nam-connecting { margin: 80px auto; text-align: center; color: var(--af-muted); }
-.nam-footer { border-top: 1px solid #363a31; background: #191b18; padding: 8px 16px; text-align: center; color: #979d8d; font-size: 10px; line-height: 16px; }
+.nam-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 28px;
+  border-top: 1px solid #363a31;
+  background: #191b18;
+  padding: 5px 16px;
+  text-align: center;
+  color: #979d8d;
+  font-size: 10px;
+  line-height: 16px;
+}
 .nam-footer a { color: #d5c3a6; text-underline-offset: 3px; }
 .nam-footer a:hover { text-decoration: underline; }
+.nam-support { display: flex; align-items: center; gap: 12px; color: var(--af-text); font-size: 12px; }
+.nam-support input[type="image"] { box-sizing: content-box; padding: 9px 0; border: 0; cursor: pointer; }
 
 @media (min-width: 1700px) {
   .nam-workspace { grid-template-columns: 272px minmax(0, 1fr); }
@@ -323,7 +334,7 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
   .namplifire-app .af-capture-status { margin-left: 0; }
   .namplifire-app .af-amp-panel { margin-inline: -16px; padding: 22px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
   .namplifire-app .af-knob[data-size="lg"] { min-width: 76px; }
-  .namplifire-app .af-amp-panel .af-knob > div:first-child, .namplifire-app .af-amp-panel .af-knob svg { width: 76px !important; height: 76px !important; }
+  .namplifire-app .af-amp-panel .af-knob > div:first-child { width: 76px !important; height: 76px !important; }
   .nam-control-help { justify-content: flex-start; }
   .namplifire-app .af-fader:has(> span) { grid-template-columns: minmax(64px, 1fr) minmax(48px, 1.3fr) 64px; }
   .namplifire-app .af-tuner-note { gap: 16px; }

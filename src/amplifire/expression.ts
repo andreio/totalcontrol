@@ -16,6 +16,16 @@ export function expressionRefs(schema: Schema): SchemaParam[] {
 
 export const isExpressionRef = (p: SchemaParam) => p.type === "ref" && /^exp\b/i.test(p.name);
 
+export function pickTarget(schema: Schema, p: SchemaParam): boolean {
+  return p.type === "value" && p.index < schema.nPreset && !!schema.json.pick_targets?.includes(p.key);
+}
+
+/** The controller works in the raw range, even when the editor knob has a log taper. */
+export function pickPosition(p: SchemaParam, soft: number, hard: number, level: number) {
+  const fraction = (soft + (hard - soft) * level / 1000) / 1000;
+  return { fraction, raw: p.min + Math.round(fraction * (p.max - p.min)) };
+}
+
 /** The targets offered first for an expression pedal, in this order: the defaults of the
  * schema's assignments, then the main values of the blocks that feed another's input. */
 export function suggestedTargets(schema: Schema): SchemaParam[] {

@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url"
 import {
   DILATION,
   FULL,
+  HEAD_TAPS,
   KERNEL,
   LITE,
   MAGIC,
@@ -32,8 +33,11 @@ import {
   modelGains,
   modelWords,
   parseNamJson,
+  split,
+  weightCount,
   whatNam,
 } from "../../src/amplifire/namModel.ts"
+import { measureNamTiming } from "../../src/amplifire/namLatency.ts"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REF = join(HERE, "nam_ref.py")
@@ -474,6 +478,47 @@ function describeCases(): number[][] {
 }
 
 // ------------------------------------------------------------------ the tests
+test("A2-Full: a delayed, inverted tap has the same onset and peak, without a bias transient", () => {
+  const weights = new Float64Array(weightCount(FULL))
+  const { layers, head, hbias, scale } = split(FULL)
+  // Rechannel input to the last channel; read it one 17-sample dilation in the past.
+  const layer = layers[3]
+  weights[FULL - 1] = 1
+  weights[layer.conv + FULL * layer.k - 2] = 1
+  weights[layer.bias] = 3
+  weights[head + HEAD_TAPS - 1] = -1
+  weights[hbias] = 4
+  weights[scale] = 1
+  const { initial, onset, peak, response } = measureNamTiming({ weights, channels: FULL, gainIn: 2, gainOut: 0.5 })
+  assert.equal(initial, 17)
+  assert.equal(onset, 17)
+  assert.equal(peak, 17)
+  assert.equal(response[17], -0.5)
+  assert.equal(response.filter(Boolean).length, 1)
+})
+
+test("A2-Lite: an early response with a late peak is not a delayed start", () => {
+  const weights = new Float64Array(weightCount(LITE))
+  const { layers, head, scale } = split(LITE)
+  weights[layers[0].mixin] = 1
+  weights[head + HEAD_TAPS - 1] = 0.04 // below 5%
+  weights[head + HEAD_TAPS - 2] = 0.06
+  weights[head] = -1
+  weights[scale] = 1
+  const { initial, onset, peak } = measureNamTiming({ weights, channels: LITE, gainIn: 1, gainOut: 1 })
+  assert.equal(initial, 0)
+  assert.equal(onset, 1)
+  assert.equal(peak, 15)
+})
+
+test("an unmeasurable model produces no response times", () => {
+  const weights = new Float64Array(weightCount(LITE))
+  const probe = { weights, channels: LITE, gainIn: 1, gainOut: 1 }
+  assert.throws(() => measureNamTiming(probe), /too quiet/)
+  weights[0] = NaN
+  assert.throws(() => measureNamTiming(probe), /invalid response/)
+})
+
 const skip = whyNot()
 if (skip) console.log(`# namModel: skipped: ${skip}`)
 

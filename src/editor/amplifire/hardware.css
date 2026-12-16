@@ -1,0 +1,448 @@
+/* A unit can be a full-width editor, the narrower pane beside Library, or a phone. */
+.af-hardware {
+  container: hardware / inline-size;
+  --metal: conic-gradient(from 22deg, #777873, #faf8ee 10%, #989992 19%, #454744 29%, #e4e6e3 43%, #fff 48%, #898d90 62%, #dddcd7 82%, #777873);
+  --brushing: repeating-linear-gradient(0deg, #fff1 0 1px, #0001 1px 2px, transparent 2px 4px);
+  --speckle: url("data:image/svg+xml,%3Csvg viewBox='0 0 145 145' xmlns='http://www.w3.org/2000/svg' width='145' height='145'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.15' d='M0 0h145v145H0z'/%3E%3C/svg%3E");
+  --grain: repeating-linear-gradient(2deg, #efb16c18 0 1px, transparent 1px 3px, #200c0130 3px 4px, transparent 4px 8px),
+    repeating-radial-gradient(ellipse 80% 8% at 30% 60%, #18070042, #fa985b14 17%, transparent 40%, #23100435 85%);
+  --cloth: repeating-linear-gradient(65deg, #c1a67766 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-65deg, #c2a77566 0 1px, transparent 1px 4px), linear-gradient(#352f25,#171612);
+  --rubber: repeating-linear-gradient(90deg, #0d0e0e, #353634 1px, #151615 3px, #111 5px);
+  --finish: var(--brushing);
+  --shine: linear-gradient(164deg, #fff2, transparent 45%, #07040020);
+  --letter: "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --engraved: "SFMono-Regular", Consolas, monospace;
+  --engrave: var(--print);
+  --case-edge: inset 0 2px 1px #fff5, inset 1px 0 #fff2, inset 0 -4px 2px #0006, 0 4px 0 #111, 0 7px 10px #0006;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+.af-enclosure {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 13px 32px 20px;
+  border: 1px solid #0c0c0b;
+  border-radius: 5px;
+  background: var(--speckle), var(--shine), var(--finish), var(--paint);
+  box-shadow: var(--case-edge);
+  color: var(--print);
+}
+.af-studs { position: absolute; inset: 9px 7px 12px; pointer-events: none; }
+.af-studs i {
+  position: absolute;
+  width: 11px; aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(34deg, transparent 42%, #242628 44% 54%, #fff8 56%, transparent 62%) center / 74% 74% no-repeat, var(--metal);
+  box-shadow: 0 0 0 1px #141516, 0 1px 2px 1px #0009, 0 2px 1px 1px #fff5;
+}
+.af-studs i:nth-child(even) { right: 0; transform: rotate(110deg); }
+.af-studs i:nth-child(n+3) { bottom: 0; }
+.af-studs i:nth-child(3) { transform: rotate(40deg); }
+.af-hardware:is([data-case=rack], [data-case=console]) .af-enclosure::before {
+  content: ""; position: absolute; inset: 1px 22px 4px; z-index: -1; pointer-events: none;
+  box-shadow: 1px 0 #fff4, -1px 0 #fff4, 0 0 0 24px #06070644;
+  clip-path: inset(0 -22px); border-inline: 1px solid #13131388;
+}
+.af-nameplate { display: flex; align-items: center; gap: 16px; flex: 1 1 150px; min-width: 0; }
+.af-lettering { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; min-width: 0; text-transform: uppercase; }
+.af-lettering strong {
+  font: italic 850 clamp(18px, 3cqi, 27px)/1.05 var(--letter); letter-spacing: -.035em;
+  overflow-wrap: anywhere; text-shadow: 0 1px 1px #0002;
+}
+.af-lettering span, .af-lettering small, .af-hw-state {
+  font: 700 10px/1.35 var(--engraved); letter-spacing: .12em; text-transform: uppercase; margin-top: 4px;
+}
+.af-lettering small {
+  display: inline-block; border: 1px solid; padding: 2px 5px; letter-spacing: .06em; line-height: 1.2;
+}
+.af-silk { color: var(--silk); width: clamp(64px, 11cqi, 105px); flex-shrink: 0; }
+.af-vents {
+  width: 52px; height: 29px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #121210 0 4px, #ffffff40 5px, transparent 6px 8px);
+}
+.af-hw-jacks { display: flex; align-items: center; flex: none; gap: 9px; }
+.af-hw-jacks i {
+  width: 30px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #0a0a09 27%, #434342 29%, #eee 33%, #333 39%, transparent 42%), var(--metal);
+  box-shadow: 0 2px 2px 1px #000a, 0 0 0 1px #151615;
+}
+.af-hardware[data-face=loop] .af-hw-jacks i:last-child { box-shadow: 0 0 0 3px #913a2f, 0 2px 4px 3px #0007; }
+.af-hardware .af-enclosure .af-hw-bypass {
+  display: flex; align-items: center; justify-content: center; flex: none; gap: 10px;
+  padding: 5px 10px; min-height: 44px; border-radius: 3px; color: inherit;
+  background: #08080817; box-shadow: inset 0 0 0 1px #0005, 0 1px #fff3;
+}
+.af-hw-bypass .af-hw-state { margin: 0; min-width: 6ch; letter-spacing: .04em; }
+.af-hw-bypass:disabled { opacity: .65; cursor: not-allowed; }
+.af-hw-bypass:focus-visible, .af-hardware .af-knob [role=slider]:focus-visible {
+  outline: 2px solid white; outline-offset: 2px; box-shadow: 0 0 0 6px #111;
+}
+.af-hw-lamp {
+  --lamp: #443a32;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 33% 26%, #fff9, transparent 30%), radial-gradient(var(--lamp) 32%, #100e0abf 94%), var(--lamp);
+  box-shadow: 0 0 0 2px #161514, 0 1px 1px 2px #fff6;
+}
+.af-hw-bypass[data-state=Active] .af-hw-lamp { --lamp: #ff3820; }
+.af-hw-bypass[data-state=Held] .af-hw-lamp { --lamp: #ffb51e; }
+.af-hw-bypass:not([data-state=Bypass]) .af-hw-lamp {
+  box-shadow: 0 0 0 2px #151311, 0 0 9px 2px var(--lamp), inset 0 0 2px #ffffffaa;
+}
+.af-hw-plunger {
+  width: 26px; height: 24px; border-radius: 3px;
+  background: linear-gradient(#f8f1e5,#a49e91); border: 1px solid #f7f5e4;
+  box-shadow: inset 0 1px #ffffffe6, 0 3px #65625a, 0 2px 0 3px #111, 0 5px 3px 2px #0006;
+}
+.af-hw-bypass:is(:active, [aria-pressed=true]) .af-hw-plunger { transform: translateY(2px); filter: brightness(.9); }
+.af-hw-bypass:not(:disabled):hover .af-hw-plunger { filter: brightness(1.12); }
+.af-hw-meters { display: flex; gap: 8px; order: 0; max-width: 100%; }
+.af-hw-meters + .af-hw-bank { flex: 1 1 340px; }
+.af-needle {
+  width: clamp(102px, 16cqi, 154px); min-width: 0; border: 4px solid #1c1b17; border-radius: 5px;
+  background: linear-gradient(155deg,#fff5 45%,transparent 46%), radial-gradient(ellipse at bottom,#ffeec2,#edd7aa 75%,#d0ad76);
+  box-shadow: inset 0 2px 6px #0009, 0 1px 1px #fff8, 0 -1px #111;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .af-needle line { transition: transform .1s linear; }
+}
+.af-scope {
+  flex: 1 0 100%; min-width: 0; padding: 10px 12px; background: linear-gradient(160deg,#ffffff08,transparent 60%), #151917;
+  color: #deded7; border: 3px solid #161713; border-radius: 6px;
+  box-shadow: inset 0 3px 6px #0009, 0 -1px 2px 1px #0008, 0 1px 1px 1px #fff4;
+}
+.af-hw-bank { display: flex; flex-direction: column; flex: 1 0 100%; gap: 12px; min-width: 0; }
+.af-hw-bank:not(:has(> *)) { display: none; }
+.af-hardware .af-hw-bank :is(.af-main-controls, .af-grouped-controls) {
+  padding: 4px 0; justify-content: space-evenly; align-items: flex-start; gap: 14px clamp(10px, 2cqi, 26px);
+}
+.af-hardware .af-hw-bank :is(.af-choice-bank, .af-pans, .af-control-group, table, section) {
+  --engrave: #f7efd9;
+  min-width: 0; max-width: 100%; background: linear-gradient(141deg,#303331,#1b1d1c);
+  border: 1px solid #131614; border-radius: 4px; padding: 10px 12px; color: #e1e1db;
+  box-shadow: inset 0 1px 3px #0006, 0 1px #fff4;
+}
+.af-hw-bank .af-choice-bank { flex: 0 1 300px; }
+.af-hw-bank :is(.af-choice-bank, .af-control-group) > div.flex { flex-wrap: wrap; gap: 6px 10px; }
+.af-hw-bank :is(.af-pans, .af-control-group) { flex: 1 1 auto; }
+.af-hw-bank .af-control-group > div:last-of-type { justify-content: center; }
+.af-hw-bank .af-control-group > span:first-child {
+  color: var(--engrave); font: 700 10px/1.4 var(--engraved); text-transform: uppercase;
+  letter-spacing: .14em; border-bottom: 1px solid #ffffff38; padding-bottom: 5px;
+}
+.af-hw-bank :is(.af-choice-bank, .af-pans, .af-control-group) :is(.text-slate-400, .text-slate-500) { color: #c7c8c3; }
+.af-hardware :is([role=combobox], .af-segmented) {
+  max-width: 100%; background: #181a19; border-color: #0a0c0c; color: #f1e3c6; box-shadow: inset 0 2px 4px #0009, 0 1px #fff3;
+}
+.af-hardware .af-segmented { flex-wrap: wrap; gap: 2px; }
+.af-hardware .af-segmented button {
+  color: #e5e5de; background: linear-gradient(#464945,#333634); border-radius: 2px; box-shadow: inset 0 1px #ffffff29, 0 1px 1px #000;
+}
+.af-hardware .af-segmented button[aria-checked=true] { color: #211912; background: linear-gradient(#d8bc87,#ffdfa4); box-shadow: inset 0 2px 3px #58402880; }
+.af-hardware [role=switch] { box-shadow: inset 0 2px 3px #000a, 0 1px #fff3; }
+.af-hardware [role=switch] > span { background: var(--metal); }
+.af-hardware :is(.af-pan-slider, .af-fader) [role=slider] { background: repeating-linear-gradient(90deg, #ffffff66 0 1px, transparent 1px 10%) center/100% 11px no-repeat; }
+.af-hardware :is(.af-pan-slider, .af-fader) [role=slider] > div:first-child { background: #101110; box-shadow: 0 1px #fff4; }
+.af-hardware :is(.af-pan-slider, .af-fader) [role=slider] > div:last-child {
+  width: 16px; height: 22px; border-radius: 3px; border: 1px solid #0d0d0d;
+  background: linear-gradient(90deg,#e6e1d3,#a5a59f 40%,#343534 43% 56%,#a5a59f 60%,#d9d5cb);
+  box-shadow: 1px 2px 2px #000b;
+}
+
+/* The skirt and indicator turn; reflections, scale and the zero-to-value arc stay on the face. */
+.af-hardware .af-knob { min-width: 0; gap: 4px; }
+.af-hardware .af-knob .af-knob-label {
+  order: -1; color: var(--engrave); font: 750 11px/1.25 var(--letter); text-transform: uppercase;
+  letter-spacing: .065em; text-wrap: balance;
+}
+.af-hardware .af-knob > div:nth-child(2) { min-width: 54px; height: 22px; }
+.af-hardware .af-knob > div:nth-child(2) :is(button,input) {
+  min-width: 52px; max-width: 100%; padding: 3px 5px; border: 0; border-radius: 3px;
+  font: 12px/1.3 var(--engraved); color: #f7e6bf; background: #161613;
+  box-shadow: 0 1px #ffffff52, inset 0 2px 3px #000b;
+}
+.af-hardware .af-knob > div:nth-child(2) button:hover { color: white; text-decoration: underline; }
+.af-hw-dial, .af-hw-dial::before, .af-hw-dial::after, .af-cap, .af-cap::before, .af-cap::after, .af-cap i {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+}
+.af-hw-dial {
+  --grip: repeating-conic-gradient(#161514 0 5deg, #4a4844 6deg 8deg, #211f1d 9deg 12deg);
+  --crown: radial-gradient(ellipse at 39% 13%, #55534f, #292725 60%, #171716 100%);
+  --index: #fff4da;
+  color: var(--dial-ink, var(--engrave, #dad8cf));
+}
+.af-hw-dial::before {
+  content: ""; background: repeating-conic-gradient(from -136deg, currentColor 0 2deg, transparent 2deg 13.5deg);
+  mask: radial-gradient(closest-side,transparent 86%,black 88%), conic-gradient(from -136deg,black 0 272deg, transparent 272deg);
+  mask-composite: intersect;
+}
+.af-hw-dial::after {
+  content: ""; inset: 7%; background: conic-gradient(from var(--start),currentColor var(--sweep),transparent 0);
+  mask: radial-gradient(closest-side,transparent 94%,black 96%); opacity: .88;
+}
+.af-cap {
+  inset: 16%; background: #151412;
+  box-shadow: 0 0 0 2px #0d0e0edb, inset 0 2px #fff6, 0 3px 1px 2px #121110, 1px 5px 5px 2px #0009;
+}
+.af-cap::before { content: ""; transform: rotate(var(--angle)); background: var(--grip); }
+.af-cap::after {
+  content: ""; inset: 11%; background: var(--crown);
+  box-shadow: 0 0 1px 1px #000c, inset 0 1px 1px #fff8, inset 0 -2px 1px #0005;
+}
+.af-cap i { z-index: 1; transform: rotate(var(--angle)); }
+.af-cap i::before {
+  content: ""; position: absolute; top: -1%; left: 46.5%; width: 7%; height: 40%;
+  background: var(--index); border-radius: 1px; box-shadow: 0 0 1px 1px #0005;
+}
+[data-cap=silver] .af-hw-dial, [data-cap=brass] .af-hw-dial {
+  --crown: var(--metal); --index: #141410;
+}
+[data-cap=brass] .af-hw-dial {
+  --crown: conic-gradient(from 14deg,#ad7739,#fce0a4,#956030,#ffe5af,#c68741,#f9d786,#b0763a);
+}
+[data-cap=ivory] .af-hw-dial {
+  --grip: repeating-conic-gradient(#b6ab94 0 7deg,#fff9eb 8deg 10deg,#ded4b8 10deg 15deg);
+  --crown: linear-gradient(#fffaef,#ccbc9d); --index: #392918;
+}
+[data-cap=bakelite] .af-hw-dial { --grip: repeating-conic-gradient(#191815,#555049 7deg,#211f1e 16deg,#131210 30deg); }
+[data-cap=bakelite] .af-cap i {
+  background: linear-gradient(90deg,#141210,#554f48 46%,#211e1c); border: 1px solid #090908;
+  border-radius: 45% 45% 24% 24%; inset: -5% 32% 4%; box-shadow: 1px 2px 2px #0008;
+}
+[data-cap=bakelite] .af-cap i::before { top: 2%; left: 42%; width: 16%; height: 52%; }
+[data-cap=console] .af-hw-dial {
+  --crown: linear-gradient(#ffffff42,transparent 70%,#0004), var(--cap-colour, #637a80);
+}
+[data-cap=console] .af-cap i::before { height: 45%; width: 9%; left: 45.5%; }
+.af-hardware .af-knob[data-param="drive.level"] {
+  --engrave: #eee3ce; --cap-colour: #536561;
+  padding: 7px 12px; background: linear-gradient(130deg, #333532, #1a1b1a);
+  border: 1px solid #151615; border-radius: 4px; box-shadow: inset 0 1px #ffffff29, 0 1px #ffffff4d;
+}
+.af-hardware .af-knob[data-param="drive.level"] [role=slider] { width: 58px !important; height: 58px !important; }
+.af-hardware .af-knob[data-param="drive.level"] .af-hw-dial { --crown: var(--metal); --index: #141410; }
+.af-hardware .af-knob[data-param="drive.level"] .af-cap i { inset: 0; background: none; border: 0; box-shadow: none; }
+.af-hardware .af-knob[data-param="drive.level"] .af-cap i::before { left: 45%; width: 10%; height: 40%; }
+.af-hardware .af-knob[data-size=sm] { min-width: 0; gap: 2px; }
+.af-hardware .af-knob[data-size=sm] .af-knob-label { font-size: 10px; }
+.af-hardware .af-knob[data-size=sm] > div:nth-child(2) :is(button,input) { font-size: 11px; }
+
+/* Sand-cast pedals. On wider faces, a short control row sits between print and switch. */
+.af-hardware:is([data-case=stomp], [data-case=round], [data-case=compact], [data-case=wah]) {
+  --finish: linear-gradient(90deg,#09060215,transparent 6% 93%,#09060215);
+}
+.af-hardware:is([data-case=stomp], [data-case=round], [data-case=compact], [data-case=wah]) .af-enclosure {
+  border-radius: 13px; padding-block: 20px 25px;
+  box-shadow: inset 0 3px 2px #fff5, inset 2px 0 2px #fff3, inset -2px -5px 3px #0005,
+    0 5px 0 color-mix(in srgb,var(--paint) 62%,#121210), 0 8px 8px #000a;
+}
+.af-hardware:is([data-case=stomp], [data-case=round], [data-case=wah]) .af-hw-bypass {
+  flex-direction: column; gap: 12px; padding: 6px; box-shadow: none; background: transparent;
+}
+.af-hardware:is([data-case=stomp], [data-case=round], [data-case=wah]) .af-hw-plunger {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid #484748;
+  background: radial-gradient(circle,transparent 47%,#fff 49%,#686965 51%,#1a1b1a 56%,transparent 59%),var(--metal);
+  box-shadow: 0 0 0 2px #181818, inset 1px 1px #fff, 0 3px 1px 2px #383632, 0 6px 5px #0008;
+}
+.af-hardware[data-case=compact] .af-hw-bypass {
+  background: var(--rubber); padding: 12px 18px; color: #eee8d9;
+  border: 4px solid color-mix(in srgb, var(--paint) 86%, #211d12);
+  box-shadow: inset 0 1px 2px #000, 0 -2px 0 #fff6, 0 0 0 1px #0008, 0 5px 0 #0007, 0 6px 4px #0006;
+}
+.af-hardware[data-case=compact] .af-hw-plunger { display: none; }
+.af-hardware[data-case=compact] .af-hw-bypass:active { transform: translateY(3px); }
+.af-hardware[data-case=compact] .af-hw-bank {
+  --engrave: #f8ecd8;
+  padding: 12px; background: var(--speckle),linear-gradient(#222326,#161819); border-radius: 5px;
+  box-shadow: 0 1px #fff6, inset 0 2px 3px #000b;
+}
+.af-hardware[data-case=compact] .af-lettering { text-transform: none; }
+.af-hardware[data-case=compact] .af-lettering strong { font-style: normal; letter-spacing: -.055em; }
+.af-hardware[data-case=compact] .af-lettering > span { font: 850 17px/.98 var(--letter); letter-spacing: -.025em; }
+.af-hardware[data-face=ts] .af-lettering strong { font-style: italic; text-transform: uppercase; }
+.af-hardware[data-face=ts] .af-enclosure { border-radius: 24px 24px 12px 12px; }
+.af-hardware:is([data-face=klon], [data-face=kot], [data-face=range], [data-face=phaser], [data-face=distplus]) .af-lettering strong {
+  font: italic 700 clamp(22px,3.5cqi,34px)/1 Georgia,serif; letter-spacing: -.05em; text-transform: none;
+}
+.af-hardware[data-face=klon] .af-lettering strong { text-transform: uppercase; font-style: normal; letter-spacing: .09em; }
+.af-hardware[data-face=klon] { --finish: linear-gradient(115deg,#84552755,#ffe8a344 32%,transparent 46%,#ffe7af55 74%,transparent); }
+.af-hardware[data-face=rat] .af-enclosure { border-radius: 3px; box-shadow: inset 0 0 0 5px #161514, inset 0 0 0 7px #f1e9d7,0 6px #0c0b0a; }
+.af-hardware[data-face=rat] .af-lettering strong { font: 950 34px/.95 var(--letter); letter-spacing: .07em; }
+.af-hardware:is([data-face=muff], [data-face=mistress]) { --finish: var(--brushing); }
+.af-hardware:is([data-face=muff], [data-face=mistress]) .af-lettering strong {
+  color: var(--silk); text-transform: none; letter-spacing: -.06em; font-family: Georgia,serif;
+  border-block: 3px solid; padding: 4px 0;
+}
+.af-hardware[data-face=muff][data-detail=Russian] .af-enclosure {
+  --paint: #515a3d; --silk: #e9d89c; --print: #fff5ce; --engrave: #fff5ce; border-radius: 3px;
+}
+.af-hardware[data-face=muff][data-detail^=Rams] .af-enclosure { --silk: #663566; --paint: #d9d6cc; }
+.af-hardware[data-face=muff][data-detail="Rams Head 75"] .af-enclosure { --silk: #353435; }
+.af-hardware[data-face=muff][data-detail="Hoof Fuzz"] .af-enclosure { --paint: #d8a552; --silk: #5e2315; }
+.af-hardware[data-face=muff][data-detail^=AMZ] .af-enclosure { --silk: #0d455d; --paint: #aec5cc; }
+.af-hardware[data-face=muff][data-detail=Supercollidr] .af-enclosure { --paint: #292629; --silk: #f9a97b; --print: #fff; --engrave: #fff; }
+.af-hardware[data-case=round] .af-enclosure {
+  max-width: 760px; margin-inline: auto; border-radius: 110px; padding-inline: 56px;
+  box-shadow: inset 0 0 0 7px #13120f, inset 0 0 0 10px #ffffff5c, inset 1px -7px 10px 5px #0009, 0 6px #0a0909;
+}
+.af-hardware[data-case=round] .af-lettering strong { letter-spacing: .04em; font-family: Georgia,serif; }
+.af-hardware[data-case=round] .af-studs { display: none; }
+.af-hardware[data-case=wah] .af-enclosure { border-inline: 7px solid #161615; }
+.af-hardware[data-case=wah] .af-knob[data-param="wah.pos"] [role=slider] { border-radius: 7px; perspective: 150px; }
+.af-hardware[data-case=wah] [data-param="wah.pos"] .af-hw-dial {
+  inset: 3% 18%; border: 4px solid #151412; border-radius: 6px; background: var(--rubber);
+  box-shadow: 0 1px 0 1px #000, 2px 4px 6px #000a, inset 0 0 2px 2px #000a;
+  transform: rotateX(calc(var(--angle) * -.15));
+}
+.af-hardware[data-case=wah] [data-param="wah.pos"] .af-hw-dial::before {
+  inset: 0 -14px; mask: none; border-radius: 0;
+  background: repeating-linear-gradient(#fff9 0 1px, transparent 1px 10%) right/5px 100% no-repeat;
+}
+.af-hardware[data-case=wah] [data-param="wah.pos"] .af-hw-dial::after {
+  inset: auto -15px calc(50% + var(--pedal) - 2px); height: 4px; mask: none; border-radius: 1px; background: #ffc675; box-shadow: 0 0 0 1px #271910;
+}
+.af-hardware[data-case=wah] [data-param="wah.pos"] .af-cap { display: none; }
+.af-hardware:is([data-face=v847],[data-face=jen]) [data-param="wah.pos"] .af-hw-dial { border-color: #d0cec0; --rubber: repeating-linear-gradient(#090909,#484746 2px,#191919 4px); }
+.af-hardware[data-face=foxx] { --rubber: repeating-linear-gradient(45deg,#171217,#614864 3px,#281b2f 5px); }
+.af-hardware[data-face=color] { --rubber: repeating-linear-gradient(120deg,#1c1915,#534334 4px,#211f1e 8px); }
+.af-hardware[data-face=dallas] { --rubber: repeating-linear-gradient(90deg,#1c1915,#3f3d3a 3px,#141413 8px); }
+
+/* The echo transport, cabinet cloth, lacquered body and consoles. */
+.af-hardware[data-case=tape] {
+  --finish: linear-gradient(96deg,#fcfcf510,transparent 25%),linear-gradient(#141c18 0 74px,#f5e6b9 74px 76px,transparent 76px);
+}
+.af-tape-window {
+  position: relative; display: flex; gap: 18px; padding: 4px 7px 9px; border-radius: 4px;
+  background: #101210; box-shadow: inset 0 2px 4px #000,0 1px 0 #fff5;
+}
+.af-tape-window i {
+  width: 38px; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 1px #dbd8ce;
+  background: radial-gradient(circle,#deddd5 8%,#181912 9% 18%,#e5e3d9 20% 30%,transparent 31% 59%,#999b96 61%),
+    repeating-conic-gradient(transparent 0 28deg,#372a1f 30deg 90deg,transparent 92deg 120deg),var(--metal);
+}
+.af-tape-window span {
+  position: absolute; inset: auto 14px 3px; height: 6px; border-bottom: 1px solid #b98e58;
+  background: repeating-linear-gradient(90deg,#9e998a 0 5px, transparent 5px 10px) center/34px 5px no-repeat;
+}
+.af-hardware[data-case=wood] .af-enclosure {
+  --finish: var(--grain); border: 4px solid #392116; box-shadow: var(--case-edge),inset 0 0 0 6px #c5864f55;
+}
+.af-hardware[data-face=rotary] .af-vents {
+  width: 110px; height: 44px;
+  background: repeating-linear-gradient(#2a1205 0 4px,#140e08 5px 9px,#c4864a 10px,#764425 11px 14px);
+  box-shadow: inset 0 1px 3px 1px #1c0c04;
+}
+.af-hardware:is([data-case=head], [data-case=cabinet]) .af-enclosure {
+  background: var(--speckle),var(--cloth); border: 7px solid #1d1c19; padding-inline: 23px;
+  box-shadow: 0 0 0 2px #100e0c, inset 0 0 0 2px #d6b575, inset 0 0 12px 4px #000c,0 4px 5px #0008;
+}
+.af-hardware:is([data-case=head], [data-case=cabinet]) .af-lettering {
+  padding: 5px 14px; background: #171614; border: 1px solid var(--silk); color: #f0d8ae; box-shadow: 0 2px 3px #0008;
+}
+.af-hardware:is([data-case=head], [data-case=cabinet]) :is(.af-vents,.af-studs) { display: none; }
+.af-hardware .af-scope .af-amp-panel {
+  padding: 16px 12px; margin: 0; justify-content: space-evenly; gap: 14px 8px;
+  background: var(--speckle),linear-gradient(140deg,#ffffff0f,#0002),var(--paint); border-block: 2px solid #d7b77c;
+}
+.af-hardware[data-case=guitar] .af-enclosure {
+  background: radial-gradient(ellipse at 47% 35%,#e9ae4d66 9%,#b64d1455 48%,#271208ee 92%),var(--grain),var(--paint);
+  border: 3px solid #f4dbb2; border-radius: 60px 20px 72px 30px; padding: 22px 45px;
+}
+.af-hardware[data-case=guitar] .af-hw-bank {
+  --engrave: #22201c; flex: 0 1 220px; padding: 12px; border-radius: 80px 20px 100px 40px;
+  background: var(--speckle),#f0e6c9; box-shadow: 0 0 0 2px #191712,0 2px 0 3px #eee3cf,0 4px 5px #0008;
+}
+.af-hardware[data-case=guitar] .af-studs { display: none; }
+.af-pickup {
+  display: grid; gap: 1px; background: var(--metal); padding: 6px; border-radius: 6px;
+  box-shadow: 0 0 0 4px #271d14,0 0 0 5px #f6e8ce,0 6px 7px #0008;
+}
+.af-pickup span { display: flex; gap: 7px; background: #191816; padding: 6px 8px; border-radius: 12px; }
+.af-pickup i { width: 8px; height: 8px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 1px #555; }
+[data-detail="Single coil"] .af-pickup { border-radius: 20px; background: #dfcfa8; }
+[data-detail="Single coil"] .af-pickup span { background: #f7edd3; }
+[data-detail="P-90"] .af-pickup { padding: 10px; background: #211f1e; }
+:is([data-detail="P-90"],[data-detail="Single coil"]) .af-pickup span:last-child { display: none; }
+.af-hardware[data-face=pitch] .af-control-group:nth-child(1) { --cap-colour: #bf7a32; border-top: 3px solid #e2ac64; }
+.af-hardware[data-face=pitch] .af-control-group:nth-child(2) { --cap-colour: #347993; border-top: 3px solid #66c5ed; }
+.af-hardware[data-face=pitch] .af-lettering strong { color: #ffb558; }
+.af-hardware[data-face=pitch] .af-scope > div { padding: 5px; border: none; }
+.af-hardware .af-band-strip { --engrave: #ecece0; gap: 3px; }
+.af-hardware .af-band-strip > div {
+  background: linear-gradient(90deg,#ffffff08,transparent 20% 80%,#0002),#282e31;
+  border-radius: 2px; border-color: #171a1b; border-top: 3px solid var(--cap-colour);
+  padding-inline: 3px; min-width: 0; box-shadow: 0 1px 1px #0006;
+}
+.af-band-strip > div:nth-child(4n+1) { --cap-colour: #b45441; }
+.af-band-strip > div:nth-child(4n+2) { --cap-colour: #477b97; }
+.af-band-strip > div:nth-child(4n+3) { --cap-colour: #598477; }
+.af-band-strip > div:nth-child(4n) { --cap-colour: #b47e42; }
+.af-hardware[data-face=post] .af-band-strip > div { background-color: #333330; }
+.af-hardware[data-face=post] .af-band-strip .af-cap::after { border: 2px solid #e6d9bb; }
+.af-hardware .af-band-strip .af-knob[data-size=sm] .af-knob-label { color: #f3ead9; }
+.af-hardware .af-band-strip .af-knob[data-size=sm] > div:nth-child(2) { min-width: 48px; padding: 0; }
+.af-hardware[data-face=exp] .af-hw-bank section > .flex:has(.af-knob) > div:last-child {
+  max-width: 100%; flex-wrap: wrap;
+}
+.af-hardware .af-enclosure:has(.af-hw-meters) .af-hw-bank:has(.af-choice-bank) { flex-basis: 100%; }
+.af-hardware .af-enclosure:has(.af-hw-meters) .af-hw-bank:has(.af-choice-bank) .af-choice-bank { flex-basis: 276px; }
+
+@container hardware (min-width: 720px) {
+  .af-enclosure:not(:has(.af-scope, .af-band-strip, .af-hw-meters, section, table)) .af-nameplate {
+    flex: 0 1 155px; flex-direction: column; text-align: center; gap: 8px;
+  }
+  .af-enclosure:not(:has(.af-scope, .af-band-strip, .af-hw-meters, section, table)) .af-lettering { align-items: center; }
+  .af-enclosure:not(:has(.af-scope, .af-band-strip, section, table, .af-hw-meters)) .af-hw-bypass { order: 2; }
+  .af-enclosure:not(:has(.af-scope, .af-band-strip, section, table)) .af-hw-bank { flex: 1 1 345px; }
+  .af-hardware[data-case=compact] .af-enclosure:not(:has(.af-scope)) .af-hw-bypass {
+    min-height: 128px; flex-direction: column; border-width: 7px; padding-inline: 14px;
+  }
+  .af-hardware[data-case=guitar] .af-enclosure { justify-content: space-evenly; }
+  .af-hardware[data-case=guitar] .af-enclosure .af-hw-bank { flex: 0 1 245px; }
+}
+@container hardware (max-width: 850px) {
+  .af-hardware .af-band-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)) !important; }
+  .af-hardware .af-enclosure { gap: 14px; padding-inline: 22px; }
+  .af-hardware[data-case=round] .af-enclosure { padding-inline: 36px; border-radius: 80px; }
+  .af-studs { inset-inline: 4px; }
+  .af-studs i { width: 8px; }
+  .af-hardware:is([data-case=rack], [data-case=console]) .af-enclosure::before { inset-inline: 15px; clip-path: inset(0 -15px); }
+  .af-hardware .af-model-picker { min-width: 0; flex-wrap: wrap; max-width: 100%; }
+}
+@container hardware (max-width: 520px) {
+  .af-hardware .af-enclosure { padding: 16px 10px; column-gap: 8px; }
+  .af-hardware:is([data-case=rack], [data-case=console]) .af-enclosure::before { display: none; }
+  .af-hardware .af-studs { inset: 5px 5px 9px; }
+  .af-hardware .af-studs i { width: 6px; }
+  .af-hardware .af-nameplate { gap: 10px; flex-basis: 110px; flex-wrap: wrap; padding-left: 4px; }
+  .af-hardware .af-scope { padding: 7px 6px; }
+  .af-hardware .af-hw-meters { justify-content: center; flex-basis: 100%; }
+  .af-hardware .af-hw-bank .af-main-controls { gap: 12px 6px; }
+  .af-hardware .af-knob[data-size=lg] { min-width: 0; }
+  .af-hardware .af-enclosure .af-knob[data-size=lg] [role=slider] { width: 70px !important; height: 70px !important; }
+  .af-hardware .af-knob .af-knob-label { max-width: 75px; font-size: 10px; }
+  .af-hardware .af-choice-bank { width: 100%; }
+  .af-hardware .af-hw-bank :is(.af-control-group,.af-choice-bank, .af-pans,section) { padding: 8px; }
+  .af-hardware .af-hw-bank :is(.af-control-group, .af-pans) { width: 100%; }
+  .af-hardware .af-hw-bank :is(.af-pan-slider, .af-fader, fieldset) { min-width: 0; max-width: 100%; }
+  .af-hardware .af-hw-bank .af-fader:has(> span) { grid-template-columns: minmax(42px,1fr) minmax(46px,2fr) 52px; }
+  .af-hardware .af-hw-bank section fieldset { padding-inline: 6px; }
+  .af-hardware .af-hw-bank section fieldset > div { flex-wrap: wrap; }
+  .af-hardware .af-hw-bank section fieldset > div > button { max-width: 100%; }
+  .af-hardware .af-band-strip { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .af-hardware .af-scope .af-amp-panel { display: flex; flex-wrap: wrap; padding-inline: 0; }
+  .af-hardware[data-case=round] .af-enclosure { padding-inline: 20px; border-radius: 48px; }
+  .af-hardware[data-case=guitar] .af-enclosure { justify-content: center; padding-inline: 22px; }
+  .af-hardware[data-face=pitch] .af-scope .grid { grid-template-columns: 2.4rem 3rem minmax(1rem, 1fr) 3rem; font-size: 11px; }
+  .af-hardware[data-case=tape] { --finish: linear-gradient(#14262088, transparent); }
+  .af-hardware .af-hw-bypass { padding-inline: 6px; gap: 7px; }
+  .af-hardware .af-hw-state { font-size: 9px; }
+}
+@container hardware (max-width: 310px) {
+  .af-hardware .af-enclosure .af-knob[data-size=lg] [role=slider] { width: 62px !important; height: 62px !important; }
+  .af-hardware .af-scope { border-width: 1px; padding-inline: 4px; }
+  .af-hardware .af-control-group .af-segmented button { padding-inline: 5px; }
+  .af-hardware .af-nameplate .af-vents { display: none; }
+}

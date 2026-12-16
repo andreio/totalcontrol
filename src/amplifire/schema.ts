@@ -153,6 +153,8 @@ export interface SchemaJson {
   /** The load account's blocks by their bit (bit k of its kept-off words is account[k]); a
    * schema from before it has none (account.ts). */
   account?: string[];
+  /** Continuous controls with a DSP-only picking override, from the firmware's router table. */
+  pick_targets?: string[];
 }
 
 export const hex32 = (h: number) =>

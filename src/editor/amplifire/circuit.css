@@ -1,0 +1,576 @@
+/* The selector and level strip belong to the editor. Only the hardware between
+   them picks up the materials, lighting and lettering of the selected head. */
+.af-amp-engines {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #494a48;
+  border-radius: 5px;
+  background: #171818;
+  color: #c2c3bd;
+  font-size: 12px;
+}
+.af-amp-engines label, .af-jacks label {
+  display: grid;
+  position: relative;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.af-amp-engines label { flex: auto; }
+.af-amp-engines input, .af-jacks input {
+  cursor: inherit;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.af-jacks label > span, .af-amp-engines label > span { pointer-events: none; }
+.af-amp-engines span {
+  padding: 6px 14px;
+  width: 100%;
+  border-radius: 3px;
+  white-space: nowrap;
+  text-align: center;
+  transition: background .14s, color .14s;
+}
+.af-amp-engines label:hover span { background: #30312f; color: #fff; }
+.af-amp-engines input:checked + span {
+  background: linear-gradient(#645442,#544331);
+  color: #ffe3b8;
+  box-shadow: inset 0 1px #ffe0b631, 0 1px 2px #000a;
+}
+.af-amp-engines input:focus-visible + span, .af-jacks input:focus-visible + span,
+.af-faceplate :is(.af-lever, .af-dial):focus-visible {
+  outline: 2px solid var(--ink, #e3bb86);
+  outline-offset: 1px;
+}
+.af-amp-engines input:disabled + span, .af-jacks input:disabled + span { opacity: .55; }
+
+.af-circuit {
+  container: circuit / inline-size;
+  --chrome: conic-gradient(from 15deg, #777672, #fffdf3 13%, #807f7d 23%, #343335 32%, #e6e5de 45%,
+    #93938d 49%, #fffefa 57%, #646363 73%, #353435 78%, #efefed 92%, #777672);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.34' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23777' d='M0 0h140v140H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+  --brushing: repeating-linear-gradient(0deg, #ffffff0e 0, #ffffff0e .5px, #1e170a0e 1px, transparent 1.5px, transparent 3px);
+  --welt: #bf9855;
+  --ink: #251807;
+  --jack-width: 144px;
+  --max-dial: 126px;
+  min-width: 0;
+}
+.af-circuit[data-circuit="bf"] { --ink: #f6f2e8; --welt: #c0bfb8; --max-dial: 147px; }
+.af-circuit[data-circuit="vx"] { --ink: #ffedc6; --welt: #d9b271; --max-dial: 142px; }
+
+/* End cheeks, tolex, the bead between chassis and cloth, and riveted corners */
+.af-cabinet {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  padding: clamp(9px, 1.45cqw, 22px);
+  border-radius: 13px;
+  border: 1px solid #090908;
+  background: var(--grain), linear-gradient(110deg, #32322e, #171615 47%, #23211f);
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 2px 2px #ffffff29, inset 0 0 2px 1px #ffffff21, inset 0 -4px 5px #000c,
+    0 1px #ffffff20, 0 6px 11px -4px #0009;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.af-corner {
+  position: absolute;
+  width: clamp(16px, 2.6cqw, 34px);
+  aspect-ratio: 1;
+  background: linear-gradient(137deg, #3d3b38 2%, #b2ada3 13%, #585653 28%, #282828 46%, #494742 60%);
+  border-radius: 12px 3px 0 3px;
+  clip-path: polygon(0 0, 100% 0, 95% 30%, 30% 95%, 0 100%);
+  box-shadow: inset 1px 1px 2px #f8f7e583, inset -2px -2px 4px #000c;
+  pointer-events: none;
+}
+.af-corner::before {
+  content: "";
+  position: absolute;
+  inset: 22% 52% 52% 22%;
+  border-radius: 50%;
+  background: linear-gradient(33deg, transparent 41%, #151514 42% 56%, transparent 57%), var(--chrome);
+  box-shadow: 0 1px 2px #000a;
+}
+.af-corner.tl { top: 0; left: 0; }
+.af-corner.tr { top: 0; right: 0; transform: scaleX(-1); }
+.af-corner.bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.af-corner.br { bottom: 0; right: 0; transform: rotate(180deg); }
+.af-baffle {
+  height: clamp(78px, 8.9cqw, 124px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--welt);
+  border-radius: 5px 5px 2px 2px;
+  box-shadow: 0 0 0 1px #030302, inset 0 0 0 1px #050403, inset 0 3px 6px 3px #080601c7, inset 0 0 26px 1px #000a, 0 1px 1px #f6d19355;
+  background:
+    linear-gradient(164deg, #afafa512, #0003 60%),
+    repeating-linear-gradient(90deg, #08080873 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, #000b 0 1px, #282621 1px 2px, #10100ee3 2px 3px, transparent 3px 6px),
+    var(--grain), #282722;
+  background-blend-mode: normal, normal, normal, soft-light, normal;
+}
+.af-script {
+  height: 79%;
+  width: min(84%, 278px);
+  overflow: visible;
+  color: #fff6d9;
+  filter: drop-shadow(0 1px 0 #bdac86) drop-shadow(0 2px 0 #746042) drop-shadow(2px 4px 2px #000e);
+}
+[data-circuit="bf"] .af-baffle, [data-circuit="vx"] .af-baffle {
+  order: 2;
+  border-radius: 2px 2px 5px 5px;
+  height: clamp(86px, 10.5cqw, 158px);
+  padding: 0 clamp(17px, 4cqw, 65px);
+}
+[data-circuit="bf"] .af-baffle {
+  justify-content: flex-start;
+  background:
+    linear-gradient(104deg,#e3e3d72e,transparent 45%,#22222624),
+    repeating-linear-gradient(90deg,#161616 0 1px,transparent 1px 3px,#292923b8 3px 5px,#fafaf31f 5px 6px,transparent 6px 8px),
+    repeating-linear-gradient(0deg,#393a3a 0 1px,#d8d6c3 1px 2px,#808584 2px 3px,#212326 3px 4px,transparent 4px 6px),
+    repeating-linear-gradient(90deg,#b3b3a5 0 2px,#1f2221 2px 4px);
+}
+.af-super-badge {
+  font: bold italic clamp(26px, 3cqw, 42px)/1 Georgia, serif;
+  color: #f5f4ee;
+  transform: rotate(-6deg) skewX(-8deg);
+  letter-spacing: -.07em;
+  text-shadow: 0 1px #373638, 1px 2px #747271, 1px 3px #100f10, 3px 5px 4px #000;
+  filter: drop-shadow(0 -1px 1px #151515);
+}
+.af-super-badge span {
+  font: bold italic 1.45em/.9 "Snell Roundhand", "URW Chancery L", "Apple Chancery", Georgia, serif;
+  letter-spacing: -.075em;
+  border-bottom: .055em solid currentColor;
+  box-shadow: 0 2px 1px #151513;
+}
+[data-circuit="vx"] .af-baffle {
+  justify-content: flex-end;
+  background:
+    repeating-linear-gradient(47deg, #0007 0 1px, #c69757 1px 2px, #342415 2px 4px, #ab7445 4px 5px, transparent 5px 32px),
+    repeating-linear-gradient(-47deg, #0008 0 1px, #a98a56 1px 2px, #241e1b 2px 4px, #918653 4px 5px, transparent 5px 32px),
+    repeating-linear-gradient(90deg,#140f0b85 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(0deg, #170f0b 0 1px, #593829 1px 2px, #40291e 2px 4px);
+}
+.af-boost-badge {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  font: 900 clamp(28px, 4.2cqw, 56px)/1 "Rockwell", "Bookman Old Style", Georgia, serif;
+  letter-spacing: -.065em;
+  color: #f7da8c;
+  text-shadow: 0 1px #c29549, 0 3px #553512, 2px 5px 2px #000;
+  filter: drop-shadow(0 -1px 1px #180e01);
+}
+.af-boost-badge small {
+  font: 700 .29em/1.45 "Trebuchet MS", sans-serif;
+  text-align: center;
+  width: 4.8em;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  border-block: 1.5px solid;
+  padding: .13em 0;
+}
+
+/* Each control bay is laid out in the order of that chassis. */
+.af-faceplate {
+  --edge: clamp(16px, 1.6cqw, 26px);
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(62px, 7cqw, 102px) minmax(0, 1fr) minmax(0, 6fr) clamp(164px, 16cqw, 232px);
+  grid-template-areas: "power aux dials inputs";
+  align-items: center;
+  justify-items: center;
+  padding: var(--edge) clamp(9px, 1.15cqw, 19px);
+  border: 1px solid #24170a;
+  border-radius: 3px;
+  background:
+    var(--brushing), linear-gradient(180deg, #9d692d82 0%, #f7e2b433 16%, transparent 40%, #70400b24 92%, #e3ad42a6),
+    linear-gradient(111deg,#bb8c41,#e3bb6d 11%,#fae4a6 22%,#d6a458 44%,#c69b56 51%,#e1bd79 72%,#f9da8f 82%,#bd8b45);
+  box-shadow: 0 0 0 1px #070705, inset 0 1px #fff2cfad, inset 0 3px 4px #27150277, inset 0 -2px 1px #ffffff3d, inset 0 0 10px #26130259;
+  font-family: "Franklin Gothic Medium", "Trebuchet MS", "Helvetica Neue", sans-serif;
+  color: var(--ink);
+}
+.af-faceplate::before {
+  position: absolute;
+  content: "";
+  inset: 6px;
+  border-block: 1px solid #40250c83;
+  pointer-events: none;
+}
+[data-circuit="bf"] .af-faceplate {
+  grid-template-areas: "inputs aux dials power";
+  grid-template-columns: clamp(162px, 17cqw, 236px) clamp(60px, 7cqw, 110px) minmax(0,1fr) clamp(74px, 9cqw, 132px);
+  background: var(--brushing), linear-gradient(116deg,#171818 2%,#343636 27%,#17181a 52%,#252629 77%,#141414);
+  border: 2px solid #b3b2a9;
+}
+[data-circuit="bf"] .af-faceplate::before { border: 1px solid #e6e6dcbb; border-radius: 7px; }
+[data-circuit="vx"] .af-faceplate {
+  grid-template-areas: "power dials inputs";
+  grid-template-columns: clamp(72px, 10cqw, 140px) minmax(0,1fr) clamp(164px, 19cqw, 246px);
+  border: 2px solid #ddbd78;
+  background: var(--brushing), linear-gradient(173deg,#5b1c18,#912f28 21%,#70211e 58%,#591712 96%);
+}
+[data-circuit="vx"] .af-faceplate::before { border: 3px double #edd3a17a; }
+.af-mains-switch { grid-area: power; }
+.af-aux { grid-area: aux; min-width: 0; width: 100%; }
+.af-mains-switch, .af-aux { display: flex; justify-content: center; }
+.af-dial-bank {
+  grid-area: dials;
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+[data-circuit="px"] .af-dial-bank { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.af-legend, .af-jump {
+  display: block;
+  font-size: clamp(10px, 1cqw, 12px);
+  line-height: 15px;
+  font-weight: 700;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  text-align: center;
+}
+[data-circuit="bf"] .af-legend { letter-spacing: .11em; }
+.af-pot {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.af-dial {
+  width: min(98%, var(--max-dial));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  touch-action: none;
+}
+.af-dial[aria-disabled="false"] { cursor: ns-resize; }
+.af-dial-face, .af-graduations, .af-chicken { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.af-graduations { font-weight: 700; font-variant-numeric: tabular-nums; }
+.af-dial-value {
+  display: grid;
+  place-items: center;
+  width: min(90%, 76px);
+  min-height: 23px;
+  font: 600 12px/1.15 "SFMono-Regular", Consolas, monospace;
+  margin-top: -8px;
+  position: relative;
+}
+.af-dial-value button { padding: 5px 7px; line-height: 1.1; }
+.af-dial-value input { height: 23px; user-select: text; }
+.af-pot:is(:hover, :focus-within) .af-dial-value button { background: var(--ink); color: #40220c; }
+[data-circuit="px"] .af-pot:is(:hover, :focus-within) .af-dial-value button { color: #fee3ad; }
+.af-pot[aria-disabled="true"] .af-dial { opacity: .42; filter: grayscale(.6); }
+.af-pot[aria-disabled="true"] .af-legend { opacity: .68; }
+.af-dial[aria-disabled="true"], .af-lever:disabled { opacity: .6; }
+
+/* The light stays put as the pointer turns. Dark fluted bakelite below, spun
+   brass or a silver coin above. A moving skirt on the black face only. */
+.af-dial-face::before, .af-dial-core, .af-dial-core > span, .af-dial-core > span::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.af-dial-face::before {
+  inset: 20%;
+  background: linear-gradient(150deg, #474340, #100f0d 51%);
+  border: 1px solid #080704;
+  box-shadow: 0 1px 2px #000e, 1px 3px 3px #0008, 3px 6px 6px #1c10076e, inset 0 1px 1px #ffffff77;
+}
+.af-dial-core {
+  inset: 22% 23% 24%;
+  background:
+    linear-gradient(150deg, #fffcdf42, transparent 43%, #000b 82%),
+    repeating-conic-gradient(from var(--turn), #050504 0 3deg, #3c3833 4deg, #23211c 6deg, #10100e 8deg);
+  box-shadow: 0 2px 1px #000c, inset 0 1px 1px #fffcde61;
+}
+.af-dial-core > span {
+  inset: 9%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 1px, #69440725 1px 1.5px),
+    conic-gradient(from 25deg,#c89d4d,#fff0b3 13%,#a56b24 31%,#f5d585 43%,#bd8b38 50%,#efce87 63%,#ffe9a7 74%,#aa772d 91%,#c89d4d);
+  border: 1px solid #e0c182;
+  box-shadow: inset 0 1px 1px #fff8ce, inset 0 -1px 2px #4327019c, 0 1px 2px 1px #000;
+}
+.af-dial-core > span::after {
+  inset: 0;
+  transform: rotate(var(--turn));
+  background: linear-gradient(#221710,#0e0905) center top / 6% 46% no-repeat;
+}
+[data-circuit="bf"] .af-dial-face::before {
+  inset: 5.5%;
+  background: radial-gradient(circle,#040404 43%,#333 54%,#1c1c1c 61%,#101010 67%,#414140 69%,#0e0e0e 71%);
+  box-shadow: 1px 4px 6px #000c, inset 0 1px 2px #9a9791;
+}
+[data-circuit="bf"] .af-graduations { transform: rotate(var(--turn)); }
+[data-circuit="bf"] .af-dial-face::after {
+  content: "";
+  position: absolute;
+  top: -1%;
+  left: 46%;
+  width: 8%;
+  height: 8%;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: #fff7e8;
+}
+[data-circuit="bf"] .af-dial-core { inset: 25%; }
+[data-circuit="bf"] .af-dial-core > span { inset: 15%; background: var(--chrome); border-color: #ddd; }
+[data-circuit="bf"] .af-dial-core > span::after {
+  background: repeating-radial-gradient(transparent 0 1px, #3332 1px 2px);
+}
+[data-circuit="bf"] .af-dial-value { margin-top: -2px; }
+[data-circuit="vx"] .af-dial-face::before {
+  inset: 23%;
+  background: radial-gradient(circle at 40% 28%, #453832, #130f0c 65%);
+  border: 2px solid #211510;
+}
+.af-chicken { transform: rotate(var(--turn)); }
+[data-circuit="vx"] .af-chicken { filter: drop-shadow(1px 2px 1px #1509048f); }
+.af-dial:is(:hover, :focus-visible) .af-dial-core { filter: brightness(1.14); }
+
+/* Pilot lamp, hex ferrule and chrome bat switches. */
+.af-faceplate .af-lever {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 4px;
+  width: clamp(46px, 5.3cqw, 76px);
+  height: 137px;
+  padding: 1px;
+  touch-action: manipulation;
+}
+.af-lever .af-legend:last-child { font-size: 10px; }
+.af-jewel, .af-nut, .af-socket {
+  position: relative;
+  display: block;
+  width: 33px;
+  aspect-ratio: 1;
+  background: var(--chrome);
+  box-shadow: 0 0 0 1px #15120cc9, 1px 3px 3px #180901aa, inset 0 0 1px 1px #ffffffab;
+  border-radius: 50%;
+}
+.af-jewel {
+  width: 25px;
+  margin-bottom: 9px;
+}
+.af-jewel::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 29%,#f7ceae 0 4%,#863026 15%,#340905 67%,#771411);
+  box-shadow: 0 0 0 1px #350b02;
+}
+[aria-checked="true"] .af-jewel::after {
+  background:
+    radial-gradient(circle at 34% 24%,#fff 0 5%,transparent 13%),
+    repeating-conic-gradient(#ffba7f47 0 15deg, transparent 15deg 36deg),
+    radial-gradient(ellipse at 55% 58%,#fff4a4,#ff5b1d 32%,#e61100 56%,#8f1402 81%);
+  box-shadow: 0 0 0 1px #771b02, 0 0 7px #ff5b25df, 0 0 15px 4px #fc49145e;
+}
+[data-circuit="bf"] .af-jewel { width: 29px; }
+.af-nut { margin-bottom: 7px; }
+.af-nut::before, .af-socket::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  background: conic-gradient(from 30deg,#989894 0 60deg,#4c4b46 60deg 120deg,#22211e 120deg 180deg,
+    #bdbab0 180deg 240deg,#696965 240deg 300deg,#fffef7 300deg);
+}
+.af-nut::after, .af-socket::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  inset: 20%;
+  background: #090806;
+  border: 2px solid #75736c;
+  box-shadow: 0 1px #fcf7e9, inset 0 2px 4px #000, inset 0 -2px #282522;
+}
+.af-nut span {
+  position: absolute;
+  z-index: 1;
+  width: 12px;
+  height: 29px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -5px);
+  border: 1px solid #4a4641;
+  border-radius: 7px;
+  background: linear-gradient(90deg,#211f1c, #a49f98 20%,#fffdf8 35%,#868580 64%,#3c3835 80%,#979891);
+  box-shadow: 2px 3px 3px #0009;
+  transition: transform 90ms ease-out;
+}
+.af-nut span::after {
+  content: "";
+  position: absolute;
+  inset: auto -2px -2px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 1px 1px #1d1b19;
+  background: var(--chrome);
+}
+.af-lever[aria-checked="true"] .af-nut span { transform: translate(-50%, -24px); }
+.af-lever[aria-checked="true"] .af-nut span::after { bottom: auto; top: -2px; }
+.af-lever:hover .af-nut { filter: brightness(1.16); }
+.af-aux .af-lever { height: 109px; }
+
+/* Input coordinates match the patch lead's viewBox. Enlarge the target to
+   the whole socket bay, not just the hole in the nut. */
+.af-jacks {
+  grid-area: inputs;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  width: var(--jack-width);
+  gap: 4px;
+  position: relative;
+  /* Carry the lead all the way to the chassis lip at any dial size. */
+  clip-path: inset(-8px -8px calc(0px - var(--edge)) -8px);
+}
+.af-channels { display: grid; width: 100%; grid-template-columns: 1fr 1fr; }
+.af-channels.af-legend { font-size: 10px; }
+.af-sockets {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 144 / 92;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  grid-auto-flow: column;
+}
+.af-socket { width: 31px; transition: filter .12s; }
+.af-socket::after { inset: 23%; border-width: 1.5px; }
+.af-sockets label:hover .af-socket { filter: brightness(1.35); outline: 1px solid var(--ink); outline-offset: 2px; }
+.af-sensitivity {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  align-items: center;
+  font-size: 10px;
+}
+.af-lead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% * 120 / 92);
+  overflow: visible;
+  filter: drop-shadow(1px 3px 1.5px #1008029e);
+  pointer-events: none;
+}
+.af-jump span {
+  border-radius: 3px;
+  font-size: 10px;
+  border: 1px solid;
+  padding: 3px 12px;
+  box-shadow: inset 0 1px #fff4, 0 1px #fff3;
+}
+.af-jump input:checked + span, .af-jump:hover span {
+  color: #ffebc4;
+  background: linear-gradient(#4b3421, #231911);
+  border-color: #24180d;
+}
+.af-routing {
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--af-muted, #acb4c2);
+}
+.af-circuit-levels {
+  border-top: 1px solid var(--af-line, #334155);
+  padding-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(210px, .8fr);
+  gap: 10px clamp(14px, 3cqw, 56px);
+  align-items: center;
+}
+.af-circuit-levels .af-fader { min-width: 0; grid-template-columns: 76px minmax(0,1fr) 60px; }
+.af-circuit-cab { display: grid; min-width: 0; gap: 7px; color: var(--af-muted, #bcc6d4); font-size: 12px; }
+.af-circuit-cab > div { display: flex; align-items: center; gap: 10px; }
+.af-circuit-cab [role="combobox"] { width: 100%; min-width: 0; color: var(--af-text, #e2e8f0); }
+
+/* Container, not window: Total Control embeds the same editor next to a
+   different library. Reflow the physical bays before shrinking the knobs. */
+@container circuit (max-width: 840px) {
+  [data-circuit="px"] .af-faceplate {
+    grid-template-columns: 1fr 1fr minmax(162px, 1fr);
+    grid-template-areas: "power aux inputs" "dials dials dials";
+    row-gap: 12px;
+  }
+  [data-circuit="px"] .af-jacks { --edge: 5px; }
+  [data-circuit="px"] .af-dial-bank { border-top: 1px solid #40250c83; padding-top: 10px; }
+}
+@container circuit (max-width: 945px) {
+  .af-circuit-levels { grid-template-columns: minmax(0, 1fr) minmax(190px, .75fr); }
+  .af-circuit-cab { grid-area: 1 / 2 / 3 / 3; }
+}
+@container circuit (max-width: 730px) {
+  .af-jacks { --edge: 5px; }
+  .af-dial-bank { border-top: 1px solid #f2dfb759; padding-top: 10px; }
+  [data-circuit="bf"] .af-faceplate {
+    grid-template-columns: minmax(162px, 1fr) 1fr 1fr;
+    grid-template-areas: "inputs aux power" "dials dials dials";
+    row-gap: 14px;
+  }
+  [data-circuit="vx"] .af-faceplate {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "power inputs" "dials dials";
+    row-gap: 14px;
+  }
+}
+@container circuit (max-width: 570px) {
+  [data-circuit="px"] .af-dial-bank { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .af-dial-bank { row-gap: 10px; }
+  .af-circuit-levels { grid-template-columns: minmax(0, 1fr); }
+  .af-circuit-cab { grid-area: auto; }
+  .af-dial-value button { padding-block: 6px; }
+  .af-faceplate .af-legend { letter-spacing: .03em; }
+}
+@container circuit (max-width: 400px) {
+  .af-dial-bank { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-circuit="px"] .af-faceplate { grid-template-columns: .62fr 1fr 148px; }
+  [data-circuit="bf"] .af-faceplate { grid-template-columns: 148px 1fr 1fr; }
+  [data-circuit="vx"] .af-faceplate { grid-template-columns: 1fr 1.35fr; }
+  .af-faceplate { padding-inline: 7px; --max-dial: 114px; }
+  .af-pot { gap: 2px; }
+  .af-pot .af-legend { font-size: 9.5px; }
+  .af-faceplate .af-lever { height: 126px; }
+  .af-aux .af-lever { height: 100px; }
+}
+@container circuit (max-width: 314px) {
+  .af-faceplate { --jack-width: 124px; }
+  [data-circuit="px"] .af-faceplate { grid-template-columns: 46px minmax(0, 1fr) 130px; }
+  [data-circuit="bf"] .af-faceplate { grid-template-columns: 130px 1fr 1fr; }
+  .af-channels.af-legend { font-size: 9px; }
+  .af-dial-value { font-size: 11px; }
+  .af-dial-value button { padding-inline: 3px; }
+  .af-pot .af-legend { letter-spacing: 0; font-size: 9px; }
+  .af-socket { width: 27px; }
+}
+@media (max-width: 600px) {
+  .af-amp-engines { width: 100%; font-size: 11px; }
+  .af-amp-engines span { padding: 9px 4px; }
+  .af-circuit { margin-inline: -8px; }
+  .af-routing, .af-circuit-levels { margin-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-nut span, .af-amp-engines span, .af-socket { transition: none; }
+}

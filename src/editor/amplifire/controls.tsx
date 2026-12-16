@@ -23,7 +23,7 @@ import {
   position,
   type SchemaParam,
 } from "@/amplifire/schema";
-import { isExpressionRef, isToggleRef, suggestedTargets, toggleTargets } from "@/amplifire/expression";
+import { isExpressionRef, isToggleRef, pickTarget, suggestedTargets, toggleTargets } from "@/amplifire/expression";
 import { PAN_MOVES, panText, parsePan, snapPan } from "@/amplifire/pan";
 import { auxChoices, auxLit, auxNote, isAuxLevel } from "@/amplifire/auxLevel";
 import { SECOND_KEYS, SECOND_RULE, doublerShortcut } from "@/amplifire/doubler";
@@ -52,7 +52,7 @@ interface DragState {
 
 /** What knobs and faders share: drag, keys, wheel, double-click, typing a value. `snap`: where
  * a drag rests (a pan on its centre when near it). */
-function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travelPx: number, snap: (raw: number) => number = (r) => r) {
+export function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travelPx: number, snap: (raw: number) => number = (r) => r) {
   const s = getSession();
   const raw = useParam(p.index);
   const editable = useEditable();
@@ -61,6 +61,12 @@ function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travel
   const [typing, setTyping] = React.useState(false);
 
   const set = React.useCallback((r: number) => s.setParam(p.index, r), [s, p.index]);
+
+  // A pedal-side engine or preset change can remove a held knob before pointerup.
+  React.useEffect(() => () => {
+    if (drag.current) s.endGesture(p.index);
+    drag.current = null;
+  }, [s, p.index]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (!editable || e.button !== 0) return;
@@ -154,11 +160,12 @@ function useValueControl(p: SchemaParam, axis: "vertical" | "horizontal", travel
 }
 
 /** Typing a value in the parameter's unit (or as `format` and `parse` have it: a pan's "L 40"). */
-function ValueEntry({
+export function ValueEntry({
   p,
   raw,
   done,
   className,
+  label,
   format = (r) => formatValue(p, r, { unit: false }),
   parse = (t) => parseValue(p, t),
 }: {
@@ -166,6 +173,7 @@ function ValueEntry({
   raw: number;
   done: (raw?: number) => void;
   className?: string;
+  label?: string;
   format?: (raw: number) => string;
   parse?: (text: string) => number | undefined;
 }) {
@@ -188,7 +196,7 @@ function ValueEntry({
         if (e.key === "Enter") done(parse(text));
         if (e.key === "Escape") done(undefined);
       }}
-      aria-label={`${p.name} value`}
+      aria-label={`${label ?? p.name} value`}
     />
   );
 }
@@ -209,24 +217,12 @@ export function Knob({
 }) {
   const c = useValueControl(p, "vertical", 220);
   const standalone = useStandaloneEditor();
-  const capId = React.useId();
   const px = standalone ? ({ lg: 88, md: 64, sm: 44 })[size] : KNOB[size];
-  const r = px / 2 - 5;
-  const cx = px / 2;
   const pos = position(p, c.raw);
   const zero = p.min < 0 && p.max > 0 ? position(p, 0) : 0;
-  const ang = (t: number) => (-135 + 270 * t) * (Math.PI / 180);
-  const pt = (t: number, rr = r) => [cx + rr * Math.sin(ang(t)), cx - rr * Math.cos(ang(t))];
-  const arc = (t0: number, t1: number) => {
-    const [a0, a1] = t0 <= t1 ? [t0, t1] : [t1, t0];
-    const [x0, y0] = pt(a0);
-    const [x1, y1] = pt(a1);
-    return `M ${x0} ${y0} A ${r} ${r} 0 ${(a1 - a0) * 270 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-  };
-  const [hx, hy] = pt(pos, r - 7);
-  const [ix, iy] = pt(pos, r * 0.25);
+  const angle = (t: number) => `${-135 + 270 * t}deg`;
   return (
-    <div className="af-knob flex w-fit flex-col items-center gap-1" data-size={size} title={`${p.name}: ${formatValue(p, c.raw)}`}>
+    <div className="af-knob flex w-fit flex-col items-center gap-1" data-size={size} data-param={p.key} title={`${p.name}: ${formatValue(p, c.raw)}`}>
       <div
         ref={c.ref}
         {...c.a11y}
@@ -237,18 +233,13 @@ export function Knob({
         )}
         style={{ width: px, height: px, touchAction: "none" }}
       >
-        <svg width={px} height={px} viewBox={`0 0 ${px} ${px}`} className="block" aria-hidden>
-          {standalone && <defs><linearGradient id={capId} x1="0" y1="0" x2="0.7" y2="1">
-            <stop offset="0" stopColor="#dfddd6" /><stop offset="0.48" stopColor="#b5b4ac" /><stop offset="1" stopColor="#82837e" />
-          </linearGradient></defs>}
-          <circle cx={cx} cy={cx} r={r - 3} className="fill-slate-800 stroke-slate-950" strokeWidth={2} />
-          <path d={arc(0, 1)} className="stroke-slate-700" strokeWidth={3} fill="none" strokeLinecap="round" />
-          {pos !== zero && (
-            <path className="af-knob-arc" d={arc(zero, pos)} stroke={accent ?? (standalone ? "var(--block-colour, #d6b581)" : "#38bdf8")} strokeWidth={3} fill="none" strokeLinecap="round" />
-          )}
-          {standalone && <circle cx={cx} cy={cx} r={r - 10} fill={`url(#${capId})`} stroke="#dad8cf" strokeOpacity="0.25" />}
-          <line x1={ix} y1={iy} x2={hx} y2={hy} className="af-knob-pointer stroke-slate-100" strokeWidth={2} strokeLinecap="round" />
-        </svg>
+        <span className="af-hw-dial" aria-hidden style={{
+          "--angle": angle(pos), "--start": angle(Math.min(pos, zero)),
+          "--sweep": `${Math.abs(pos - zero) * 270}deg`, "--dial-ink": accent,
+          "--pedal": `${(pos - .5) * 96}%`,
+        } as React.CSSProperties}>
+          <span className="af-cap"><i /></span>
+        </span>
       </div>
       <div className="flex h-[18px] w-full min-w-[56px] items-center justify-center px-0.5">
         {c.typing ? (
@@ -297,6 +288,7 @@ export function Fader({ param: p, label }: { param: SchemaParam; label?: string 
       <div
         ref={c.ref}
         {...c.a11y}
+        aria-label={label ?? p.name}
         {...c.handlers}
         className={cn(
           "relative h-5 rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
@@ -318,6 +310,7 @@ export function Fader({ param: p, label }: { param: SchemaParam; label?: string 
         {c.typing ? (
           <ValueEntry
             p={p}
+            label={label ?? p.name}
             raw={c.raw}
             done={(v) => {
               c.setTyping(false);
@@ -619,7 +612,7 @@ export function RefPicker({ param: p, label, compact }: { param: SchemaParam; la
     for (const b of schema.blocks) {
       const owner = schema.block(b.of);
       const name = owner && owner.id !== b.id ? `${owner.name}: ${b.name}` : b.name;
-      const params = schema.blockParams(b).filter((x) => x.type !== "ref");
+      const params = schema.blockParams(b).filter((x) => p.key.startsWith("exp.pick_target") ? pickTarget(schema, x) : x.type !== "ref");
       if (params.length) out.push({ name, params });
     }
     return out;

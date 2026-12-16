@@ -1,0 +1,22 @@
+NAMplifire standalone USB editor
+
+Use Node.js 24 and npm. From the extracted folder:
+
+  npm ci
+  npm run build
+  npm run dev
+
+Open /editor/ on the localhost URL printed by Vite. Use Chrome or Edge.
+For deployment serve dist/ over HTTPS. Set NAMPLIFIRE_BASE=/subfolder/
+when building for a subdirectory. Demo mode does not require firmware.
+
+Firmware images are separate from source. For the installer, put authorised
+images in public/firmware/ using the filenames, byte lengths and SHA-256
+digests in src/amplifire/firmwareManifest.ts before building. When building
+your own firmware, update these records to match your own verified images.
+Back up your pedal before installation. This build contains the editor only,
+not the marketing site, source distribution service or controller editor.
+
+See src/amplifire/credits.ts, source headers, LICENSES and the packages in
+package-lock.json for credits and third-party licensing. The browser NAM
+model packer is adapted from hx-stomp-nam (GPL-3.0-or-later).

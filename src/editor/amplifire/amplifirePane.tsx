@@ -40,7 +40,7 @@ function PaneBody() {
   const [libraryOpen, setLibraryOpen] = React.useState(false);
   React.useEffect(() => setLibraryOpen(false), [view.preset]);
   const [block, setBlock] = React.useState(
-    () => (lastBlock && getSession().schema.block(lastBlock) ? lastBlock : null) ?? chain.units.find((u) => u.slot?.bank === "nam")?.block.id ?? chain.units[0]?.block.id
+    () => (lastBlock && getSession().schema.block(lastBlock) ? lastBlock : null) ?? chain.units.find((u) => u.block.id === "nam")?.block.id ?? chain.units[0]?.block.id
   );
   useAutoConnect();
   const select = (id: string) => {
