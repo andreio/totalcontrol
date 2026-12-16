@@ -81,7 +81,7 @@ test("capture and double tracking retain their panels before engine and pitch se
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
   assert.equal(DEV_FIRMWARE, null, "use the released firmware for the demo");
-  assert.equal(schema.hash, 0x595873bd);
+  assert.equal(schema.hash, 0x7fe22a19);
   assert.equal(Schema.parse(read(V131)).hash, 0x15ec129a);
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));

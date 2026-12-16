@@ -2046,7 +2046,7 @@
   "P_WAH_TOE": 12,
   "P_WAH_VOICE": 16
  },
- "hash": 1498969021,
+ "hash": 2145528345,
  "hashed": {
   "account": [
    "gate",
@@ -4778,7 +4778,7 @@
       "values": []
      },
      {
-      "default": 50,
+      "default": 80,
       "id": "bf_mid",
       "id16": 25266,
       "max": 100,
@@ -4792,7 +4792,7 @@
       "values": []
      },
      {
-      "default": 50,
+      "default": 80,
       "id": "bf_treble",
       "id16": 64945,
       "max": 100,
@@ -16701,7 +16701,7 @@
   {
    "block": "nam",
    "decimals": 1,
-   "default": 50,
+   "default": 80,
    "id": "bf_mid",
    "id16": 25266,
    "index": 166,
@@ -16735,7 +16735,7 @@
   {
    "block": "nam",
    "decimals": 1,
-   "default": 50,
+   "default": 80,
    "id": "bf_treble",
    "id16": 64945,
    "index": 167,
