@@ -50,7 +50,7 @@ const sd1 = "https://github.com/davemollen/dm-SD1/blob/21039fa397cc06b191d64d802
 
 export const CREDITS: Credit[] = [
   { block: "Amp: NAM captures", project: "hx-stomp-nam", author: "Derek Bui", licence: "GPL-3.0-or-later", kind: "adapted",
-    ...source(`${hx}/src/sharc/nam_a2_simd.asm`, { "src/dsp2/nam_full.asm:85": "nam_tick:", "src/dsp2/nam_lite.asm:62": "nam_tick:" }, `${hx}/NOTICE`),
+    ...source(`${hx}/src/sharc/nam_a2_simd.asm`, { "src/dsp2/nam_full.asm:93": "nam_tick:", "src/dsp2/nam_lite.asm:70": "nam_tick:" }, `${hx}/NOTICE`),
     contribution: "The A2-Full and A2-Lite SHARC kernels run neural captures. We changed them to process one sample at a time. The three circuit amps use a separate solver." },
   { block: "Noise gate", project: "Noise Invader 3.0", author: "Ghost Note Audio (Valdemar Erlingsson)", licence: "MIT", url: "https://github.com/GhostNoteAudio/NoiseInvaderVST", kind: "adapted",
     contribution: "The expander controls how the gate closes. NAMplifire listens to the clean guitar and applies the gain after the amp." },
@@ -187,7 +187,7 @@ export const CREDITS: Credit[] = [
     contribution: "We evaluated this alternative circuit model. Neither Fuzz Face mode runs the Fuzz Machine algorithm." },
 
   { block: "NAM file conversion", project: "hx-stomp-nam", author: "Derek Bui", licence: "GPL-3.0-or-later", kind: "tools",
-    ...source(`${hx}/tools/sharc/nam_pack.py`, { "tools/nam_model.py:283": "def model_words", "src/amplifire/namModel.ts:975": "function modelWords" }, `${hx}/NOTICE`),
+    ...source(`${hx}/tools/sharc/nam_pack.py`, { "tools/nam_model.py:290": "def model_words", "src/amplifire/namModel.ts:975": "function modelWords" }, `${hx}/NOTICE`),
     contribution: "The Python converter and browser uploader use Bui’s model layout. Both files explicitly declare the licence." },
   { block: "SHARC build tools", project: "hx-stomp-nam", author: "Derek Bui", licence: "GPL-3.0-or-later", kind: "tools",
     ...source(`${hx}/tools/sharc/sasm.py`, { "build/ext/hx-stomp-nam/tools/sharc/sasm.py:611": "def assemble", "build/ext/hx-stomp-nam/tools/sharc/ssim.py:57": "class Sim:", "build/ext/hx-stomp-nam/tools/sharc/nam_pack.py:78": "def pack" }, `${hx}/NOTICE`),

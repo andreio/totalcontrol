@@ -14,7 +14,8 @@ SITE = Path(__file__).resolve().parents[1]
 FW = Path(os.environ.get("AMPLIFIRE_NAM", SITE.parent / "amplifire-nam")).resolve()
 TEMPLATES = SITE / "scripts/sources"
 # Pin the same inputs as cut_image.sh. Never guess from the newest development build.
-CUTS = {"1.4.0": ("v1_4_0_rc11", "build/live14/rc11.json")}
+CUTS = {"1.4.0": ("v1_4_0_rc11", "build/live14/rc11.json"),
+        "1.4.1": ("v1_4_1r", "pedal/validation/fx-1.4.0/cal-v1_4_1-r.json")}
 
 
 def text(root, relative):

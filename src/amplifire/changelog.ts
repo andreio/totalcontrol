@@ -51,6 +51,22 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.4.1",
+    date: "2026-12-16",
+    summary: "No more gap at a capture change, truer circuit amps, and delays that leave more room for other blocks.",
+    changes: [
+      feature("No gap at capture changes", "Changing a NAM capture by hand or with a preset no longer mutes the amp for about 85 ms: the new capture starts right away. Coming back to NAM from a circuit amp is quicker too."),
+      feature("Editor: capture delay", "Before uploading a NAM capture, see how late its sound really starts, with a clear warning when it was trained on recordings that were not lined up."),
+      feature("Editor: shorten the delay", "Switch on Shorten the delay at upload to take a few samples off a capture’s own delay. Any change to its sound stays 40 dB down, and the capture is marked as shortened."),
+      feature("Circuit amps: input level", "The circuit amps follow the pedal’s input level setting, as NAM captures do."),
+      fixed("AC30 Top Boost: treble", "The Brilliant channel was missing top end, 2.5 dB at 5 kHz. It is back."),
+      fixed("Plexi 50", "The output valves and the preamp valves follow their data sheets more closely, the first filter capacitor has the drawing’s value, and the gain stays right down to 85 V mains. The output valves idle at 39 mA."),
+      fixed("Super 40: Treble, Middle", "Both knobs follow the amp’s audio taper and default to 8, which sounds as 5 did. A preset that stored them at 5 is darker now: turn them up to 8. The speaker load follows the Jensen P10R’s impedance curve."),
+      fixed("DSP load: delays", "A delay is charged for what it runs. Digital, Analog, Ping-pong and Reverse take about a quarter less room than in 1.3.1, and Multi-tap pays by its pattern’s taps: more blocks fit beside a delay at full quality."),
+      fixed("DSP load: amp tone controls", "The amp block’s tone controls take room only while one of them is off centre."),
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-15",
     summary: "Three circuit amps alongside NAM, MicroPitch, picking dynamics, stereo delays and a new hardware panel for every block.",
@@ -64,7 +80,7 @@ export const CHANGELOG: readonly Release[] = [
       feature("Circular and Pan delays", "In Multi-tap, use Circular’s diffusion to soften successive repeats or Pan for a clean stereo pair that repeats together."),
       feature("Editor: block presets", "Start from six delays, seven reverbs or four MicroPitch programs, adjust the controls and save the result with your rig."),
       feature("Editor: hardware panels", "Change models to see their own knobs, switches and displays, from the moving wah treadle to the stereo output meters."),
-      feature("Editor: capture delay", "Before uploading a NAM capture, see how late its sound starts, with a clear warning when it was trained on recordings that were not lined up, and shorten it by a few samples if you choose."),
+      feature("Editor: capture response", "Before uploading a NAM capture, compare its estimated audible attack and peak in milliseconds and samples."),
       fixed("Editor: credits", "About now lists audio credits and licences in a single table."),
       fixed("Editor: donations", "You can support NAMplifire through PayPal from the home page or the editor footer."),
       fixed("NAM level warnings", "The input warning follows the active capture’s own gain, and the input and output warnings can appear together."),
