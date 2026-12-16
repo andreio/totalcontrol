@@ -50,6 +50,15 @@ samples (2 ms) it warns that the capture was trained on recordings that were not
 lined up. Both times start at the click and describe the capture alone, not the
 whole pedal's latency.
 
+**Shorten the delay** (off until turned on; the choice is kept in the browser)
+re-fits the model's last, linear step so that it answers a few samples sooner
+(`src/amplifire/namRefit.ts`), in a worker, in about two seconds for an A2-Full
+model: the largest shift whose error on synthetic test notes the fit did not see
+stays 40 dB down, or none. The model's output at rest is kept, and the pedal runs
+the same weights in the same places. A shortened model carries its shift in bits
+2 to 5 of its word 10 (the firmware reads bit 0 only); the library and the amp view
+show it as shortened.
+
 ### Source downloads for a standalone release
 
 After preparing the inputs in steps 1 and 2 below, build and verify the release locally:

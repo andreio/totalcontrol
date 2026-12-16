@@ -27,7 +27,8 @@ import {
   type WavData,
 } from "@/amplifire/irprep";
 import { analyseNam, modelWords, type NamAnalysis, type NamFileModel } from "@/amplifire/namModel";
-import { FS, MM_PER_SAMPLE, delayKind, type NamProbe, type NamTimingResult } from "@/amplifire/namLatency";
+import { FS, MM_PER_SAMPLE, delayKind, type NamTimingResult } from "@/amplifire/namLatency";
+import { LIMIT_DB, markShift, type NamWorkerReply, type NamWorkerRequest, type RefitResult } from "@/amplifire/namRefit";
 import NamLatencyWorker from "@/amplifire/namLatency.worker?worker";
 import { responseDb } from "@/amplifire/response";
 import { PIECE_MS, type Job } from "@/amplifire/session";
@@ -48,6 +49,7 @@ import { decodeSummary, fadeStart, prepLines, summaryFits, summaryWords, withSum
 import { getSession, useView } from "./store";
 import { Decay, Response, Waveform } from "./irPlots";
 import { rememberSummary, summaryText } from "./roomView";
+import { useShortenNam } from "./prefs";
 
 const fileStem = (name: string) => name.replace(/\.[^.]*$/, "");
 
@@ -381,17 +383,56 @@ function useNamTiming(model: NamFileModel | undefined) {
     };
     try {
       worker = new NamLatencyWorker();
-      worker.onmessage = ({ data }: MessageEvent<NamTimingResult>) => finish(data);
+      worker.onmessage = ({ data }: MessageEvent<NamWorkerReply>) => {
+        if (data.kind === "measure") finish(data.result);
+      };
       worker.onmessageerror = () => finish({ error: "The browser could not read the measurement." });
       worker.onerror = () => finish({ error: "The capture analyzer could not run in this browser." });
       const { channels, capture } = model;
-      worker.postMessage({ channels, weights: capture.weights } satisfies NamProbe);
+      worker.postMessage({ kind: "measure", probe: { channels, weights: capture.weights } } satisfies NamWorkerRequest);
     } catch (e) {
       finish({ error: e instanceof Error ? e.message : String(e) });
     }
     return () => worker?.terminate();
   }, [model]);
   return done && done.model === model ? done.result : null;
+}
+
+type RefitState = { progress: number } | { result: RefitResult } | { error: string };
+
+/** The model re-fitted to answer sooner (namRefit.ts), in a worker, while `on`: its progress,
+ * then its result. Each model is fitted once; turning the switch off stops a fit under way. */
+function useNamRefit(model: NamFileModel | undefined, on: boolean): RefitState | null {
+  const [states, setStates] = React.useState<Map<NamFileModel, RefitState>>(() => new Map());
+  const state = model ? states.get(model) : undefined;
+  const finished = !!state && !("progress" in state);
+  React.useEffect(() => {
+    if (!model || !on || finished) return;
+    let worker: Worker | undefined;
+    const put = (st: RefitState) => setStates((m) => new Map(m).set(model, st));
+    const fail = (error: string) => {
+      worker?.terminate();
+      put({ error });
+    };
+    try {
+      worker = new NamLatencyWorker();
+      worker.onmessage = ({ data }: MessageEvent<NamWorkerReply>) => {
+        if (data.kind === "progress") put({ progress: data.done / data.total });
+        else if (data.kind === "refit") {
+          worker?.terminate();
+          put("error" in data ? { error: data.error } : { result: data.result });
+        }
+      };
+      worker.onmessageerror = () => fail("The browser could not read the fit.");
+      worker.onerror = () => fail("The fit could not run in this browser.");
+      put({ progress: 0 });
+      worker.postMessage({ kind: "refit", probe: { channels: model.channels, weights: model.capture.weights } } satisfies NamWorkerRequest);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e));
+    }
+    return () => worker?.terminate();
+  }, [model, on, finished]);
+  return on && model ? (state ?? { progress: 0 }) : null;
 }
 
 const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: NamTimingResult | null }) {
@@ -447,6 +488,53 @@ const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: Na
   );
 });
 
+/** The switch for the head re-fit and what it gave. */
+function ShortenDelay({ on, onChange, state, delay, disabled }: { on: boolean; onChange: (on: boolean) => void; state: RefitState | null; delay: number | null; disabled: boolean }) {
+  const result = state && "result" in state ? state.result : null;
+  return (
+    <section aria-label="Shorten the delay" className="flex flex-col gap-1.5 text-xs text-slate-400">
+      <label className="flex items-center gap-2 text-[12px] text-slate-200">
+        <Switch checked={on} onCheckedChange={onChange} disabled={disabled} className="data-[state=checked]:bg-sky-500" />
+        Shorten the delay
+      </label>
+      {!on && (
+        <p>
+          Fits the capture's last step again so that it answers a few samples sooner, with any change to its sound kept {-LIMIT_DB} dB
+          down. Off, the capture goes to the pedal as it is.
+        </p>
+      )}
+      {state && "progress" in state && (
+        <div role="status" className="flex flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-slate-300">Fitting…</span>
+            <span className="tabular-nums">{Math.round(state.progress * 100)}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-full rounded-full bg-sky-500 transition-[width] duration-100" style={{ width: `${state.progress * 100}%` }} />
+          </div>
+        </div>
+      )}
+      {result && result.shift > 0 && (
+        <p role="status" className="text-slate-300">
+          Shortened by {samplesText(result.shift)} ({msText(result.shift)} ms)
+          {delay !== null ? `: its sound now starts ${msText(Math.max(0, delay - result.shift))} ms after the note` : ""}. The change to its
+          sound is {Math.round(-result.errorDb[result.shift])} dB below it, on test notes the fit did not see (a capture is about 20 dB from
+          the amp it copies).
+        </p>
+      )}
+      {result && result.shift === 0 && (
+        <p role="status" className="text-slate-300">
+          This capture cannot be shortened: one sample sooner would leave a difference only {Math.round(-result.errorDb[1])} dB below its
+          sound ({-LIMIT_DB} dB is the least allowed). It goes to the pedal as it is.
+        </p>
+      )}
+      {state && "error" in state && (
+        <p role="status" className="text-amber-300">It could not be shortened: {state.error} It goes to the pedal as it is.</p>
+      )}
+    </section>
+  );
+}
+
 export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; prefer?: number; onClose: () => void }) {
   const s = getSession();
   const view = useView();
@@ -480,13 +568,18 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
 
   const model = info?.models.find((m) => m.channels === channels);
   const timing = useNamTiming(model);
+  const [shorten, setShorten] = useShortenNam();
+  const refit = useNamRefit(model, shorten);
+  const fitting = !!refit && "progress" in refit;
   const upload = async () => {
-    if (!file || !model || !timing) return;
+    if (!file || !model || !timing || fitting) return;
     const over = confirmModelOverRoom(s.getView().nams, slot);
     if (!over.go) return;
     setBusy(true);
     try {
-      const words = modelWords(model.capture);
+      // shortened: the re-fitted weights, marked as such in their words (namRefit.ts)
+      const r = refit && "result" in refit && refit.result.shift > 0 ? refit.result : null;
+      const words = r ? markShift(modelWords({ ...model.capture, weights: r.weights }), r.shift) : modelWords(model.capture);
       const ok = await s.uploadBig("nam", slot, name.slice(0, 12), words, { overRoom: over.overRoom });
       if (ok) onClose();
     } catch (e) {
@@ -541,6 +634,13 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
               </div>
             )}
             <CaptureTiming result={timing} />
+            <ShortenDelay
+              on={shorten}
+              onChange={setShorten}
+              state={refit}
+              delay={timing && "timing" in timing ? timing.timing.delay : null}
+              disabled={busy}
+            />
             <div className="flex flex-wrap items-end gap-4 border-t border-slate-800 pt-3">
               <label className="flex flex-col gap-1 text-[12px] text-slate-400">
                 Name on the pedal (12 characters)
@@ -556,7 +656,7 @@ export function NamUploadDialog({ file, prefer, onClose }: { file: File | null; 
                     {model.kind}: about {transferSeconds(model.words).toFixed(model.words > 4000 ? 0 : 1)} s over USB
                   </span>
                 )}
-                <Button disabled={busy || !model || !timing || !name.trim() || view.phase === "lost"} onClick={upload}>
+                <Button disabled={busy || !model || !timing || fitting || !name.trim() || view.phase === "lost"} onClick={upload}>
                   <Upload />
                   Upload to slot {slot + 1}
                 </Button>

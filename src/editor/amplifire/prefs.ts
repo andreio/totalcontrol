@@ -1,39 +1,48 @@
 // What a person chose for the page itself, kept in this browser (and nowhere else): whether the
-// advanced views (diagnostics) are shown. A browser that keeps nothing just starts without them.
+// advanced views (diagnostics) are shown, and whether an amp model's delay is shortened when it
+// is added. A browser that keeps nothing just starts without either.
 
 import React from "react";
 
-const KEY = "amplifire.advanced";
-const listeners = new Set<() => void>();
-
-function read(): boolean {
+/** A choice kept under `key`, off until it is made, with whoever shows it told of a change. */
+function booleanPref(key: string) {
+  const listeners = new Set<() => void>();
+  let on = false;
   try {
-    return localStorage.getItem(KEY) === "1";
+    on = localStorage.getItem(key) === "1";
   } catch {
-    return false;
+    // nothing kept
   }
+  const set = (v: boolean) => {
+    on = v;
+    try {
+      localStorage.setItem(key, v ? "1" : "0");
+    } catch {
+      // kept for this visit only
+    }
+    for (const fn of listeners) fn();
+  };
+  const subscribe = (fn: () => void) => {
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  };
+  return { set, use: (): [boolean, (v: boolean) => void] => [React.useSyncExternalStore(subscribe, () => on), set] };
 }
 
-let advanced = read();
+const advanced = booleanPref("amplifire.advanced");
+const shortenNam = booleanPref("amplifire.namShorten");
 
-export function setAdvanced(on: boolean) {
-  advanced = on;
-  try {
-    localStorage.setItem(KEY, on ? "1" : "0");
-  } catch {
-    // kept for this visit only
-  }
-  for (const fn of listeners) fn();
-}
+export const setAdvanced = advanced.set;
 
 /** Whether the advanced views are shown, and the setter. */
 export function useAdvanced(): [boolean, (on: boolean) => void] {
-  const on = React.useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => advanced
-  );
-  return [on, setAdvanced];
+  return advanced.use();
+}
+
+/** Whether a .nam capture is re-fitted to answer sooner when it is added (off unless the person
+ * turned it on), and the setter. */
+export function useShortenNam(): [boolean, (on: boolean) => void] {
+  return shortenNam.use();
 }

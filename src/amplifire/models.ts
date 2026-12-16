@@ -1,5 +1,6 @@
 // What the first words of an amp model's record say (tools/nam_model.py, model_words): its
-// kind, name, gains and the levels its file gave. Read from a slot without the weights.
+// kind, name, gains and the levels its file gave, and whether the editor shortened its delay
+// (namRefit.ts). Read from a slot without the weights.
 
 export interface NamHead {
   channels: number;
@@ -9,7 +10,15 @@ export interface NamHead {
   name: string;
   inputLevel: number | null;
   loudness: number | null;
+  /** samples the editor's head re-fit made it answer sooner by (namRefit.ts); 0: as its file */
+  shift: number;
 }
+
+/** Word 10 says what the file gives: bit 0 an input level, bit 1 a loudness (nam_model.py).
+ * The editor keeps a re-fit's shift in bits 2 to 5 (namRefit.ts markShift); the firmware reads
+ * bit 0 only. */
+export const SHIFT_BIT = 2;
+export const SHIFT_MASK = 0xf << SHIFT_BIT;
 
 const f32 = (w: number) => new DataView(Uint32Array.of(w).buffer).getFloat32(0, true);
 
@@ -26,6 +35,7 @@ export function decodeHead(w: ArrayLike<number>): NamHead {
     name: name.trim(),
     inputLevel: w[10] & 1 ? f32(w[8]) : null,
     loudness: w[10] & 2 ? f32(w[9]) : null,
+    shift: (w[10] & SHIFT_MASK) >>> SHIFT_BIT,
   };
 }
 
