@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { asBackup } from "@/amplifire/backup";
 import { writeAfcb } from "@/amplifire/irprep";
-import { decodeHead, modelKind, type NamHead } from "@/amplifire/models";
+import { decodeHead, modelKind, shortenedText, type NamHead } from "@/amplifire/models";
 import type { Slot } from "@/amplifire/client";
 import { placeText, placeTrouble, roomOf, roomSide, SIDE_NAMES, sideText } from "@/amplifire/room";
 import { getChain, getSession, useParam, useView, useEditable } from "./store";
@@ -475,7 +475,12 @@ function Models() {
               onOpen={param && editable && slot.state === "ok" ? () => selectModel(k) : undefined}
               extra={
                 <span className="ml-auto flex shrink-0 items-center gap-2 text-[11px]">
-                  {h && <span className="text-slate-500">{modelKind(h.channels)}</span>}
+                  {h && (
+                    <span className="text-slate-500" title={h.shift ? shortenedText(h.shift) : undefined}>
+                      {modelKind(h.channels)}
+                      {h.shift ? ", shortened" : ""}
+                    </span>
+                  )}
                   {k === value && <span className="text-sky-300">in use</span>}
                 </span>
               }

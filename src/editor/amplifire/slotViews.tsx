@@ -13,7 +13,7 @@ import { AMP_TONE, ampToneSections, logFreqs, sectionsDb, type Band } from "@/am
 import type { ChainUnit } from "@/amplifire/chain";
 import { isCircuitKey } from "@/amplifire/circuit";
 import type { SchemaParam } from "@/amplifire/schema";
-import { decodeHead, modelKind, type NamHead } from "@/amplifire/models";
+import { decodeHead, modelKind, shortenedText, type NamHead } from "@/amplifire/models";
 import { placeText } from "@/amplifire/room";
 import { getMarks, getSession, useMeters, useParam, useParams, useView, useEditable } from "./store";
 import { Knob } from "./controls";
@@ -227,6 +227,12 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
       </dd>
       <dt className="text-slate-500">Loudness</dt>
       <dd className="text-slate-200">{h.loudness !== null ? `${h.loudness.toFixed(1)} dB, levelled by ${signed(db(h.gainOut), 1)} dB` : "not in the file"}</dd>
+      {h.shift > 0 && (
+        <>
+          <dt className="text-slate-500">Delay</dt>
+          <dd className="text-slate-200">{shortenedText(h.shift)}</dd>
+        </>
+      )}
     </dl>
   );
   return (
@@ -236,7 +242,14 @@ export function AmpView({ unit, rest }: { unit: ChainUnit; rest: SchemaParam[] }
           <SlotPicker unit={unit} />
           <div className="flex h-5 items-center text-[12px]">
             {h ? (
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-200">{modelKind(h.channels)}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-200">{modelKind(h.channels)}</span>
+                {h.shift > 0 && (
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-300" title={shortenedText(h.shift)}>
+                    Shortened
+                  </span>
+                )}
+              </span>
             ) : key ? (
               <span className="text-slate-500">Reading the model...</span>
             ) : (

@@ -39,5 +39,9 @@ export function decodeHead(w: ArrayLike<number>): NamHead {
   };
 }
 
+/** What a shortened model's mark means, in words. */
+export const shortenedText = (shift: number) =>
+  `Shortened in the editor by ${shift} ${shift === 1 ? "sample" : "samples"} (${(shift / 48).toFixed(2)} ms): it answers that much sooner than its .nam file`;
+
 export const modelKind = (channels: number) =>
   channels === 8 ? "A2-Full" : channels === 3 ? "A2-Lite" : `${channels} channels`;
