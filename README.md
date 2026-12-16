@@ -38,13 +38,17 @@ load the editor or connect to a pedal. Its screenshots show demo sessions;
 update `public-namplifire/images/landing/` when the product visuals change.
 
 In **Library → Amps → Add an amp model**, selecting a `.nam` file runs a silent,
-local **Capture response** check on the selected A2-Full or A2-Lite capture. The editor sends
-a half-scale impulse through the model at 48 kHz and subtracts its response to
-silence. **Audible** estimates the attack at the first sample above 5% of the
-peak magnitude. In practice, the wait for that attack feels like latency.
-**Peak** is when the response reaches its maximum magnitude. Both times start
-at the click and describe the capture alone, not the whole pedal’s latency.
-The check neither changes the capture nor runs on the pedal.
+local **Capture response** check on the selected A2-Full or A2-Lite capture
+(`src/amplifire/namLatency.ts`): clicks at 48 kHz through the model alone, less its
+output at rest. **Delay** is the capture's built-in delay: its response to a small
+click against the minimum-phase response with the same magnitude spectrum, the lag
+where the two agree best, so the wait its tone does not need. **Arrival** is the
+first sample at half the peak for a click at a guitar's level (0.03); the low wobble
+many captures have before their sound does not reach it. Up to 48 samples (1 ms)
+the dialog likens the delay to a microphone's distance from the speaker; past 96
+samples (2 ms) it warns that the capture was trained on recordings that were not
+lined up. Both times start at the click and describe the capture alone, not the
+whole pedal's latency.
 
 ### Source downloads for a standalone release
 

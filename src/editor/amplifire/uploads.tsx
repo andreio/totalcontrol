@@ -27,7 +27,7 @@ import {
   type WavData,
 } from "@/amplifire/irprep";
 import { analyseNam, modelWords, type NamAnalysis, type NamFileModel } from "@/amplifire/namModel";
-import { ONSET_PERCENT, type NamProbe, type NamTimingResult } from "@/amplifire/namLatency";
+import { FS, MM_PER_SAMPLE, delayKind, type NamProbe, type NamTimingResult } from "@/amplifire/namLatency";
 import NamLatencyWorker from "@/amplifire/namLatency.worker?worker";
 import { responseDb } from "@/amplifire/response";
 import { PIECE_MS, type Job } from "@/amplifire/session";
@@ -358,6 +358,15 @@ export function CabUploadDialog({ file, prefer, onClose }: { file: File | null; 
 }
 
 // ------------------------------------------------------------------ amp models
+/** A capture's figures in words: ms (two decimals, one from 10 ms), samples, air. */
+const msText = (samples: number) => (samples / (FS / 1000)).toFixed(samples >= FS / 100 ? 1 : 2);
+const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const samplesText = (n: number) => `${grouped(n)} ${n === 1 ? "sample" : "samples"}`;
+function airText(samples: number) {
+  const mm = samples * MM_PER_SAMPLE;
+  return mm >= 1000 ? `${(mm / 1000).toFixed(1)} m` : `${Math.max(1, Math.round(mm / 10))} cm`;
+}
+
 function useNamTiming(model: NamFileModel | undefined) {
   const [done, setDone] = React.useState<{ model: NamFileModel; result: NamTimingResult } | null>(null);
   React.useEffect(() => {
@@ -375,8 +384,8 @@ function useNamTiming(model: NamFileModel | undefined) {
       worker.onmessage = ({ data }: MessageEvent<NamTimingResult>) => finish(data);
       worker.onmessageerror = () => finish({ error: "The browser could not read the measurement." });
       worker.onerror = () => finish({ error: "The capture analyzer could not run in this browser." });
-      const { channels, gainIn, gainOut, capture } = model;
-      worker.postMessage({ channels, gainIn, gainOut, weights: capture.weights } satisfies NamProbe);
+      const { channels, capture } = model;
+      worker.postMessage({ channels, weights: capture.weights } satisfies NamProbe);
     } catch (e) {
       finish({ error: e instanceof Error ? e.message : String(e) });
     }
@@ -390,11 +399,12 @@ const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: Na
   if ("error" in result) return (
     <p role="status" className="text-xs text-amber-300">Capture response unavailable: {result.error} You can still upload this model.</p>
   );
-  const { onset, peak, response } = result.timing;
-  const span = Math.min(response.length, Math.max(96, peak + 24));
+  const { delay, arrival, response } = result.timing;
+  const kind = delayKind(delay);
+  const span = Math.min(response.length, Math.max(96, arrival + 24));
   const markers = [
-    ["Audible", onset, "border-sky-400"],
-    ["Peak", peak, "border-dashed border-slate-400"],
+    ["Delay", delay, "border-sky-400"],
+    ["Arrival", arrival, "border-dashed border-slate-400"],
   ] as const;
   return (
     <section aria-label="Capture response" className="flex flex-col gap-2 text-xs text-slate-400">
@@ -408,7 +418,7 @@ const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: Na
             <dt className="flex items-center gap-1.5"><span className={cn("h-2.5 border-l-2", color)} />{label}</dt>
             <dd className="flex flex-wrap items-baseline gap-x-2">
               <strong className="text-sm font-medium text-slate-100 sm:text-base">{(n / 48).toFixed(3)} ms</strong>
-              <span>{n} {n === 1 ? "sample" : "samples"}</span>
+              <span>{samplesText(n)}</span>
             </dd>
           </div>
         ))}
@@ -419,9 +429,20 @@ const CaptureTiming = React.memo(function CaptureTiming({ result }: { result: Na
           <span key={label} className={cn("absolute inset-y-0 border-l-2", color)} style={{ left: `${100 * n / span}%` }} />
         ))}
       </div>
-      <p className="text-slate-300">
-        Time to audible attack is effectively latency. We estimate it at {ONSET_PERCENT}% of peak.
-      </p>
+      {kind === "late" ? (
+        <div role="alert" className="rounded-md border border-amber-500/40 bg-amber-950/30 px-3 py-2 leading-relaxed text-amber-200">
+          <strong className="block font-semibold text-amber-300">Late capture: its sound starts {msText(delay)} ms after the note.</strong>
+          A microphone in front of a speaker gives well under 1 ms. This much means the recordings it was trained on were not
+          lined up: everything played through it comes that late, as if you stood {airText(delay)} from your amp.
+        </div>
+      ) : (
+        <p className="text-slate-300">
+          {kind === "mic"
+            ? `Its sound starts ${msText(delay)} ms after the note, as with a microphone ${airText(delay)} from the speaker: normal for a capture.`
+            : `Its sound starts ${msText(delay)} ms after the note: more than a close microphone gives (${airText(delay)} of air). Everything played through it comes that much later.`}
+        </p>
+      )}
+      <p>Delay: how long before the capture's sound starts. Arrival: when a picked note reaches half its strength.</p>
     </section>
   );
 });

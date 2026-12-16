@@ -64,7 +64,7 @@ export const CHANGELOG: readonly Release[] = [
       feature("Circular and Pan delays", "In Multi-tap, use Circular’s diffusion to soften successive repeats or Pan for a clean stereo pair that repeats together."),
       feature("Editor: block presets", "Start from six delays, seven reverbs or four MicroPitch programs, adjust the controls and save the result with your rig."),
       feature("Editor: hardware panels", "Change models to see their own knobs, switches and displays, from the moving wah treadle to the stereo output meters."),
-      feature("Editor: capture response", "Before uploading a NAM capture, compare its estimated audible attack and peak in milliseconds and samples."),
+      feature("Editor: capture delay", "Before uploading a NAM capture, see how late its sound starts, with a clear warning when it was trained on recordings that were not lined up."),
       fixed("Editor: credits", "About now lists audio credits and licences in a single table."),
       fixed("Editor: donations", "You can support NAMplifire through PayPal from the home page or the editor footer."),
       fixed("NAM level warnings", "The input warning follows the active capture’s own gain, and the input and output warnings can appear together."),
