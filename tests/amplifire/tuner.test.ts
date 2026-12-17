@@ -63,14 +63,17 @@ function withTuner(by: ("request" | "meter")[] = ["request", "meter"]): Schema {
 }
 
 /** The repository's schema as a pedal from before the tuner had it: no block, no parameters
- * (the last ones), no request, no meter word. */
+ * (the last ones; the looper's after them came later still, firmware 1.5), no request, no meter
+ * word. */
 function withoutTuner(): Schema {
   const j = json();
   const b = j.blocks.find((x) => x.id === "tuner");
   if (b) {
-    assert.equal(b.first + b.count, j.params.length, "the tuner's parameters are the last");
+    const later = j.blocks.filter((x) => x.first >= b.first + b.count);
+    assert.deepEqual(later.map((x) => x.id), j.blocks.some((x) => x.id === "looper") ? ["looper"] : [], "the tuner's parameters are the last but the looper's");
     j.params = j.params.slice(0, b.first);
-    j.blocks = j.blocks.filter((x) => x.id !== "tuner");
+    j.blocks = j.blocks.filter((x) => x.id !== "tuner" && !later.includes(x));
+    delete j.protocol.op.looper;
   }
   delete j.protocol.op.tuner;
   delete j.protocol.meter.tuner;

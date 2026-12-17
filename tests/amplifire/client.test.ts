@@ -69,6 +69,13 @@ const f32 = (x: number) => {
 };
 
 const clamp = (p: SchemaParam, raw: number) => Math.min(p.max, Math.max(p.min, raw));
+/** The parameter the link's tests set and read: the gate's threshold (-200 .. -40), by its key (it
+ * was index 1 until firmware 1.5 put the Drop in front of the gate). */
+const T = schema.param("gate.thresh")!.index;
+/** And the gate's decay (5 .. 1000 ms; index 5 until then). */
+const D = schema.param("gate.decay")!.index;
+/** What SETN leaves in the parameters: looper.cmd (firmware 1.5) is an action, taken and None again. */
+const asSet = (values: number[]) => values.map((x, i) => (schema.params[i].key === "looper.cmd" ? 0 : x));
 /** What fits a raw value's 16 bits. */
 const int16 = (x: number) => Math.min(32767, Math.max(-32768, x));
 
@@ -296,7 +303,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     const times = writeTimes(t, [{ dropRequest: true }]);
-    assert.equal(await p.set(1, -100), -100);
+    assert.equal(await p.set(T, -100), -100);
     const sent = t.written.slice(w);
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[1], sent[0]);
@@ -310,7 +317,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ dropReply: true }]);
-    assert.equal(await p.set(1, -90), -90);
+    assert.equal(await p.set(T, -90), -90);
     const sent = t.written.slice(w);
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[1], sent[0]);
@@ -322,8 +329,8 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ duplicateReply: true }]);
-    assert.equal(await p.set(1, -80), -80);
-    assert.equal(await p.get(1), -80);
+    assert.equal(await p.set(T, -80), -80);
+    assert.equal(await p.get(T), -80);
     assert.equal(t.written.length - w, 2, "no repeat");
     assert.equal(p.stats.skipped, 1);
     assert.equal(fake.executed - ex, 2);
@@ -334,7 +341,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ corruptReply: true }]);
-    assert.equal(await p.set(1, -70), -70);
+    assert.equal(await p.set(T, -70), -70);
     const sent = t.written.slice(w);
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[1], sent[0]);
@@ -359,7 +366,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ strayBefore: strays }]);
-    assert.equal(await p.set(1, -60), -60);
+    assert.equal(await p.set(T, -60), -60);
     assert.equal(t.written.length - w, 1, "no repeat");
     assert.equal(p.stats.skipped, strays.length);
     assert.equal(fake.executed - ex, 1);
@@ -370,13 +377,13 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ delayMs: 200 }]);
-    assert.equal(await p.set(1, -50), -50);
+    assert.equal(await p.set(T, -50), -50);
     const sent = t.written.slice(w);
     assert.equal(sent.length, 2);
     assert.deepEqual(sent[1], sent[0]);
     assert.equal(fake.executed - ex, 1);
     await t.sleep(100); // the late reply comes in meanwhile
-    assert.equal(await p.get(1), -50);
+    assert.equal(await p.get(T), -50);
     assert.equal(p.stats.skipped, 1, "the second reply to the SET, skipped by the GET");
     assert.equal(fake.executed - ex, 2);
   });
@@ -385,7 +392,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const { t, p } = await connected();
     const w = t.written.length;
     faults(t, [{ delayMs: TIMEOUT_MS - 10 }]);
-    assert.equal(await p.set(1, -55), -55);
+    assert.equal(await p.set(T, -55), -55);
     assert.equal(t.written.length - w, 1);
     assert.equal(p.stats.repeats, 0);
   });
@@ -395,7 +402,7 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const ex = fake.executed;
     const w = t.written.length;
     faults(t, [{ dropRequest: true }, { dropReply: true }, { corruptReply: true }]);
-    assert.equal(await p.set(1, -45), -45);
+    assert.equal(await p.set(T, -45), -45);
     assert.equal(t.written.length - w, 4);
     assert.equal(fake.executed - ex, 1);
   });
@@ -405,12 +412,12 @@ describe("the link: one request at a time, repeats, skipping", () => {
     const w = t.written.length;
     const times = writeTimes(t, [{ dropRequest: true }, { dropReply: true }, { dropRequest: true }, { dropReply: true }]);
     const t0 = t.now();
-    await assert.rejects(p.get(1), LinkTimeout);
+    await assert.rejects(p.get(T), LinkTimeout);
     assert.equal(t.written.length - w, 4);
     assert.deepEqual(times.map((x) => x - t0), [0, 150, 300, 450]);
     assert.equal(t.now() - t0, 4 * TIMEOUT_MS);
     assert.equal(p.stats.timeouts, 1);
-    assert.equal(await p.get(1), schema.params[1].default);
+    assert.equal(await p.get(T), schema.params[T].default);
     assert.equal(t.written.length - w, 5);
   });
 
@@ -594,18 +601,18 @@ describe("parameters", () => {
     const w = t.written.length;
     await p.setn(0, all);
     assert.equal(t.written.length - w, Math.ceil(all.length / 28));
-    assert.deepEqual(Array.from(fake.values), all);
+    assert.deepEqual(Array.from(fake.values), asSet(all));
     const seen: number[] = [];
     const st = await p.state(true, (d, n) => seen.push(d, n));
     assert.equal(t.written.length - w, Math.ceil(all.length / 28) + Math.ceil(all.length / 29));
-    assert.deepEqual(Array.from(st), all);
+    assert.deepEqual(Array.from(st), asSet(all));
     assert.deepEqual(seen.slice(-2), [all.length, all.length]);
     assert.deepEqual(Array.from(await p.state(false)), all.slice(0, schema.nPreset));
     assert.deepEqual(Array.from(await p.getn(100, 3)), all.slice(100, 103));
     // out of range: held, each to its own
     const wild = schema.params.map((x, i) => int16(i % 2 ? x.max + 7 : x.min - 7));
     await p.setn(0, wild);
-    assert.deepEqual(Array.from(await p.state()), schema.params.map((x, i) => clamp(x, wild[i])));
+    assert.deepEqual(Array.from(await p.state()), asSet(schema.params.map((x, i) => clamp(x, wild[i]))));
   });
 });
 
@@ -619,8 +626,8 @@ describe("presets and the settings", () => {
     await p.setName("Ünïcode name that is long");
     assert.equal(await p.name(), " n code name");
     await p.setName("Crunch");
-    await p.set(1, -120);
-    await p.set(5, 300);
+    await p.set(T, -120);
+    await p.set(D, 300);
     await p.store(5);
     const slots = await p.list(0, 8);
     assert.equal(slots.length, 8);
@@ -630,25 +637,25 @@ describe("presets and the settings", () => {
     let poll = await p.poll();
     assert.equal(poll.preset, 5);
     assert.ok(!poll.flags.has("edited"));
-    await p.set(1, -60);
+    await p.set(T, -60);
     await p.setName("Other");
     assert.ok((await p.poll()).flags.has("edited"));
     await p.load(5);
-    assert.equal(await p.get(1), -120);
-    assert.equal(await p.get(5), 300);
+    assert.equal(await p.get(T), -120);
+    assert.equal(await p.get(D), 300);
     assert.equal(await p.name(), "Crunch      ");
     poll = await p.poll();
     assert.ok(!poll.flags.has("edited"));
     await p.erase(5);
     assert.deepEqual((await p.list(5, 1))[0].state, "empty");
     await assert.rejects(p.load(5), (e: unknown) => e instanceof Refused && e.statusName === "empty");
-    assert.equal(fake.values[1], -120, "a refused LOAD leaves the state alone");
+    assert.equal(fake.values[T], -120, "a refused LOAD leaves the state alone");
   });
 
   test("a record read, changed, written and committed; a damaged one refused, the slot unchanged", async () => {
     const { p, fake } = await connected();
     await p.setName("Lead");
-    await p.set(1, -100);
+    await p.set(T, -100);
     await p.store(5);
     const words = await p.blobRead(5);
     assert.ok(words);
@@ -658,16 +665,16 @@ describe("presets and the settings", () => {
     assert.ok(rec);
     assert.equal(rec.kind, "preset");
     assert.equal(rec.name, "Lead        ");
-    assert.equal(rec.values.get(schema.params[1].id16 & 0xffff), -100);
+    assert.equal(rec.values.get(schema.params[T].id16 & 0xffff), -100);
     assert.equal(rec.values.size, schema.nPreset);
     // changed: another value, another name, into slot 9
-    rec.values.set(schema.params[1].id16 & 0xffff, -77);
+    rec.values.set(schema.params[T].id16 & 0xffff, -77);
     const changed = buildRecord(schema, { ...rec, name: "Lead 2" });
     await p.blobWrite(changed, 9);
     assert.deepEqual(Array.from(fake.presets[9].subarray(0, changed.length)), Array.from(changed));
     assert.deepEqual((await p.list(9, 1))[0], { state: "ok", name: "Lead 2      " });
     await p.load(9);
-    assert.equal(await p.get(1), -77);
+    assert.equal(await p.get(T), -77);
     assert.equal(await p.name(), "Lead 2      ");
     // damaged: one word changed, the check words not
     const before = fake.presets[9].slice();
@@ -833,28 +840,28 @@ describe("POLL and METERS", () => {
     let poll = await p.poll();
     assert.deepEqual(poll.events, []);
     assert.deepEqual([...poll.flags], [], "a fresh pedal: no flag");
-    fake.turn(1, -130);
+    fake.turn(T, -130);
     poll = await p.poll();
-    assert.deepEqual(poll.events, [{ kind: "param", index: 1, value: -130 }]);
+    assert.deepEqual(poll.events, [{ kind: "param", index: T, value: -130 }]);
     assert.ok(poll.flags.has("edited"));
     assert.equal(poll.counter, 1);
     await p.setName("Pedal side");
     await p.store(3);
-    await p.set(1, -100);
+    await p.set(T, -100);
     fake.pedalLoad(3);
     poll = await p.poll();
     assert.deepEqual(poll.events, [{ kind: "preset", index: 0, value: 3 }]);
     assert.equal(poll.preset, 3);
     assert.ok(!poll.flags.has("edited"));
-    assert.equal(await p.get(1), -130);
-    fake.turn(1, -140);
+    assert.equal(await p.get(T), -130);
+    fake.turn(T, -140);
     await p.readHello();
     assert.deepEqual((await p.poll()).events, []);
   });
 
   test("more events than the pedal keeps: overflow, then the rest", async () => {
     const { p, fake } = await connected();
-    for (let i = 0; i < 20; i++) fake.turn(1, -200 + i);
+    for (let i = 0; i < 20; i++) fake.turn(T, -200 + i);
     let poll = await p.poll();
     assert.equal(poll.events.length, 12);
     assert.ok(poll.flags.has("overflow"));
