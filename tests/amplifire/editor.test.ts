@@ -206,6 +206,19 @@ test("the footswitches: four modes, the Stomp list 1-0 and the Hybrid list 6-0",
   assert.deepEqual([six.bank, six.stomp, six.hybrid, six.hybridTitle], [4, ["1", "2", "4", "5"], ["4", "5"], "Hybrid list (4, 5)"]);
   assert.equal(switchLayout(2, [1, 3, 0]).bank, 10, "a 6 on 1.3.0 still runs the 12's layout");
   assert.equal(switchLayout(2, [1, 4, 0]).bank, 4);
+  // firmware 1.4.2: the AmpliFIRE 3 (model 0), three switches acting when let go, banks of three
+  // ("Bank 00", presets 1-3, to "Bank 42", 127 and 128), 1+2 and 2+3 its arrows, no Hybrid
+  for (const fw of [undefined, null, [1, 4, 2]]) {
+    const three = switchLayout(0, fw);
+    assert.deepEqual([three.bank, three.stomp, three.hybrid], [3, ["1", "2", "3"], []]);
+  }
+  const three = switchLayout(0);
+  assert.deepEqual([Math.floor(0 / three.bank), Math.floor(2 / three.bank), Math.floor(126 / three.bank), Math.floor(127 / three.bank)], [0, 0, 42, 42]);
+  assert.match(three.notes.presets, /^1, 2 and 3 load the bank's three presets.*its B.*1\+2 together \(down\) and 2\+3 \(up\) change the bank/);
+  assert.match(three.notes.stomp, /first three entries of the Stomp list.*1\+2 together \(back\) and 2\+3 \(forward\) step through the stored presets/);
+  assert.match(three.notes.hybrid, /no Hybrid mode: set to Hybrid, it acts as in Presets/);
+  assert.match(three.hold, /acts when let go.*Hold 1 for the next mode, 3 for the tuner/);
+  assert.ok(Object.values(three.notes).every((n) => !/arrow|[4-9]/.test(n)), "no switch the 3 lacks");
   assert.ok(stomp.every(([, par]) => par?.type === "ref") && hybrid.every(([, par]) => par?.type === "ref"));
   // a stomp's target: the blocks' on switches first, the FX loop's among them
   assert.ok(isToggleRef(schema.param("panel.fs_par0")!) && isToggleRef(schema.param("panel.hy_par0")!));

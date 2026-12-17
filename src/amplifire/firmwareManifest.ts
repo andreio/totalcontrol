@@ -4,7 +4,7 @@
 // checks each file it fetches against its size and SHA-256 here before anything is erased.
 
 export interface FirmwareFile {
-  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "atomic-dsp1" | "atomic-dsp2";
+  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "atomic-dsp1" | "atomic-dsp1-af3" | "atomic-dsp2";
   name: string;
   whose: "nam" | "atomic";
   version: string;
@@ -17,6 +17,16 @@ export interface FirmwareFile {
 }
 
 export const FIRMWARE_FILES: FirmwareFile[] = [
+  {
+    "id": "atomic-dsp1-af3",
+    "name": "atomic-6.2.0-dsp1-af3.ldr",
+    "whose": "atomic",
+    "version": "6.2.0",
+    "dsp": 1,
+    "build": null,
+    "size": 250312,
+    "sha256": "881fd9533561da7e6cd2790f453cce2994c1ef18d0a34b0438eb1122cc4514be"
+  },
   {
     "id": "atomic-dsp1",
     "name": "atomic-6.2.0-dsp1.ldr",

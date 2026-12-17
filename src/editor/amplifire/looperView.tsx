@@ -523,7 +523,7 @@ function LooperFootswitches({ reading }: { reading: LooperReading }) {
               const [fn, par] = !arrow && !role ? stompEntry(label) ?? [] : [];
               const lamp: Lamp = role === "loop" ? loopLamp(reading) : role === "undo" ? undoLamp(reading) : "dark";
               const text = arrow ? (arrow === "up" ? "▲" : "▼") : role ? (role === "undo" && reading.undone ? "REDO" : ROLE[role]) : stompLabel(fn, par, values);
-              const sub = arrow ? (arrow === "up" ? "hold: mode" : "hold: tuner") : role === "clear" ? "hold" : role === "undo" ? "undo/redo" : role === "loop" ? "rec/play/dub" : "";
+              const sub = arrow ? (arrow === "up" ? "hold: mode" : "hold: tuner") : role === "clear" ? "hold" : role === "stop" && !Object.values(layout.looper).includes("clear") ? "hold: clear" : role === "undo" ? "undo/redo" : role === "loop" ? "rec/play/dub" : "";
               return (
                 <div
                   key={label}

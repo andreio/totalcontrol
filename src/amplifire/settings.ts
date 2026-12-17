@@ -8,6 +8,7 @@
 
 import type { Schema, SchemaParam } from "./schema.ts";
 import { INPUT_KEYS } from "./input.ts";
+import { MODEL_AF3, MODEL_AF6 } from "./hardware.ts";
 
 export interface SettingsSection {
   id: string;
@@ -64,10 +65,14 @@ export const switchLabel = (p: SchemaParam) => /(\S+)$/.exec(p.name)?.[1] ?? p.n
 
 /** The footswitches by pedal: how many presets a bank has, what each mode's switches do, which
  * printed switch takes each entry of the Stomp and Hybrid lists (null: the 12's own labels, from the
- * settings' names), and how the mode and the tuner are reached. The 12: ten switches and two
- * arrows. The 6, from firmware 1.3.1 (amplifire-nam docs/firmware.md): its 3 and 6 are the arrows,
- * its 1, 2, 4 and 5 the four footswitches, banks of four; before 1.3.1 a 6 ran the 12's layout on
- * the switches it has. */
+ * settings' names; an empty Hybrid list: no Hybrid mode), and how the mode and the tuner are
+ * reached. The 12: ten switches and two arrows. The 6, from firmware 1.3.1 (amplifire-nam
+ * docs/firmware.md): its 3 and 6 are the arrows, its 1, 2, 4 and 5 the four footswitches, banks of
+ * four; before 1.3.1 a 6 ran the 12's layout on the switches it has. The 3 (the original
+ * three-switch AmpliFIRE, firmware 1.4.2: the first it runs): three footswitches, each acting when
+ * let go, banks of three ("Bank 00", presets 1-3, to "Bank 42", 127 and 128); 1 and 2 pressed
+ * together are the down arrow, 2 and 3 the up arrow; FS 1 held is the next mode, FS 3 held the
+ * tuner; Presets and Stomp only (a stored Hybrid acts as Presets). */
 export interface SwitchLayout {
   bank: number;
   notes: Record<string, string>;
@@ -115,12 +120,30 @@ const LAYOUT_6: SwitchLayout = {
   arrows: { up: "6", down: "3" },
   looper: { "1": "loop", "2": "stop", "4": "undo", "5": "clear" },
 };
-/** The layout of this pedal: `model` the controller's model byte (hardware.ts: 2 is the 6),
- * `firmware` what the NAM firmware reports (none: not known, taken as current). */
+const LAYOUT_3: SwitchLayout = {
+  bank: 3,
+  notes: {
+    presets: "1, 2 and 3 load the bank's three presets (the loaded one, pressed again, its B). 1+2 together (down) and 2+3 (up) change the bank.",
+    stomp: "1, 2 and 3 do the first three entries of the Stomp list. 1+2 together (back) and 2+3 (forward) step through the stored presets.",
+    hybrid: "The AmpliFIRE 3 has no Hybrid mode: set to Hybrid, it acts as in Presets.",
+    looper: "1 LOOP and 2 STOP act as you press them (hold 2 to clear); 3 goes to the next preset when let go, and held leaves the Looper mode while the loop plays on.",
+  },
+  stomp: ["1", "2", "3"],
+  hybrid: [],
+  hybridTitle: "Hybrid list",
+  hold: "On the pedal: each switch acts when let go. Hold 1 for the next mode, 3 for the tuner.",
+  rows: [["1", "2", "3"]],
+  // (in the Looper mode 3 steps to the next preset and, held, to the next mode: shown as the up arrow)
+  arrows: { up: "3", down: "" },
+  looper: { "1": "loop", "2": "stop" },
+};
+/** The layout of this pedal: `model` the controller's model byte (hardware.ts: 2 is the 6, 0 the
+ * 3), `firmware` what the NAM firmware reports (none: not known, taken as current). */
 export function switchLayout(model: number | null | undefined, firmware?: readonly number[] | null): SwitchLayout {
+  if (model === MODEL_AF3) return LAYOUT_3;
   const [a, b, c] = firmware ?? [1, 3, 1];
   const has6 = a > 1 || (a === 1 && (b > 3 || (b === 3 && c >= 1)));
-  return model === 2 && has6 ? LAYOUT_6 : LAYOUT_12;
+  return model === MODEL_AF6 && has6 ? LAYOUT_6 : LAYOUT_12;
 }
 
 /** The footswitch lists: what each switch does and what it toggles, in Stomp mode (1-9, 0) and

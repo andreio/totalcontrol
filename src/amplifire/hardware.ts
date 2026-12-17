@@ -1,8 +1,9 @@
-/** The model byte in the controller's B5 reply. AF3 is recognised but not installable yet. */
+/** The model byte in the controller's B5 reply. AF3: the original three-switch AmpliFIRE ("AA3"),
+ * supported from firmware 1.4.2 (its images packed to fit its 256 KB boot flashes). */
 export const MODEL_AF3 = 0;
 export const MODEL_AF12 = 1;
 export const MODEL_AF6 = 2;
-export const SUPPORTED_MODELS = [MODEL_AF12, MODEL_AF6] as const;
+export const SUPPORTED_MODELS = [MODEL_AF12, MODEL_AF6, MODEL_AF3] as const;
 export const MODEL_NAMES: Record<number, string> = {
   [MODEL_AF3]: "AmpliFIRE 3",
   [MODEL_AF12]: "AmpliFIRE 12",
@@ -15,12 +16,15 @@ export function modelName(model: number | null | undefined, namFirmware = false)
   return namFirmware ? name.replace("AmpliFIRE", "NAMplifire") : name;
 }
 
-export const AF3_COMING_SOON = "AmpliFIRE 3 support is coming soon.";
+/** Each DSP's boot flash, which holds its image: an M25P80 (1 MB) on the 12 and the 6, an M25P20
+ * (256 KB) on the AmpliFIRE 3 (amplifire-nam docs/notes/sharc-boot.md). Unknown: the larger. */
+export const BOOT_FLASH_BYTES = 1 << 20;
+export const BOOT_FLASH_BYTES_AF3 = 1 << 18;
+export const bootFlashBytes = (model: number | null | undefined) => (model === MODEL_AF3 ? BOOT_FLASH_BYTES_AF3 : BOOT_FLASH_BYTES);
 
 /** A reason to stop before writing, shared by the confirmation dialog and the flasher. */
 export function firmwareModelProblem(model: number | null): string | null {
   if (model === null) return "Select your pedal model before continuing.";
-  if (model === MODEL_AF3) return `${AF3_COMING_SOON} Firmware installation is not available for this model yet.`;
   if (!isSupportedModel(model)) return `${modelName(model)} is not supported by this installer.`;
   return null;
 }

@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { ABOUT_CREDITS, COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, EDITOR_LIBRARIES, INDEPENDENCE_NOTICE, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS, TRADEMARK_NOTICE } from "@/amplifire/credits";
 import { useAdvanced } from "./prefs";
 import { useStandaloneEditor } from "./presentation";
-import { AF3_COMING_SOON } from "@/amplifire/hardware";
 import { CHANGELOG, grouped } from "@/amplifire/changelog";
 import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 
@@ -36,9 +35,8 @@ export function AboutView() {
       <div className="flex min-w-0 flex-col gap-4">
         <Card title="NAMplifire">
           <p className="text-[13px] leading-relaxed text-slate-300">
-            USB editor for the Atomic AmpliFIRE 12 and 6 with NAM firmware. Manage amp models, cabinet IRs, effects and presets in Chrome or Edge.
+            USB editor for the Atomic AmpliFIRE 12, 6 and 3 with NAM firmware. Manage amp models, cabinet IRs, effects and presets in Chrome or Edge.
           </p>
-          <p className="text-[13px] text-slate-400">{AF3_COMING_SOON}</p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-slate-400">
             <li>Preset edits are heard immediately. Press {standalone ? "Save" : "Store"} to keep them.</li>
             <li>Pedal settings save automatically.</li>

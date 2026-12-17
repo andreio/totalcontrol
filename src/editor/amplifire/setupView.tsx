@@ -206,17 +206,19 @@ function Footswitches({ section }: { section: SettingsSection }) {
         return label !== undefined && !layout.looper[label];
       }));
   const takenBy = (label: string) => (looper && layout.looper[label] ? `In Looper mode this switch is the looper's ${layout.looper[label].toUpperCase()}` : undefined);
+  // no Hybrid on this pedal (the 3): its list not shown, the mode shown but not chosen
+  const noHybrid = layout.hybrid?.length === 0;
   return (
     <Card title="Footswitches" className="col-span-2">
       {mode && (
         <div className="flex flex-wrap items-center gap-3">
-          <Choice param={mode} label="Mode" />
+          <Choice param={mode} label="Mode" why={noHybrid ? (i) => (/hybrid/i.test(mode.values[i] ?? "") ? layout.notes.hybrid : null) : undefined} />
           <span className="text-[12px] text-slate-500">{layout.notes[name] ?? ""}</span>
         </div>
       )}
       <div className="flex flex-wrap gap-6">
         {lists.stomp.length > 0 && <SwitchTable title="Stomp list" rows={lists.stomp} dim={!stompLive} labels={layout.stomp} taken={takenBy} />}
-        {lists.hybrid.length > 0 && <SwitchTable title={layout.hybridTitle} rows={lists.hybrid} dim={name !== "hybrid"} labels={layout.hybrid} />}
+        {lists.hybrid.length > 0 && !noHybrid && <SwitchTable title={layout.hybridTitle} rows={lists.hybrid} dim={name !== "hybrid"} labels={layout.hybrid} />}
       </div>
       {rest.length > 0 && <ParamGroups groups={groupParams(rest)} columns={2} />}
       <span className="text-[11px] text-slate-500">{layout.hold}</span>

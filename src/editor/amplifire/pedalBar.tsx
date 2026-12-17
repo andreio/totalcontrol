@@ -19,7 +19,7 @@ import { useAdvanced } from "./prefs";
 import { plainError } from "@/amplifire/errors";
 import { hex32 } from "@/amplifire/schema";
 import { useStandaloneEditor } from "./presentation";
-import { AF3_COMING_SOON, modelName, storeChipText } from "@/amplifire/hardware";
+import { modelName, storeChipText } from "@/amplifire/hardware";
 import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 
 const FLAG_TEXT: Record<string, { text: string; level: "warn" | "info" }> = {
@@ -474,8 +474,7 @@ export function ConnectPanel({ onFirmware }: { onFirmware?: () => void }) {
             {hid.why} Demo mode is available below.
           </p>
         )}
-        <p className="text-[13px] leading-relaxed text-slate-300">For AmpliFIRE 12 and 6. Power on the pedal, connect it by USB, then select it from the browser's device list.</p>
-        <p className="text-[12px] text-slate-400">{AF3_COMING_SOON}</p>
+        <p className="text-[13px] leading-relaxed text-slate-300">For AmpliFIRE 12, 6 and 3. Power on the pedal, connect it by USB, then select it from the browser's device list.</p>
         <div className="flex items-center gap-3">
           <Button disabled={!hid.ok || busy || view.phase === "connecting"} onClick={connect}>
             <PlugZap />

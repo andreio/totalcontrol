@@ -24,13 +24,13 @@ import {
   type FlashStep,
   type FlashWire,
 } from "../../src/amplifire/flash.ts";
-import { BUILD_TEXT, buildOf, fileById, firmwareState, offers, planFor, stateText, type FirmwareState } from "../../src/amplifire/firmware.ts";
+import { AF3_BUILD_TEXT, BUILD_TEXT, buildOf, buildsFor, fileById, firmwareState, offers, planFor, stateText, type FirmwareState } from "../../src/amplifire/firmware.ts";
 import { FIRMWARE_FILES, NAM_AMP_PROGRAM, NAM_VERSION, type FirmwareFile } from "../../src/amplifire/firmwareManifest.ts";
 import { HidTransport, type HidDevice } from "../../src/amplifire/hid.ts";
 import { FakePedal, VirtualTransport } from "../../src/amplifire/fakePedal.ts";
 import { Schema } from "../../src/amplifire/schema.ts";
 import { Session } from "../../src/amplifire/session.ts";
-import { MODEL_AF3, MODEL_AF6, MODEL_AF12, modelName, storeChip, storeChipText } from "../../src/amplifire/hardware.ts";
+import { BOOT_FLASH_BYTES_AF3, MODEL_AF3, MODEL_AF6, MODEL_AF12, bootFlashBytes, firmwareModelProblem, modelName, storeChip, storeChipText } from "../../src/amplifire/hardware.ts";
 
 // ------------------------------------------------------------------ a stand-in controller
 
@@ -272,8 +272,8 @@ test("one session, its second erase refused: closed, said in a sentence, the res
   assert.deepEqual(c2.flash[1], [...bitReverse(main)]);
 });
 
-test("AmpliFIRE 12 and 6 can be written; unidentified models are refused before erase", async () => {
-  for (const model of [MODEL_AF12, MODEL_AF6]) {
+test("AmpliFIRE 12, 6 and 3 can be written; unidentified models are refused before erase", async () => {
+  for (const model of [MODEL_AF12, MODEL_AF6, MODEL_AF3]) {
     const supported = new Controller({ model });
     assert.deepEqual(await runFlash(new Port(supported), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, model) }), { ok: true });
   }
@@ -283,26 +283,73 @@ test("AmpliFIRE 12 and 6 can be written; unidentified models are refused before 
   assert.deepEqual(c.sent, [0xb5]);
 });
 
-test("AmpliFIRE 3 is coming soon: every firmware action is blocked before erase", async () => {
-  const state = firmwareState({ controller: { dsp: [1, 0, 0], model: MODEL_AF3 } });
-  for (const action of ["install", "update", "reinstall", "switch", "atomic"] as const) {
-    for (const selected of [null, MODEL_AF3]) {
-      const c = new Controller({ model: MODEL_AF3 });
-      const todo = planFor(action, "standard", state).map((file) => ({ dsp: file.dsp, file, bytes: image(2000, file.dsp) }));
-      const out = await runFlash(new Port(c), todo, { check: (w) => checkModel(w, selected) });
-      assert.equal(out.ok, false, `${action}: selected model ${selected}`);
-      if (!out.ok) {
-        assert.match(out.error, /AmpliFIRE 3 support is coming soon.*Nothing was erased/);
-        assert.deepEqual(c.sent, [0xb5], "no erase or write to an AmpliFIRE 3");
-      }
-    }
+test("AmpliFIRE 3: Standard only (no Fast to choose or switch to), Atomic's own AmpliFIRE 3 image to go back, images of 256 KB at most", async () => {
+  assert.equal(firmwareModelProblem(MODEL_AF3), null);
+  assert.deepEqual(buildsFor(MODEL_AF3), ["standard"]);
+  assert.deepEqual([buildsFor(MODEL_AF12), buildsFor(MODEL_AF6), buildsFor(null)], [["standard", "fast"], ["standard", "fast"], ["standard", "fast"]]);
+  assert.match(AF3_BUILD_TEXT, /^Standard: .*400 MHz.*Fast \(425 MHz\) is not offered for the AmpliFIRE 3: its chips have not been tested above that clock/);
+  const atomic = firmwareState({ controller: { dsp: [6, 2, 0], model: MODEL_AF3 } });
+  assert.deepEqual(atomic, { kind: "atomic", version: "6.2.0", latest: NAM_VERSION });
+  assert.match(stateText(atomic), /runs Atomic's own firmware/);
+  const labels = (st: FirmwareState) => offers(st, MODEL_AF3).map((o) => `${o.action}${o.deliberate ? "*" : ""}`);
+  assert.deepEqual(labels(atomic), ["install"]);
+  // whatever build is asked for, Standard is written; going back writes Atomic's AmpliFIRE 3 image, not the 12's and the 6's
+  for (const build of ["standard", "fast"] as const) {
+    assert.deepEqual(planFor("install", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
+    assert.deepEqual(planFor("reinstall", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
+    assert.deepEqual(planFor("switch", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp1-standard"]);
+  }
+  assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF3).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1-af3"]);
+  assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF12).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1"]);
+  assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF6).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1"]);
+  assert.deepEqual(planFor("install", "fast", atomic, MODEL_AF12).map((f) => f.id), ["nam-dsp2", "nam-dsp1-fast"]);
+
+  // on the NAM firmware: no "Switch to Fast"; a 3 found on Fast (never installed from here) may go back to Standard
+  const V3 = NAM_VERSION.split(".").map(Number);
+  const std = firmwareState({ controller: { dsp: V3, model: MODEL_AF3 }, firmware: V3, ampProgram: NAM_AMP_PROGRAM, frameCycles: 8333 });
+  assert.equal(std.kind === "current" && std.build, "standard");
+  assert.deepEqual(labels(std), ["reinstall*", "atomic*"]);
+  assert.deepEqual(offers(std, MODEL_AF12).map((o) => o.action), ["switch", "reinstall", "atomic"], "the 12 and the 6 are offered the switch");
+  const onFast = firmwareState({ controller: { dsp: V3, model: MODEL_AF3 }, firmware: V3, frameLimit: 8144 });
+  assert.deepEqual(labels(onFast), ["switch*", "reinstall*", "atomic*"]);
+  assert.match(offers(onFast, MODEL_AF3)[0].label, /Switch to Standard/);
+  const older = firmwareState({ controller: { dsp: [1, 4, 1], model: MODEL_AF3 }, firmware: [1, 4, 1], frameCycles: 8333 }, "9.0.0");
+  assert.deepEqual(labels(older), ["update", "atomic*"]);
+  assert.deepEqual(planFor("update", "fast", older, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
+  // a silent 3 (its model selected): either firmware written whole, Atomic's with its own image
+  const silent = firmwareState({ controller: null, silent: true });
+  assert.deepEqual(labels(silent), ["install", "atomic"]);
+  assert.deepEqual(planFor("atomic", "standard", silent, MODEL_AF3).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1-af3"]);
+
+  // its boot flash: 256 KB; a larger image refused before anything is erased (the 12 and the 6: 1 MB)
+  assert.deepEqual([bootFlashBytes(MODEL_AF3), bootFlashBytes(MODEL_AF12), bootFlashBytes(MODEL_AF6), bootFlashBytes(null)], [1 << 18, 1 << 20, 1 << 20, 1 << 20]);
+  const kernelSha = await sha256Hex(KERNEL);
+  const fits = image(BOOT_FLASH_BYTES_AF3, 5);
+  await checkImage(fits, await entry(fits, {}), kernelSha, MODEL_AF3);
+  const big = image(BOOT_FLASH_BYTES_AF3 + 1, 5);
+  const bigEntry = await entry(big, {});
+  await checkImage(big, bigEntry, kernelSha, MODEL_AF12);
+  await checkImage(big, bigEntry, kernelSha);
+  await assert.rejects(checkImage(big, bigEntry, kernelSha, MODEL_AF3), (x: unknown) => x instanceof ImageRefused && /262145 bytes, more than the 256 KB the AmpliFIRE 3's DSP holds: nothing was erased/.test((x as Error).message));
+  // Atomic's AmpliFIRE 3 image: its own entry, the stock kernel, within the 3's flash
+  const af3 = fileById("atomic-dsp1-af3");
+  assert.deepEqual([af3.name, af3.whose, af3.dsp, af3.build, af3.size], ["atomic-6.2.0-dsp1-af3.ldr", "atomic", 1, null, 250312]);
+  assert.ok(af3.size <= BOOT_FLASH_BYTES_AF3 && fileById("atomic-dsp2").size <= BOOT_FLASH_BYTES_AF3);
+  assert.notEqual(af3.sha256, fileById("atomic-dsp1").sha256);
+
+  // written to a 3 whose model the controller tells, or selected for a silent one
+  for (const dsp of [[6, 2, 0], null]) {
+    const c = new Controller({ model: MODEL_AF3, dsp });
+    const todo = planFor("atomic", "standard", atomic, MODEL_AF3).map((file) => ({ dsp: file.dsp, file: { ...file, size: 2000 }, bytes: image(2000, file.dsp) }));
+    assert.deepEqual(await runFlash(new Port(c), todo, { check: (w) => checkModel(w, MODEL_AF3) }), { ok: true });
+    assert.deepEqual(c.erases, [2, 1]);
   }
 });
 
-test("silent-pedal recovery requires a supported model and cannot enable AmpliFIRE 3", async () => {
+test("silent-pedal recovery requires a supported model", async () => {
   for (const model of [null, MODEL_AF3, MODEL_AF6, MODEL_AF12, 99]) {
     const c = new Controller({ dsp: null });
-    const allowed = model === MODEL_AF12 || model === MODEL_AF6;
+    const allowed = model === MODEL_AF12 || model === MODEL_AF6 || model === MODEL_AF3;
     const out = await runFlash(new Port(c), steps(image(2000, 3), image(2000, 4)), { check: (w) => checkModel(w, model) });
     assert.equal(out.ok, allowed, `model ${model}`);
     if (!allowed) assert.deepEqual(c.sent, [0xb5], "recovery cannot bypass the model check");
@@ -373,8 +420,8 @@ test("a file checked against the manifest before anything is erased: size, SHA-2
   await assert.rejects(checkImage(huge, await entry(huge, {}), kernelSha), /not a DSP image/);
 });
 
-test("the manifest: five files, the two builds of the main DSP; the real files pass where they are", async () => {
-  assert.deepEqual(FIRMWARE_FILES.map((f) => f.id).sort(), ["atomic-dsp1", "atomic-dsp2", "nam-dsp1-fast", "nam-dsp1-standard", "nam-dsp2"]);
+test("the manifest: six files, the two builds of the main DSP, Atomic's AmpliFIRE 3 image; the real files pass where they are", async () => {
+  assert.deepEqual(FIRMWARE_FILES.map((f) => f.id).sort(), ["atomic-dsp1", "atomic-dsp1-af3", "atomic-dsp2", "nam-dsp1-fast", "nam-dsp1-standard", "nam-dsp2"]);
   for (const f of FIRMWARE_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/);
     assert.ok(f.size > KERNEL_LEN && f.size <= 1 << 20);
@@ -387,7 +434,7 @@ test("the manifest: five files, the two builds of the main DSP; the real files p
   // (the version is the files': the names say it)
   assert.match(NAM_VERSION, /^\d+\.\d+\.\d+$/);
   for (const f of FIRMWARE_FILES.filter((x) => x.whose === "nam")) assert.ok(f.name.startsWith(`namplifire-${NAM_VERSION}-`), f.name);
-  assert.equal(NAM_AMP_PROGRAM, "N 0.6.2");
+  assert.equal(NAM_AMP_PROGRAM, "N 0.7.0");          // (firmware 1.5: the looper's engine on DSP 2)
   // the files themselves, where the copy script put them (not in git)
   const dir = new URL("../../public-namplifire/firmware/", import.meta.url);
   if (!existsSync(dir)) return;
@@ -407,8 +454,7 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(atomic, { kind: "atomic", version: "6.2.0", latest });
   assert.deepEqual(actions(atomic), ["install"]);
   assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 2 } }), atomic);
-  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: MODEL_AF3 } }), { kind: "unsupported", model: MODEL_AF3 });
-  assert.match(stateText({ kind: "unsupported", model: MODEL_AF3 }), /AmpliFIRE 3 support is coming soon/);
+  assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: MODEL_AF3 } }), atomic);
   assert.deepEqual(firmwareState({ controller: { dsp: [6, 2, 0], model: 99 } }), { kind: "unsupported", model: 99 });
   assert.deepEqual(offers(firmwareState({ controller: { dsp: [6, 2, 0], model: 99 } })), []);
   assert.match(stateText({ kind: "unsupported", model: 99 }), /model 99.*does not support.*Nothing will be written/);
@@ -442,10 +488,9 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(actions(unknownBuild), ["reinstall*", "atomic*"], "no switch while the build is not known");
   assert.deepEqual(actions(firmwareState({ controller: { dsp: NEWER, model: 1 } })), ["reinstall*", "atomic*"]);
 
-  for (const dsp of [[6, 2, 0], [1, 0, 0], V, NEWER]) {
-    const state = firmwareState({ controller: { dsp, model: MODEL_AF3 }, frameCycles: 8333 });
-    const offered = offers(state, MODEL_AF3).map((o) => o.action);
-    assert.deepEqual(offered, [], "no firmware offered on AmpliFIRE 3 yet");
+  for (const [dsp, offered] of [[[6, 2, 0], ["install"]], [[1, 0, 0], ["update", "atomic"]], [V, ["reinstall", "atomic"]], [NEWER, ["reinstall", "atomic"]]] as const) {
+    const state = firmwareState({ controller: { dsp: [...dsp], model: MODEL_AF3 }, frameCycles: 8333 });
+    assert.deepEqual(offers(state, MODEL_AF3).map((o) => o.action), offered, "the AmpliFIRE 3: every action but the switch to Fast");
   }
 
   // what each writes, the amp DSP first
@@ -541,6 +586,7 @@ test("the version offered follows the files copied in: a 1.1.2 delivery makes 1.
     const m = (await import(manifest)) as typeof import("../../src/amplifire/firmwareManifest.ts");
     assert.equal(m.NAM_VERSION, "1.1.2");
     assert.deepEqual(m.FIRMWARE_FILES.map((f) => f.name).sort(), [
+      "atomic-6.2.0-dsp1-af3.ldr",
       "atomic-6.2.0-dsp1.ldr",
       "atomic-6.2.0-dsp2.ldr",
       "namplifire-1.1.2-dsp1-400.ldr",
@@ -548,6 +594,7 @@ test("the version offered follows the files copied in: a 1.1.2 delivery makes 1.
       "namplifire-1.1.2-dsp2.ldr",
     ]);
     assert.ok(m.FIRMWARE_FILES.every((f) => f.whose === "atomic" || f.version === "1.1.2"));
+    assert.deepEqual(m.FIRMWARE_FILES.find((f) => f.id === "atomic-dsp1-af3"), fileById("atomic-dsp1-af3"), "the AmpliFIRE 3's image as the manifest has it");
     assert.ok(existsSync(join(work, "out", "public-namplifire", "namplifire-1.1.2-dsp1-400.ldr")), "copied where the page fetches them");
     assert.ok(!existsSync(join(work, "out", "public-namplifire", "SHA256SUMS")), "nothing that lists the files beside them");
   } finally {

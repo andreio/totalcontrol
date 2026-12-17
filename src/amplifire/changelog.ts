@@ -53,8 +53,8 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 export const CHANGELOG: readonly Release[] = [
   {
     version: "1.5.0",
-    unreleased: true,
-    summary: "The Drop tunes the whole guitar down without retuning, and a looper with undo plays on across presets.",
+    date: "2026-12-17",
+    summary: "The Drop tunes the guitar down, a looper with undo plays on across presets, and the AmpliFIRE 3 runs NAMplifire.",
     changes: [
       feature("Drop", "Tune the whole guitar down 1 to 7 semitones or an octave, chords included, or add the octave below beside the dry guitar: the DigiTech Drop's settings, first in the chain."),
       feature("Drop: fast attack", "A picked note comes out about 1 ms late (2 ms at the octave), where the original measures about 15 ms. Held chords follow and catch up at every attack; the octave and dense chords are its hard cases."),
@@ -63,6 +63,11 @@ export const CHANGELOG: readonly Release[] = [
       feature("Looper: footswitch mode", "A fourth footswitch mode, Looper: loop, stop, undo and clear on the first switches, the rest as in Stomp. Stomp switches and MIDI controllers can run it too."),
       feature("Looper: across presets", "The loop plays on when you change presets. It is not kept at power-off."),
       feature("Editor: Drop and Looper", "The Drop's page shows your six strings as they sound. The Looper's shows the loop going round, a big button that works like the footswitch, and the time each setting gives."),
+      feature("AmpliFIRE 3", "Install NAMplifire on the AmpliFIRE 3 from the editor, and go back to Atomic’s own firmware for it the same way. It runs the Standard build: Fast is not offered for it."),
+      feature("AmpliFIRE 3 footswitches", "Banks of three presets, and each switch acts when let go: 1+2 together go down a bank, 2+3 up (in Stomp: the preset before and after). Hold 1 for the next mode, 3 for the tuner."),
+      feature("Quicker start", "The firmware is stored compressed, so the pedal reads it in about 0.8 s instead of 1.9 s when it starts. The same files serve the 12, the 6 and the 3."),
+      feature("AmpliFIRE 3: Looper mode", "The 3 has the Looper mode too, after Presets and Stomp: 1 is the loop switch and 2 stops (hold it to clear), both acting as you press; 3 goes to the next preset when let go, and held leaves the mode while the loop plays on."),
+      fixed("Editor: AmpliFIRE 3", "The footswitch settings and Match levels show the 3’s own switches and its banks of three. It has Presets, Stomp and Looper; a pedal set to Hybrid acts as in Presets."),
       fixed("Updating to 1.5.0", "The update writes both DSPs. An amp model now arrives about 52 ms after a preset change instead of 44 ms; the old model plays on meanwhile, so nothing is heard."),
     ],
   },
