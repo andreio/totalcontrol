@@ -19,6 +19,7 @@ import { ParamGroups } from "./blockEditor";
 import { BackupRestore } from "./library";
 import { Choice, ParamCell, ParamRow, RefPicker } from "./controls";
 import { useSendTaken } from "./loopView";
+import { LooperSettings } from "./looperView";
 
 function Card({ title, note, children, className }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -128,12 +129,16 @@ function ExpressionCalibration() {
   );
 }
 
-/** One footswitch: what it does, and what it toggles when it toggles. */
-function SwitchRow({ fn, par, label }: { fn: SchemaParam; par?: SchemaParam; label?: string | null }) {
+/** One footswitch: what it does, and what it toggles when it toggles. `taken`: the mode in force
+ * gives its switch to something else (the looper's, in Looper mode). */
+function SwitchRow({ fn, par, label, taken }: { fn: SchemaParam; par?: SchemaParam; label?: string | null; taken?: string }) {
   const does = useParam(fn.index);
   const toggles = /toggle/i.test(fn.values[does] ?? "");
   return (
-    <tr className={cn("border-b border-slate-900 last:border-0", label === null && "opacity-40")} title={label === null ? "This pedal has no switch for this entry" : undefined}>
+    <tr
+      className={cn("border-b border-slate-900 last:border-0", (label === null || taken) && "opacity-40")}
+      title={label === null ? "This pedal has no switch for this entry" : taken}
+    >
       <td className="w-8 px-2 py-1 text-center tabular-nums text-slate-300">{label === undefined ? switchLabel(fn) : label ?? "-"}</td>
       <td className="px-2 py-1">
         <Choice param={fn} compact className="w-28" />
@@ -144,8 +149,21 @@ function SwitchRow({ fn, par, label }: { fn: SchemaParam; par?: SchemaParam; lab
 }
 
 /** `labels`: the printed switch of each entry where the pedal's are not the settings' own (the 6);
- * an entry past them has no switch on this pedal. */
-function SwitchTable({ title, rows, dim, labels }: { title: string; rows: [SchemaParam, SchemaParam | undefined][]; dim: boolean; labels?: string[] | null }) {
+ * an entry past them has no switch on this pedal. `taken`: why a printed switch does something
+ * else in the mode in force (null: it does its entry). */
+function SwitchTable({
+  title,
+  rows,
+  dim,
+  labels,
+  taken,
+}: {
+  title: string;
+  rows: [SchemaParam, SchemaParam | undefined][];
+  dim: boolean;
+  labels?: string[] | null;
+  taken?: (label: string) => string | undefined;
+}) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", dim && "opacity-50")}>
       <span className="text-[12px] text-slate-400">{title}</span>
@@ -153,7 +171,13 @@ function SwitchTable({ title, rows, dim, labels }: { title: string; rows: [Schem
         <table className="text-[12px]">
           <tbody>
             {rows.map(([fn, par], k) => (
-              <SwitchRow key={fn.key} fn={fn} par={par} label={labels ? labels[k] ?? null : undefined} />
+              <SwitchRow
+                key={fn.key}
+                fn={fn}
+                par={par}
+                label={labels ? labels[k] ?? null : undefined}
+                taken={taken?.(labels ? labels[k] ?? "" : switchLabel(fn))}
+              />
             ))}
           </tbody>
         </table>
@@ -172,6 +196,16 @@ function Footswitches({ section }: { section: SettingsSection }) {
   const listed = new Set([mode?.key, ...[...lists.stomp, ...lists.hybrid].flatMap(([a, b]) => [a.key, b?.key])]);
   const rest = section.params.filter((p) => !listed.has(p.key));
   const name = mode?.values[raw]?.toLowerCase() ?? "";
+  // the Looper mode (firmware 1.5): Stomp with the first switches the looper's
+  const looper = name === "looper";
+  const stompLive =
+    name === "stomp" ||
+    (looper &&
+      lists.stomp.some(([fn], k) => {
+        const label = layout.stomp ? layout.stomp[k] : switchLabel(fn);
+        return label !== undefined && !layout.looper[label];
+      }));
+  const takenBy = (label: string) => (looper && layout.looper[label] ? `In Looper mode this switch is the looper's ${layout.looper[label].toUpperCase()}` : undefined);
   return (
     <Card title="Footswitches" className="col-span-2">
       {mode && (
@@ -181,7 +215,7 @@ function Footswitches({ section }: { section: SettingsSection }) {
         </div>
       )}
       <div className="flex flex-wrap gap-6">
-        {lists.stomp.length > 0 && <SwitchTable title="Stomp list" rows={lists.stomp} dim={name !== "stomp"} labels={layout.stomp} />}
+        {lists.stomp.length > 0 && <SwitchTable title="Stomp list" rows={lists.stomp} dim={!stompLive} labels={layout.stomp} taken={takenBy} />}
         {lists.hybrid.length > 0 && <SwitchTable title={layout.hybridTitle} rows={lists.hybrid} dim={name !== "hybrid"} labels={layout.hybrid} />}
       </div>
       {rest.length > 0 && <ParamGroups groups={groupParams(rest)} columns={2} />}
@@ -369,6 +403,8 @@ export function SetupView() {
           <InputSettings section={x} />
         ) : x.id === "system" ? (
           <SystemSettings section={x} />
+        ) : x.id === "looper" ? (
+          <LooperSettings />
         ) : (
           <ParamGroups groups={groupParams(x.params)} columns={wide(x) ? 3 : 1} dim={x.id === "outputs" ? sendDim : undefined} />
         )}

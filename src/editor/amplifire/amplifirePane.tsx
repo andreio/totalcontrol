@@ -7,6 +7,7 @@ import React from "react";
 import { ChevronDown, Library as LibraryIcon } from "lucide-react";
 import { getChain, getSession, useSchemaGeneration, useView } from "./store";
 import { TunerView } from "./tunerView";
+import { LooperView } from "./looperView";
 import { ChainView } from "./chainView";
 import { BlockEditor } from "./blockEditor";
 import { Library } from "./library";
@@ -63,7 +64,7 @@ function PaneBody() {
               <PresetBar />
               <div className="nam-signal">
                 <div className="nam-section-heading"><h2>Signal path</h2><span>Select a block to edit</span></div>
-                <ChainView selected={block} onSelect={select} />
+                <ChainView selected={block} onSelect={select} onLooper={() => setTab("looper")} />
               </div>
               <BlockEditor key={block} blockId={block} />
               <p className="nam-control-help">Drag a knob to adjust <span>·</span> Shift for fine adjustment <span>·</span> Double-click to reset <span>·</span> Click a value to type</p>
@@ -75,6 +76,7 @@ function PaneBody() {
             {view.phase === "connecting" && <p role="status" className="nam-connecting">{view.message}…</p>}
             {tab === "sound" && view.phase === "mismatch" && <Library />}
             {tab === "tuner" && connected && (getSession().tunerParams ? <TunerView /> : <p>The connected firmware does not support the tuner.</p>)}
+            {tab === "looper" && connected && (getSession().looperParams ? <LooperView /> : <p>The connected firmware has no looper.</p>)}
             {tab === "setup" && connected && <SetupView />}
             {tab === "diag" && advanced && (connected || view.phase === "mismatch") && <DiagView />}
             {tab === "firmware" && <FirmwareView onGo={setTab} />}
@@ -94,7 +96,7 @@ function PaneBody() {
       {tab === "sound" && (
         <>
           <div className={connected ? "" : "pointer-events-none opacity-50"} aria-disabled={!connected}>
-            <ChainView selected={block} onSelect={select} />
+            <ChainView selected={block} onSelect={select} onLooper={() => setTab("looper")} />
           </div>
           {view.phase === "connecting" && <p className="text-center text-[13px] text-slate-400">{view.message}...</p>}
           {connected && (
@@ -116,6 +118,12 @@ function PaneBody() {
           <TunerView />
         ) : (
           !offline && <p className="text-[13px] text-slate-400">Connect a pedal with supported firmware to use the tuner.</p>
+        ))}
+      {tab === "looper" &&
+        (connected && getSession().looperParams ? (
+          <LooperView />
+        ) : (
+          !offline && <p className="text-[13px] text-slate-400">Connect a pedal with firmware 1.5 or later to use the looper.</p>
         ))}
       {tab === "setup" && (connected ? <SetupView /> : !offline && <p className="text-[13px] text-slate-400">Connect the pedal to edit its settings.</p>)}
       {tab === "diag" && advanced && (connected || view.phase === "mismatch") && <DiagView />}

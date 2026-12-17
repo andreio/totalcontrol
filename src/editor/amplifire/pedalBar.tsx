@@ -380,6 +380,8 @@ export function PedalBar({ tab, setTab }: { tab: string; setTab: (t: string) => 
               ["sound", standalone ? "Editor" : "Sound"],
               // a pedal whose schema has the tuner
               ...(s.tunerParams ? [["tuner", "Tuner"]] : []),
+              // a pedal whose schema has the looper (firmware 1.5)
+              ...(s.looperParams ? [["looper", "Looper"]] : []),
               ["setup", "Setup"],
               // the developer's view, when asked for (About)
               ...(advanced ? [["diag", "Diagnostics"]] : []),

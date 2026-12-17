@@ -29,6 +29,8 @@ const RULES: { id: string; title: string; advanced: boolean; match: (p: SchemaPa
   { id: "midi", title: "MIDI", advanced: false, match: (p) => /^panel\.cc_\w+$/.test(p.key) },
   { id: "system", title: "System", advanced: false, match: (p) => p.block === "sys" },
   { id: "tuner", title: "Tuner", advanced: false, match: (p) => p.block === "tuner" },
+  // firmware 1.5: the looper's settings (its page has them too; looper.cmd is an action, not shown)
+  { id: "looper", title: "Looper", advanced: false, match: (p) => p.block === "looper" },
   {
     id: "panel",
     title: "Panel map",
@@ -73,6 +75,13 @@ export interface SwitchLayout {
   hybrid: string[] | null;
   hybridTitle: string;
   hold: string;
+  /** The printed switches as they sit, the upper row first ("up" and "down": the 12's arrows), and
+   * which of them are the arrows. */
+  rows: string[][];
+  arrows: { up: string; down: string };
+  /** The Looper mode (firmware 1.5): the switches the looper takes, by printed label (the others
+   * do their Stomp list's entries, the arrows step through the presets). */
+  looper: Record<string, "loop" | "stop" | "undo" | "clear">;
 }
 const LAYOUT_12: SwitchLayout = {
   bank: 10,
@@ -80,11 +89,15 @@ const LAYOUT_12: SwitchLayout = {
     presets: "1-9 and 0 load the bank's presets. The arrows change the bank.",
     stomp: "Each switch does what is set in the Stomp list. The arrows step through the presets.",
     hybrid: "1-5 load the bank's first five presets; 6-9 and 0 do what is set in the Hybrid list.",
+    looper: "1 LOOP, 2 STOP, 3 UNDO / REDO, 4 CLEAR (held); 5-9 and 0 do what is set in the Stomp list. The arrows step through the presets.",
   },
   stomp: null,
   hybrid: null,
   hybridTitle: "Hybrid list (6-9, 0)",
   hold: "On the pedal: hold the up arrow for the next mode, the down arrow for the tuner.",
+  rows: [["6", "7", "8", "9", "0", "up"], ["1", "2", "3", "4", "5", "down"]],
+  arrows: { up: "up", down: "down" },
+  looper: { "1": "loop", "2": "stop", "3": "undo", "4": "clear" },
 };
 const LAYOUT_6: SwitchLayout = {
   bank: 4,
@@ -92,11 +105,15 @@ const LAYOUT_6: SwitchLayout = {
     presets: "1, 2, 4 and 5 load the bank's four presets. 3 (down) and 6 (up) change the bank.",
     stomp: "1, 2, 4 and 5 do the first four entries of the Stomp list. 3 and 6 step through the presets.",
     hybrid: "1 and 2 load the bank's first two presets and, pressed again, the other two (or the preset's own B); 4 and 5 do the first two entries of the Hybrid list.",
+    looper: "1 LOOP, 2 STOP, 4 UNDO / REDO, 5 CLEAR (held). 3 and 6 step through the presets.",
   },
   stomp: ["1", "2", "4", "5"],
   hybrid: ["4", "5"],
   hybridTitle: "Hybrid list (4, 5)",
   hold: "On the pedal: hold 6 for the next mode, 3 for the tuner.",
+  rows: [["4", "5", "6"], ["1", "2", "3"]],
+  arrows: { up: "6", down: "3" },
+  looper: { "1": "loop", "2": "stop", "4": "undo", "5": "clear" },
 };
 /** The layout of this pedal: `model` the controller's model byte (hardware.ts: 2 is the 6),
  * `firmware` what the NAM firmware reports (none: not known, taken as current). */

@@ -81,14 +81,15 @@ test("capture and double tracking retain their panels before engine and pitch se
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
   assert.equal(DEV_FIRMWARE, null, "use the released firmware for the demo");
-  assert.equal(schema.hash, 0x7fe22a19);
+  // firmware 1.5's schema (the Drop and the looper; provisional until the two branches are merged)
+  assert.equal(schema.hash, 0xefb0c3cf);
   assert.equal(Schema.parse(read(V131)).hash, 0x15ec129a);
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));
   assert.equal(released.hash, 0xc656c633);
   assert.deepEqual([released.params.length, released.nPreset, released.blocks.length], [506, 330, 42]);
   const kept = readdirSync(new URL("../../src/amplifire/schemas/", import.meta.url));
-  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d", "c656c633", "e169678c"]) assert.ok(kept.includes(`schema-${h}.json`), h);
+  for (const h of ["d085bcd0", "f16697aa", "4413ad68", "de24022c", "a8aba9ca", "3601c24c", "a21dcbde", "920b634d", "c656c633", "e169678c", "7fe22a19"]) assert.ok(kept.includes(`schema-${h}.json`), h);
   for (const file of kept.filter((name) => name.endsWith(".json"))) {
     const doc = JSON.parse(read(`../../src/amplifire/schemas/${file}`));
     const old = new Schema(doc);
@@ -183,13 +184,18 @@ test("the Setup page: every setting in one section; the hardware's behind Advanc
     ["out_set.aux", "outputs"],
     ["sys.limits", "system"],
     ["tuner.ref", "tuner"],
+    ["looper.rate", "looper"],
   ] as const)
     assert.deepEqual([where(key).id, where(key).advanced], [id, false], key);
   assert.equal(sections.find((x) => x.id === "other"), undefined, "no setting left unsorted");
 });
 
-test("the footswitches: three modes, the Stomp list 1-0 and the Hybrid list 6-0", () => {
-  assert.deepEqual(schema.param("panel.fs_mode")!.values, ["Presets", "Stomp", "Hybrid"]);
+test("the footswitches: four modes, the Stomp list 1-0 and the Hybrid list 6-0", () => {
+  // firmware 1.5: the Looper mode, Stomp with the first switches the looper's
+  assert.deepEqual(schema.param("panel.fs_mode")!.values, ["Presets", "Stomp", "Hybrid", "Looper"]);
+  assert.deepEqual(switchLayout(1).looper, { "1": "loop", "2": "stop", "3": "undo", "4": "clear" });
+  assert.deepEqual(switchLayout(2, [1, 5, 0]).looper, { "1": "loop", "2": "stop", "4": "undo", "5": "clear" });
+  assert.deepEqual([switchLayout(2, [1, 5, 0]).rows, switchLayout(2, [1, 5, 0]).arrows], [[["4", "5", "6"], ["1", "2", "3"]], { up: "6", down: "3" }]);
   const { stomp, hybrid } = switchLists(schema);
   assert.deepEqual(stomp.map(([fn]) => switchLabel(fn)), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
   assert.deepEqual(hybrid.map(([fn]) => switchLabel(fn)), ["6", "7", "8", "9", "0"]);
@@ -206,7 +212,7 @@ test("the footswitches: three modes, the Stomp list 1-0 and the Hybrid list 6-0"
   assert.ok(!isToggleRef(schema.param("exp.par0")!) && isExpressionRef(schema.param("exp.par0")!));
   const first = toggleTargets(schema).map((p) => p.key);
   assert.ok(first.includes("loop.on"));
-  assert.deepEqual(first.slice(0, 3), ["gate.on", "wah.on", "comp.on"]);
+  assert.deepEqual(first.slice(0, 3), ["drop.on", "gate.on", "wah.on"]);
   // the B preset: none or a preset as the pedal numbers them
   const b = schema.param("fs.b")!;
   assert.deepEqual([b.min, b.max, b.default], [0, 128, 0]);

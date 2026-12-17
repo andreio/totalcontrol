@@ -452,7 +452,27 @@ interface Spans {
   bottom: number;
 }
 
-export function ChainView({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
+/** The looper (firmware 1.5) at the end of the chain where it sits, while it is on: no block of
+ * the preset but a setting of the pedal, so beside the input's or the output's meters, not among the
+ * blocks; a click opens its page. */
+function LooperMark({ end, onLooper }: { end: "first" | "last"; onLooper?: () => void }) {
+  const lp = getSession().looperParams;
+  const on = useParam(lp?.on.index) !== 0;
+  const pos = useParam(lp?.pos.index);
+  if (!lp || !on || (lp.pos.values[pos] === "First") !== (end === "first")) return null;
+  return (
+    <button
+      type="button"
+      onClick={onLooper}
+      title={`Looper, the same in every preset: ${end === "first" ? "first, at the chain's input" : "last, at the output"}. Open the looper.`}
+      className="mt-0.5 rounded-full border border-[#f5c242]/45 px-1.5 text-[10px] leading-[16px] text-[#f5c242] hover:bg-[#f5c242]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
+    >
+      Loop
+    </button>
+  );
+}
+
+export function ChainView({ selected, onSelect, onLooper }: { selected: string; onSelect: (id: string) => void; onLooper?: () => void }) {
   const standalone = useStandaloneEditor();
   const chain = getChain();
   const rail = React.useRef<HTMLDivElement>(null);
@@ -538,6 +558,7 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
           <div ref={inputEl} className="z-10 flex shrink-0 flex-col items-center gap-1 pr-0.5 pt-1 min-[1440px]:pr-1">
             <MeterPair which="in" labels={["in", "quiet"]} />
             <span className="text-[11px] text-slate-400">Guitar</span>
+            <LooperMark end="first" onLooper={onLooper} />
           </div>
           <div ref={row} role="tablist" aria-label="Blocks" className="flex flex-1 items-stretch gap-[3px] min-[1440px]:gap-1 min-[1680px]:gap-1.5">
             {units.map((u, i) => (
@@ -555,6 +576,7 @@ export function ChainView({ selected, onSelect }: { selected: string; onSelect: 
           <div ref={outputEl} className="z-10 flex shrink-0 flex-col items-center gap-1 pl-0.5 pt-1 min-[1440px]:pl-1">
             <MeterPair which="out" labels={["L", "R"]} />
             <span className="text-[11px] text-slate-400">Out</span>
+            <LooperMark end="last" onLooper={onLooper} />
           </div>
         </div>
         <div className="relative flex h-7 items-start justify-end">
