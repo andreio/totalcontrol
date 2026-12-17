@@ -30977,7 +30977,7 @@
    "slot": "",
    "step": 1.0,
    "taper": "lin",
-   "tier": "quality",
+   "tier": "main",
    "type": "enum",
    "unit": "",
    "values": [
