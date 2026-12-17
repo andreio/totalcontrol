@@ -23,6 +23,7 @@ import type { Transport } from "./transport.ts";
 import { ROOM_TAPS, SIDE_MAGIC, SIDE_WORDS, roomSide, sideLength } from "./room.ts";
 import { NO_SUMMARY_SCHEMAS } from "./roomSummary.ts";
 import { playedPeaks, type Amp, type FakeGuitar, type OutStage } from "./fakePlayer.ts";
+import { LoopMachine, encodeLooper, geometryOf, looperOf, type LoopCommand, type LooperParams } from "./looper.ts";
 
 export interface FakeOptions {
   /** DSP 1's version as the PIC reports it ([3, ...] and up is Atomic's firmware). */
@@ -33,6 +34,8 @@ export interface FakeOptions {
   silent?: boolean;
   /** The flash chip's state: "ok" (default), "none", "foreign", "newer", "failed". */
   flash?: string;
+  /** DSP 2 runs an image without the looper's engine: LOOPER answers with both words 0. */
+  noLooperEngine?: boolean;
 }
 
 const M16 = 0xffff;
@@ -82,6 +85,10 @@ export class FakePedal {
    * starts again at each load), as the owner plays the same on each when he matches them. Null:
    * the meter words are what a test or the demo puts there. */
   player: { guitar: FakeGuitar; amps: Record<number, Amp>; fromLoad?: boolean } | null = null;
+  /** The looper (firmware 1.5; looper.ts LoopMachine), where the schema has it: driven by
+   * looper.cmd and the looper's settings, read by the request LOOPER, by the clock. */
+  readonly loop: LoopMachine | null;
+  private readonly loopParams: LooperParams | null;
   private meterAt: number | null = null;
   private loadedAt = 0;
 
@@ -102,6 +109,49 @@ export class FakePedal {
     this.bigStaging = erased32(Math.max(s.nam_words, s.cab_words));
     this.flashState = opts.flash ?? "ok";
     this.meterWords = new Array(Math.max(12, 1 + Math.max(...Object.values(schema.proto.meter)))).fill(0);
+    this.loopParams = looperOf(schema);
+    this.loop = this.loopParams ? new LoopMachine() : null;
+    this.loopConfigure();
+  }
+
+  // ------------------------------------------------------------ the looper
+  /** The looper's configuration from the values in use (a change of geometry clears the loop). */
+  private loopConfigure() {
+    const lp = this.loopParams;
+    if (lp && this.loop) this.loop.configure(this.values[lp.on.index] !== 0, geometryOf(lp, this.values), this.clock());
+  }
+
+  /** A parameter was set (by the editor, a load, the pedal): the looper's are acted on. Returns
+   * the value it has now (looper.cmd is taken and is None again, as the firmware does: an event
+   * says so, and the settings count as changed). */
+  private looperSet(index: number, now: number): number {
+    const lp = this.loopParams;
+    if (!lp || !this.loop) return now;
+    if (index === lp.cmd.index) {
+      if (now > 0) {
+        this.loop.command(lp.cmd.values[now] as LoopCommand, this.clock());
+        this.values[index] = 0;
+        this.settingsChanged = true;
+        this.event(this.schema.proto.event.param, index, 0);
+      }
+      return 0;
+    }
+    if ([lp.on.index, lp.pos.index, lp.rate.index, lp.mono.index].includes(index)) this.loopConfigure();
+    // entering the footswitch mode Looper switches the looper on (fx_looper.asm's slow work)
+    const mode = this.schema.param("panel.fs_mode");
+    if (mode && index === mode.index && mode.values[now] === "Looper" && this.values[lp.on.index] === 0) {
+      this.values[lp.on.index] = 1;
+      this.settingsChanged = true;
+      this.event(this.schema.proto.event.param, lp.on.index, 1);
+      this.loopConfigure();
+    }
+    return now;
+  }
+
+  /** The looper's two words at the clock's time. */
+  looperWords(): [number, number] {
+    if (!this.loop || this.opts.noLooperEngine) return [0, 0];
+    return encodeLooper(this.loop.reading(this.clock()));
   }
 
   // ------------------------------------------------------------ what happens on the pedal
@@ -112,6 +162,7 @@ export class FakePedal {
     this.values[index] = clamp(p, raw);
     this.noteEdit(index);
     this.event(this.schema.proto.event.param, index, this.values[index]);
+    this.looperSet(index, this.values[index]);
   }
 
   /** A preset was loaded on the pedal (footswitch, MIDI). An empty slot becomes the current one
@@ -332,7 +383,7 @@ export class FakePedal {
           this.slotChosen(i);
         }
         this.values[i] = now;
-        w16(now);
+        w16(this.looperSet(i, now));
         return [S.ok, out];
       }
       case O.getn: {
@@ -356,6 +407,7 @@ export class FakePedal {
             this.slotChosen(i + k);
           }
           this.values[i + k] = now;
+          this.looperSet(i + k, now);
         }
         return [S.ok, out];
       }
@@ -486,6 +538,15 @@ export class FakePedal {
         const f = new DataView(new ArrayBuffer(4));
         f.setFloat32(0, running ? this.tuner.hz : 0, true);
         w32(f.getUint32(0, true));
+        return [S.ok, out];
+      }
+      case O.looper: {
+        // firmware 1.5 (docs/protocol.md LOOPER): the state word and the position word
+        if (!need(0)) return [S.bad_len, []];
+        if (!this.loop) return [S.bad_op, []];
+        const [sw, pw] = this.looperWords();
+        w32(sw);
+        w32(pw);
         return [S.ok, out];
       }
       case O.pic: {
@@ -729,6 +790,7 @@ export class FakePedal {
     }
     if (global) {
       this.settingsChanged = false;
+      this.loopConfigure();
       return S.ok;
     }
     this.name = rec.name;

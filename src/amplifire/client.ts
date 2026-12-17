@@ -814,6 +814,14 @@ export class Pedal extends Link {
     return { word: d.getUint32(0, true), hz: d.getFloat32(4, true) };
   }
 
+  /** The looper's two words (request LOOPER, firmware 1.5; looper.ts decodeLooper): its state
+   * word and its position word. A firmware without the looper refuses bad_op. */
+  async looper(): Promise<{ state: number; position: number }> {
+    const d = view(await this.request("looper"));
+    if (d.byteLength < 8) throw new ProtocolError("LOOPER: reply too short");
+    return { state: d.getUint32(0, true), position: d.getUint32(4, true) };
+  }
+
   /** Stores a pedal's ends as read with expr() at heel and toe, each 1/32 of the way inside
    * (afctl expr_calibrate). `pedal` 0 or 1. */
   async exprCalibrate(pedal: number, heelRaw: number, toeRaw: number) {

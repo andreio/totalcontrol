@@ -26,6 +26,7 @@ import {
 } from "./limits.ts";
 import { plainError } from "./errors.ts";
 import { OFF_READING, TUNER_MS, decodeTuner, tunerOf, type TunerParams, type TunerReading } from "./tuner.ts";
+import { commandRaw, decodeLooper, looperOf, type LoopCommand, type LooperParams, type LooperReading } from "./looper.ts";
 import { backup, restore, type BackupFile } from "./backup.ts";
 import { LinkTimeout, ProtocolError, Refused, buildRecord, parseBig, parseRecord, type PresetRecord } from "./protocol.ts";
 import type { Bank, Schema } from "./schema.ts";
@@ -58,7 +59,20 @@ export const SETTINGS_SAVE_MS = 2000;
 
 /** Settings the firmware does not keep over a restart (forced off at power-up whatever is
  * stored) or that are actions: a change of one stores nothing. */
-export const NOT_KEPT_SETTINGS = ["sys_diag.page", "sys_diag.act", "tuner.on"];
+export const NOT_KEPT_SETTINGS = ["sys_diag.page", "sys_diag.act", "tuner.on", "looper.cmd"];
+
+/** The looper's state (request LOOPER, firmware 1.5) while a view shows it: ten times a second
+ * while it is on, so that a press on the pedal shows within a tenth of a second (the view moves
+ * the position by itself between readings: looper.ts LooperDisplay); once a second while it is
+ * off (the loop is kept meanwhile) or only Setup's looper settings show it (whether there is a
+ * loop to ask about); twice a second while a transfer runs. A reply of 8 bytes, as TUNER's: some
+ * 2 % of the line at the live pace. */
+export const LOOPER_MS = 100;
+export const LOOPER_OFF_MS = 1000;
+export const BUSY_LOOPER_MS = 500;
+/** The settings flag a command raises (the firmware marks the settings changed for looper.cmd as
+ * for any setting) is taken as the command's for this long after it was sent. */
+const COMMAND_FLAG_MS = 1000;
 
 /** One read of METERS as a measurement sees it: when it came (the transport's clock, ms), the
  * output's two peaks, the headroom input channel's peak, the clip flags. */
@@ -275,6 +289,26 @@ export class Session {
   private tunerWanted = 0;
   private nextTuner = 0;
 
+  /** The looper (looper.ts), if this schema has one: read while a view shows it. `looperFound`
+   * false: the pedal refused the request (bad_op), so it is not asked again on this connection. */
+  readonly looperParams: LooperParams | null;
+  private looper: { reading: LooperReading; at: number } | null = null;
+  private readonly looperListeners = new Set<Listener>();
+  private looperWanted = 0;
+  private looperLive = 0;
+  private nextLooper = 0;
+  private looperFound: boolean | null = null;
+  /** Commands for the looper (looper.cmd's raw values), sent in order ahead of anything else. */
+  private readonly commands: number[] = [];
+  private lastCommandAt = -Infinity;
+  /** POLL's settings flag stands for nothing to store: it rose with a command (an action, not a
+   * setting) or with a change of a setting that is not kept. */
+  private flagIsCommand = false;
+  /** POLL's settings flag as last read (the view may leave it out: shownFlags). */
+  private settingsFlag = false;
+  /** Since when POLL's kept_off has held (performance.now()), null while it is clear. */
+  private keptOffAt: number | null = null;
+
   private pedal: Pedal | null = null;
   private diag: Diag | null = null;
   private gen = 0;
@@ -303,6 +337,7 @@ export class Session {
     this.schema = schema;
     this.values = Int16Array.from(schema.params, (p) => p.default);
     this.tunerParams = tunerOf(schema);
+    this.looperParams = looperOf(schema);
   }
 
   // ------------------------------------------------------------ subscriptions (React)
@@ -399,6 +434,50 @@ export class Session {
   private setTuner(r: TunerReading) {
     this.tuner = r;
     for (const fn of this.tunerListeners) fn();
+  }
+
+  /** The looper's readings while somebody shows them: LOOPER_MS apart while it is on and a view
+   * shows it live (its page), LOOPER_OFF_MS apart otherwise (`slow`: a view that only needs to know
+   * whether there is a loop, the settings in Setup). */
+  subscribeLooper = (fn: Listener, slow = false) => {
+    this.looperListeners.add(fn);
+    this.looperWanted++;
+    if (!slow) this.looperLive++;
+    this.nextLooper = 0;
+    this.wake();
+    return () => {
+      this.looperListeners.delete(fn);
+      this.looperWanted--;
+      if (!slow) this.looperLive--;
+    };
+  };
+  /** The last reading and when it came (performance.now()); null before the first, or where the
+   * pedal does not report the looper (`looperReported`). */
+  getLooper = () => this.looper;
+  /** Whether the pedal reports the looper's state: false for a schema without the request, or a
+   * firmware that refused it. */
+  get looperReported() {
+    return !!this.looperParams?.request && this.looperFound !== false;
+  }
+
+  private setLooper(reading: LooperReading | null) {
+    this.looper = reading && { reading, at: performance.now() };
+    for (const fn of this.looperListeners) fn();
+  }
+
+  /** A command for the looper (looper.cmd): sent ahead of everything else, in order, each once
+   * (Press and Release one after the other are both sent, as a footswitch's down and up). */
+  looperCommand(c: LoopCommand) {
+    const lp = this.looperParams;
+    const raw = lp ? commandRaw(lp, c) : -1;
+    if (!this.editable || raw < 0) return;
+    this.commands.push(raw);
+    this.wake();
+  }
+
+  /** How long POLL's kept_off has held (ms), null while it is clear (account.ts unlistedKept). */
+  keptOffFor(now = performance.now()): number | null {
+    return this.keptOffAt === null ? null : now - this.keptOffAt;
   }
 
   private trackAlarms(now: number) {
@@ -505,6 +584,13 @@ export class Session {
     this.worst = [];
     this.accountWords = {};
     this.nextAccount = 0;
+    this.looper = null;
+    this.looperFound = null;
+    this.nextLooper = 0;
+    this.commands.length = 0;
+    this.flagIsCommand = false;
+    this.settingsFlag = false;
+    this.keptOffAt = null;
     this.listenUntil = 0;
     this.heldWords = null;
     this.settingsDirty = false;
@@ -585,7 +671,8 @@ export class Session {
     for (const [i, raw] of this.pending) this.values[i] = raw; // what is on its way stays shown
     this.lastCounter = st.counter;
     this.changed("all");
-    this.update({ ready: true, presetName: name, preset: st.preset, flags: st.flags });
+    this.settingsFlag = st.flags.has("settings");
+    this.update({ ready: true, presetName: name, preset: st.preset, flags: this.shownFlags(st.flags) });
     await this.readStored(p, st.preset);
   }
 
@@ -647,6 +734,16 @@ export class Session {
       else if (this.wasListening) this.nextMeters = now;
       this.wasListening = listening;
       try {
+        // the looper's commands first, in order: a press and its release keep their timing
+        const lp = this.looperParams;
+        if (this.commands.length && lp && this.view.phase === "connected") {
+          const raw = this.commands.shift()!;
+          this.lastCommandAt = performance.now();
+          await p.set(lp.cmd.index, raw);
+          // its effect read back soon (the pedal's slow work looks every 2 ms)
+          this.nextLooper = Math.min(this.nextLooper, performance.now() + 30);
+          continue;
+        }
         const idx = this.nextPending(now);
         if (idx !== undefined) {
           await this.sendSet(p, idx);
@@ -699,6 +796,25 @@ export class Session {
           const r = await p.tuner();
           if (this.tunerOn()) this.setTuner(decodeTuner(r.word, r.hz));
           continue;
+        }
+        const looping = this.looperWanted > 0 && this.looperReported && this.view.phase === "connected";
+        if (looping && lp) {
+          const live = this.values[lp.on.index] !== 0 && this.looperLive > 0;
+          // switched on (here or on the pedal): read at once, not when the slow pace comes round
+          if (live && !busy && this.nextLooper - now > LOOPER_MS) this.nextLooper = now;
+          if (now >= this.nextLooper) {
+            this.nextLooper = now + (busy ? BUSY_LOOPER_MS : live ? LOOPER_MS : LOOPER_OFF_MS);
+            try {
+              const r = await p.looper();
+              this.setLooper(decodeLooper(r.state, r.position));
+            } catch (e) {
+              if (!(e instanceof Refused) || e.statusName !== "bad_op") throw e;
+              // a firmware without the request: an older pedal is not asked again
+              this.looperFound = false;
+              this.setLooper(null);
+            }
+            continue;
+          }
         }
         if (now >= this.nextMeters) {
           this.nextMeters = now + (listening ? 0 : busy ? BUSY_METER_MS : METER_MS);
@@ -762,6 +878,7 @@ export class Session {
           warning ? this.nextWarn : Infinity,
           diagnosing ? this.nextDiag : Infinity,
           tuning && this.tunerParams?.by === "request" ? this.nextTuner : Infinity,
+          looping ? this.nextLooper : Infinity,
           saving ? this.settingsDueAt : Infinity,
           this.pendingDue()
         );
@@ -833,6 +950,7 @@ export class Session {
     let counted = 0;
     let presetChanged = false;
     let settingEvents = 0;
+    let keptEvents = 0;
     for (const ev of st.events) {
       if (ev.kind === "param") {
         counted++;
@@ -840,6 +958,7 @@ export class Session {
         // a setting changed on the pedal (a knob, a footswitch, a gesture): saved as the editor's are
         if (i >= this.schema.nPreset && i < this.values.length) {
           settingEvents++;
+          if (!NOT_KEPT_SETTINGS.includes(this.schema.params[i].key)) keptEvents++;
           this.markSettings(i);
         }
         if (i < this.values.length && !this.pending.has(i) && !this.gestures.has(i)) {
@@ -865,16 +984,32 @@ export class Session {
     if (!presetChanged && (v.preset !== st.preset || (v.flags.has("edited") && !st.flags.has("edited")))) {
       this.storedWanted = true;
     }
+    // the settings flag raised by a looper command, or by a setting that is not kept, stands for
+    // nothing to store (the firmware marks every setting but tuner.on): not shown, nothing stored
+    const flag = st.flags.has("settings");
+    const rose = flag && !this.settingsFlag;
+    this.settingsFlag = flag;
+    if (!flag || keptEvents) this.flagIsCommand = false;
+    else if (rose && (settingEvents > 0 || performance.now() - this.lastCommandAt < COMMAND_FLAG_MS)) this.flagIsCommand = true;
     // the pedal says its settings are not stored, and no event said which: saved too (the cause
     // unknown; not at the first poll of a connection, whatever the pedal held before)
-    if (st.flags.has("settings") && !v.flags.has("settings") && !settingEvents && this.lastCounterSeen) this.markSettings(-1);
+    if (rose && !settingEvents && !this.flagIsCommand && this.lastCounterSeen) this.markSettings(-1);
     this.lastCounterSeen = true;
+    if (st.flags.has("kept_off")) this.keptOffAt ??= performance.now();
+    else this.keptOffAt = null;
+    const flags = this.shownFlags(st.flags);
     const same =
-      v.preset === st.preset && v.flags.size === st.flags.size && [...st.flags].every((f) => v.flags.has(f));
+      v.preset === st.preset && v.flags.size === flags.size && [...flags].every((f) => v.flags.has(f));
     if (!same || presetChanged) {
-      this.update({ preset: st.preset, flags: st.flags, emptyTarget: presetChanged ? null : v.emptyTarget });
+      this.update({ preset: st.preset, flags, emptyTarget: presetChanged ? null : v.emptyTarget });
     }
     if (lateNow(st.flags)) this.happen.event("late", performance.now());
+  }
+
+  /** POLL's flags as the pane shows them: the settings flag left out while it stands for nothing
+   * to store (doPoll). */
+  private shownFlags(flags: ReadonlySet<string>): ReadonlySet<string> {
+    return this.flagIsCommand && flags.has("settings") ? new Set([...flags].filter((f) => f !== "settings")) : flags;
   }
 
   // ------------------------------------------------------------ values

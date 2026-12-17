@@ -125,7 +125,8 @@ test("a setting changed on the pedal (its own flag) is stored; the tuner's On an
     fake.turn(P("out_set.aux").index, 1);
     await until(() => stores.n === 1, "stored after the pedal's own change");
     assert.equal(storedValue(fake, "out_set.aux"), 1);
-    assert.deepEqual(NOT_KEPT_SETTINGS, ["sys_diag.page", "sys_diag.act", "tuner.on"]);
+    // (and the looper's command, firmware 1.5: an action; tests/amplifire/looper.test.ts)
+    assert.deepEqual(NOT_KEPT_SETTINGS, ["sys_diag.page", "sys_diag.act", "tuner.on", "looper.cmd"]);
     fake.turn(P("tuner.on").index, 1);
     s.setParam(P("sys_diag.page").index, 2);
     s.setParam(P("tuner.on").index, 0);
