@@ -4,7 +4,7 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { ABOUT_CREDITS, COLLAB_URL, CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER, EDITOR_LIBRARIES, INDEPENDENCE_NOTICE, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS, TRADEMARK_NOTICE } from "@/amplifire/credits";
+import { ABOUT_CREDITS, COLLAB_URL, CONTACT_EMAIL, DISCORD_URL, CONTACT_IS_PLACEHOLDER, EDITOR_LIBRARIES, INDEPENDENCE_NOTICE, MADE_BY, MADE_BY_TEXT, MIT_TEXT, NAM_COPYRIGHTS, TRADEMARK_NOTICE } from "@/amplifire/credits";
 import { useAdvanced } from "./prefs";
 import { useStandaloneEditor } from "./presentation";
 import { CHANGELOG, grouped } from "@/amplifire/changelog";
@@ -118,6 +118,9 @@ export function AboutView() {
           <a href={`mailto:${CONTACT_EMAIL}`} className={CONTACT_IS_PLACEHOLDER ? "text-[13px] text-amber-300/90" : "text-[13px] text-sky-300 hover:underline"}>
             {CONTACT_EMAIL}
           </a>
+          <p className="text-[13px] text-slate-300">
+            Questions, presets and ideas: the <A href={DISCORD_URL}>NAMplifire community on Discord</A>.
+          </p>
         </Card>
         <Card title="Advanced">
           <label className="flex items-center justify-between gap-3 text-[13px] text-slate-300">

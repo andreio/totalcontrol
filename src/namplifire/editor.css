@@ -260,6 +260,8 @@ html:has(> .namplifire-app) { display: block; min-height: 100%; }
 }
 .nam-footer a { color: #d5c3a6; text-underline-offset: 3px; }
 .nam-footer a:hover { text-decoration: underline; }
+.nam-footer a.nam-community { padding: 4px 10px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+.nam-footer a.nam-community:hover { background: #4752c4; }
 .nam-support { display: flex; align-items: center; gap: 12px; color: var(--af-text); font-size: 12px; }
 .nam-support input[type="image"] { box-sizing: content-box; padding: 9px 0; border: 0; cursor: pointer; }
 

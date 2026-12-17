@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import path from "path";
 import { renderReleaseNotes } from "./src/namplifire/releaseNotes";
 import { FIRMWARE_FILES, NAM_VERSION } from "./src/amplifire/firmwareManifest";
-import { CREDITS, MIT_TEXT, NAM_COPYRIGHTS, PAYPAL_BUTTON_ID } from "./src/amplifire/credits";
+import { CREDITS, DISCORD_URL, MIT_TEXT, NAM_COPYRIGHTS, PAYPAL_BUTTON_ID } from "./src/amplifire/credits";
 import { SOURCE_DOWNLOADS } from "./src/amplifire/sourceDownloads";
 
 function sourceArchives(): Plugin {
@@ -56,6 +56,7 @@ export default defineConfig(({ command, mode }) => {
         return html
           .replaceAll("__NAM_VERSION__", NAM_VERSION)
           .replaceAll("__PAYPAL_BUTTON_ID__", PAYPAL_BUTTON_ID)
+          .replaceAll("__DISCORD_URL__", DISCORD_URL)
           .replace("<!-- NAMPLIFIRE_RELEASE_NOTES -->", () => renderReleaseNotes());
       },
     }],

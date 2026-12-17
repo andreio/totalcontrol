@@ -5,6 +5,9 @@
 export const CONTACT_EMAIL = "totaltotal@oed.ro";
 export const CONTACT_IS_PLACEHOLDER = CONTACT_EMAIL.endsWith(".invalid");
 export const PAYPAL_BUTTON_ID = "2CFSQKJUE98YS";
+/** The NAMplifire community on Discord (the owner, 2026-12-17): the site's menu, hero, FAQ and footer, the
+ * editor's footer and About page. */
+export const DISCORD_URL = "https://discord.gg/Dw6JZnGFF";
 
 /** Who made it (the owner, 2026-12-10: "Made by Andrei Oprea"): the About page, the site's footer and
  * its page (src/namplifire/main.tsx, index.html) say it the same way. */

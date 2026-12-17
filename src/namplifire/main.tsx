@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import "../index.css";
 import "./editor.css";
 import { AmplifirePane } from "@/editor/amplifire/amplifirePane";
-import { COLLAB_URL, FOOTER_NOTICE, MADE_BY_LINE, PAYPAL_BUTTON_ID } from "@/amplifire/credits";
+import { COLLAB_URL, DISCORD_URL, FOOTER_NOTICE, MADE_BY_LINE, PAYPAL_BUTTON_ID } from "@/amplifire/credits";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -22,6 +22,9 @@ createRoot(document.getElementById("root")!).render(
         </p>
         <p>{FOOTER_NOTICE}</p>
       </div>
+      <a className="nam-community" href={DISCORD_URL} target="_blank" rel="noopener noreferrer" title="The NAMplifire community on Discord (opens in a new tab)">
+        Join the community on Discord
+      </a>
       <form className="nam-support" action="https://www.paypal.com/donate" method="post" target="_blank" rel="noopener noreferrer">
         <span>Support NAMplifire</span>
         <input type="hidden" name="hosted_button_id" value={PAYPAL_BUTTON_ID} />

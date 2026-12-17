@@ -28,7 +28,7 @@
         <a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu <span aria-hidden="true">+</span></button>
         <nav id="site-nav" aria-label="Main navigation">
-          <a href="#version-15">Inside 1.5</a><a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
+          <a href="#version-15">Inside 1.5</a><a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a><a href="__DISCORD_URL__" target="_blank" rel="noopener noreferrer">Community</a>
         </nav>
         <a class="button button-small" href="%BASE_URL%editor/">Open editor</a>
       </div>
@@ -49,6 +49,7 @@
               <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" width="92" height="26" name="submit" alt="Donate with PayPal" title="Donate with PayPal" />
               <img alt="" src="https://www.paypal.com/en_US/i/scr/pixel.gif" width="1" height="1" hidden />
             </form>
+            <p class="hero-community"><span>NAMplifire community</span><a class="community-link" href="__DISCORD_URL__" target="_blank" rel="noopener noreferrer">Join on Discord</a></p>
           </div>
         </div>
         <figure class="hero-editor">
@@ -202,6 +203,7 @@
           <details><summary>Does the loop keep playing when I change presets?</summary><div><p>Yes. Placed first, the loop plays through each new preset&rsquo;s sound; placed last, it keeps the sound it was recorded with. The loop is not stored: it is cleared when you power off the pedal.</p></div></details>
           <details><summary>Can I use a phone, Safari or Firefox?</summary><div><p>You can browse this page on any screen. For a USB connection to the pedal, open the editor in Chrome or Edge on a computer. Safari and Firefox do not provide the USB device access the editor needs.</p></div></details>
           <details><summary>Can I back up or return to the original firmware?</summary><div><p>Yes. The editor can back up and restore your NAMplifire presets, libraries and settings. The Firmware tab also offers a return to Atomic firmware. Read the installer’s steps and backup information before proceeding.</p></div></details>
+          <details><summary>Where can I ask questions or share my sounds?</summary><div><p>Join the <a href="__DISCORD_URL__" target="_blank" rel="noopener noreferrer">NAMplifire community on Discord</a>. Ask about setting up your pedal, share presets and captures, and tell us what you would like to see next.</p></div></details>
           <details><summary>Is this an official Atomic or Neural Amp Modeler product?</summary><div><p>No. NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps. It is also not affiliated with or endorsed by Neural Amp Modeler. Project credits and licences are in the editor’s About tab.</p></div></details>
         </div>
       </section>
@@ -211,7 +213,7 @@
       </section>
       <section class="final-cta wrap" aria-labelledby="cta-title"><div><p class="eyebrow">Less menu diving. More playing.</p><h2 id="cta-title">Make it sound like you.</h2></div><a class="button" href="%BASE_URL%editor/">Open editor</a></section>
     </main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-main"><a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a><p>Made by Andrei Oprea. Developed in collaboration with <a href="https://oed.ro/">OED.ro</a>.</p><a href="mailto:totaltotal@oed.ro">Get in touch</a></div><div class="footer-legal"><p>NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps.</p><p>Atomic, AmpliFIRE and all other product names, logos and trademarks are the property of their respective owners. Not affiliated with or endorsed by Neural Amp Modeler.</p></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-main"><a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a><p>Made by Andrei Oprea. Developed in collaboration with <a href="https://oed.ro/">OED.ro</a>.</p><div class="footer-links"><a href="__DISCORD_URL__" target="_blank" rel="noopener noreferrer">Discord community</a><a href="mailto:totaltotal@oed.ro">Get in touch</a></div></div><div class="footer-legal"><p>NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps.</p><p>Atomic, AmpliFIRE and all other product names, logos and trademarks are the property of their respective owners. Not affiliated with or endorsed by Neural Amp Modeler.</p></div></div></footer>
     <dialog id="image-dialog" class="image-dialog" aria-label="Editor preview"><button type="button" class="dialog-close" autofocus>Close <span aria-hidden="true">×</span></button><img id="dialog-image" alt="" /><video id="dialog-video" controls muted loop playsinline preload="none" aria-label="Animated editor demonstration" hidden></video><p>Actual NAMplifire editor · Demo mode · No audio</p></dialog>
     <script type="module" src="./landing.ts"></script>
   </body>
