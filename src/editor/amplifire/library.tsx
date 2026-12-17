@@ -308,8 +308,8 @@ function Cabinets() {
   if (!list) return <p className="px-2 py-6 text-center text-[13px] text-slate-500">Reading the cabinet slots...</p>;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-8 items-center justify-between px-1 text-[12px] tabular-nums text-slate-400">
-        <span>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[12px] tabular-nums text-slate-400">
+        <span className="whitespace-nowrap">
           {list.filter((x) => x.state !== "empty").length} of {list.length} slots in use
         </span>
         <Button
@@ -443,8 +443,8 @@ function Models() {
   if (!list) return <p className="px-2 py-6 text-center text-[13px] text-slate-500">Reading the model slots...</p>;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-8 items-center justify-between px-1 text-[12px] tabular-nums text-slate-400">
-        <span>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[12px] tabular-nums text-slate-400">
+        <span className="whitespace-nowrap">
           {list.filter((x) => x.state !== "empty").length} of {list.length} slots in use
         </span>
         <Button
