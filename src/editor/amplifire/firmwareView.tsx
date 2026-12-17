@@ -1,5 +1,5 @@
-// Firmware: installs NAM on AmpliFIRE 12/6, switches the main
-// DSP between its two builds, and puts Atomic's firmware back (src/amplifire/flash.ts,
+// Firmware: installs NAM on AmpliFIRE 12/6/3, switches the main
+// DSP between its two builds (the 3: Standard only), and puts Atomic's firmware back (src/amplifire/flash.ts,
 // firmware.ts). What the pedal runs is told from the controller's reply and what the editor reads
 // anyway; every file is fetched whole and checked against the manifest before anything is erased;
 // the session lets go of the pedal while it is written; the pedal restarts at the end and is
@@ -14,8 +14,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CONTACT_EMAIL, CONTACT_IS_PLACEHOLDER } from "@/amplifire/credits";
 import { NAM_VERSION } from "@/amplifire/firmwareManifest";
 import {
+  AF3_BUILD_TEXT,
   BUILD_NAMES,
   BUILD_TEXT,
+  buildsFor,
   firmwareState,
   offers,
   planFor,
@@ -25,13 +27,13 @@ import {
   type FirmwareState,
   type Offer,
 } from "@/amplifire/firmware";
-import { checkImage, checkModel, ImageRefused, recoveryText, runFlash, type FlashOutcome, type FlashStep } from "@/amplifire/flash";
+import { checkImage, checkModel, ImageRefused, KERNEL_SHA256, recoveryText, runFlash, type FlashOutcome, type FlashStep } from "@/amplifire/flash";
 import { AMPLIFIRE_BOOTLOADER_PID, choosePedal, hidSupport, HidFlashPort, pedalBack, type HidDevice } from "@/amplifire/hid";
 import { plainError } from "@/amplifire/errors";
 import { connectDevice, pedalDevice, setFlashing } from "./connect";
 import { getSession, useDiag, useMeters, useView } from "./store";
 import { StoreChipLine } from "./diagView";
-import { AF3_COMING_SOON, MODEL_AF3, MODEL_NAMES, SUPPORTED_MODELS, firmwareModelProblem } from "@/amplifire/hardware";
+import { MODEL_NAMES, SUPPORTED_MODELS, firmwareModelProblem } from "@/amplifire/hardware";
 
 function Card({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -85,10 +87,17 @@ const TITLES: Record<Action, string> = {
   atomic: "Back to Atomic's firmware",
 };
 
-function BuildChoice({ build, setBuild }: { build: Build; setBuild: (b: Build) => void }) {
+/** The main DSP's builds the model is offered; one alone (the AmpliFIRE 3's Standard) is said, not chosen. */
+function BuildChoice({ build, setBuild, builds }: { build: Build; setBuild: (b: Build) => void; builds: Build[] }) {
+  if (builds.length === 1)
+    return (
+      <p className="text-[13px] leading-relaxed text-slate-300">
+        {AF3_BUILD_TEXT}
+      </p>
+    );
   return (
     <div role="radiogroup" aria-label="Main DSP build" className="grid grid-cols-2 gap-2">
-      {(["standard", "fast"] as Build[]).map((b) => (
+      {builds.map((b) => (
         <button
           key={b}
           type="button"
@@ -120,7 +129,10 @@ function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; s
   const action = offer.action;
   const selectedModel = model ?? recoveryModel;
   const modelProblem = firmwareModelProblem(selectedModel);
-  const plan = planFor(action, build, state);
+  const builds = buildsFor(selectedModel);
+  // (the build chosen, or Standard where the model is not offered it: an AmpliFIRE 3 picked after Fast)
+  const written: Build = builds.includes(build) ? build : "standard";
+  const plan = planFor(action, written, state, selectedModel);
   const busy = stage.kind === "fetching" || stage.kind === "writing" || stage.kind === "restarting" || (stage.kind === "pick" && !stage.final);
   // leaving the page mid-write: the browser asks first
   React.useEffect(() => {
@@ -178,7 +190,7 @@ function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; s
           return;
         }
         try {
-          await checkImage(bytes, f);
+          await checkImage(bytes, f, KERNEL_SHA256, selectedModel);
         } catch (e) {
           setStage({ kind: "failed", text: e instanceof ImageRefused ? e.message : String(e), outcome: null });
           return;
@@ -265,15 +277,13 @@ function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; s
                 >
                   <option value="" disabled>Select your pedal model</option>
                   {SUPPORTED_MODELS.map((m) => <option key={m} value={m}>{MODEL_NAMES[m]}</option>)}
-                  <option value={MODEL_AF3} disabled>AmpliFIRE 3 — coming soon</option>
                 </select>
               </label>
             )}
-            {selectedModel === MODEL_AF3 && <p className="text-[13px] leading-relaxed text-slate-300">{modelProblem}</p>}
-            {(action === "install" || action === "update" || action === "reinstall") && <BuildChoice build={build} setBuild={setBuild} />}
+            {(action === "install" || action === "update" || action === "reinstall") && <BuildChoice build={written} setBuild={setBuild} builds={builds} />}
             {action === "switch" && (
               <p className="text-[13px] text-slate-300">
-                From {running ? BUILD_NAMES[running] : "the build it runs"} to {BUILD_NAMES[build]}: the main DSP only. {BUILD_TEXT[build]}
+                From {running ? BUILD_NAMES[running] : "the build it runs"} to {BUILD_NAMES[written]}: the main DSP only. {BUILD_TEXT[written]}
               </p>
             )}
             <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-[12px] leading-snug text-amber-200">
@@ -371,8 +381,8 @@ function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; s
               {action === "atomic"
                 ? "Atomic's firmware is written. Atomic's editor puts the factory amps, cabinets and presets back."
                 : action === "switch"
-                  ? `The main DSP runs ${BUILD_NAMES[build]} now.`
-                  : `NAM firmware ${NAM_VERSION} (${BUILD_NAMES[build]}) is written.`}
+                  ? `The main DSP runs ${BUILD_NAMES[written]} now.`
+                  : `NAM firmware ${NAM_VERSION} (${BUILD_NAMES[written]}) is written.`}
             </p>
             <div className="flex justify-end">
               <Button onClick={onClose}>Close</Button>
@@ -480,7 +490,7 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
     <div className="af-firmware grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
       <div className="flex flex-col gap-4">
         <Card title="Your pedal">
-          <p className={cn("flex gap-2 text-[13px] leading-relaxed", (state.kind === "unsupported" && model !== MODEL_AF3) || state.kind === "bootloader" ? "text-amber-200" : "text-slate-200")}>
+          <p className={cn("flex gap-2 text-[13px] leading-relaxed", state.kind === "unsupported" || state.kind === "bootloader" ? "text-amber-200" : "text-slate-200")}>
             <Cpu className="mt-0.5 size-4 shrink-0 text-sky-400" />
             {offline && !bootloader ? "Connect the pedal to see what it runs." : stateText(state)}
           </p>
@@ -522,10 +532,9 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
       <div className="flex flex-col gap-4">
         <Card title="What this is">
           <p className="text-[13px] leading-relaxed text-slate-300">
-            The NAM firmware is an unofficial firmware for the Atomic AmpliFIRE 12 and 6: it plays Neural Amp Modeler captures and your own cabinets, with its own
+            The NAM firmware is an unofficial firmware for the Atomic AmpliFIRE 12, 6 and 3: it plays Neural Amp Modeler captures and your own cabinets, with its own
             effects, and this page edits it. It is not Atomic's firmware and Atomic does not support it. It is a beta.
           </p>
-          <p className="text-[13px] leading-relaxed text-slate-300">{AF3_COMING_SOON}</p>
         </Card>
         <Card title="What you need">
           <p className="text-[13px] leading-relaxed text-slate-300">
@@ -548,7 +557,7 @@ export function FirmwareView({ onGo }: { onGo: (tab: string) => void }) {
             factory state.
           </p>
           <p className="text-[13px] leading-relaxed text-slate-300">
-            This page can also restore Atomic's firmware on AmpliFIRE 12 and 6; the factory content then comes back with Atomic's editor. For AmpliFIRE 3, use Atomic's editor to restore its original firmware.
+            This page can also restore Atomic's firmware on AmpliFIRE 12, 6 and 3 (each model's own); the factory content then comes back with Atomic's editor.
           </p>
         </Card>
         <Card title="Questions">

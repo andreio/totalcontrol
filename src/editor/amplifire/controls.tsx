@@ -561,17 +561,20 @@ export function Choice({
   label,
   compact,
   className,
+  why,
 }: {
   param: SchemaParam;
   label?: string;
   compact?: boolean;
   className?: string;
+  /** (the short ones' segments) why a value is not offered: shown, not chosen */
+  why?: (i: number) => string | null;
 }) {
   const raw = useParam(p.index);
   const editable = useEditable();
   const short = p.values.length <= 4 && p.values.join("").length <= 26;
   const control = short ? (
-    <Segmented param={p} label={label} />
+    <Segmented param={p} label={label} why={why} />
   ) : (
     <Select value={String(raw)} disabled={!editable} onValueChange={(v) => chooseEnum(p, Number(v))}>
       <SelectTrigger className={cn("h-7 w-40 bg-slate-900 text-[12px]", className)} aria-label={label ?? p.name}>

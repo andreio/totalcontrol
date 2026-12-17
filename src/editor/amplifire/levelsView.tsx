@@ -89,7 +89,7 @@ function Choose({ onStart }: { onStart: (run: LevelRun) => void }) {
   const view = useView();
   const list = view.presets ?? [];
   const stored = list.map((x, k) => (x.state === "ok" ? k : -1)).filter((k) => k >= 0);
-  // the pedal's banks: ten presets each on a 12, four on a 6 (settings.ts), named as its screen names them
+  // the pedal's banks: ten presets each on a 12, four on a 6, three on a 3 (settings.ts), named as its screen names them
   const BANK = switchLayout(view.versions?.model, view.hello?.firmware).bank;
   const bankOf = (k: number) => Math.floor(k / BANK);
   const banks = [...new Set(stored.map(bankOf))];

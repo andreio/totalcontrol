@@ -13,11 +13,12 @@
 // other way, for a fall-back. Every byte is bit-reversed on the way (the DSP reads its flash
 // least significant bit first). Nothing can be read back: nothing can be verified after writing.
 // A write that failed or broke off is repaired by writing again: the controller itself is never
-// written. Every image starts with the stock boot kernel and is at most 1 MiB; each file is
-// checked against the manifest before anything is erased. No React here.
+// written. Every image starts with the stock boot kernel and fits the pedal's boot flash (1 MiB on
+// the 12 and the 6, 256 KiB on the 3: hardware.ts); each file is checked against the manifest and
+// the model before anything is erased. No React here.
 
 import type { FirmwareFile } from "./firmwareManifest.ts";
-import { firmwareModelProblem, modelName } from "./hardware.ts";
+import { bootFlashBytes, firmwareModelProblem, modelName } from "./hardware.ts";
 
 export const ERASE = 0xb1;
 export const WRITE = 0xb2;
@@ -29,6 +30,7 @@ export const NACK = 0xc1;
 export const ERASE_MAGIC = [0x12, 0x23, 0x34, 0x45];
 /** Bytes a B2 carries at most (a 64-byte report less its command and length). */
 export const CHUNK = 62;
+/** The largest boot flash (the 12's and the 6's); the 3's is smaller (hardware.ts bootFlashBytes). */
 export const FLASH_SIZE = 1 << 20;
 export const KERNEL_LEN = 0x600;
 export const KERNEL_SHA256 =
@@ -65,11 +67,14 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 export class ImageRefused extends Error {}
 
 /** Checks a fetched file against its manifest entry (size, SHA-256) and against what every image
- * is (more than the kernel, at most 1 MiB, the stock boot kernel first). Throws ImageRefused. */
+ * is (more than the kernel, at most 1 MiB, the stock boot kernel first), and that it fits the boot
+ * flash of `model` (the pedal written: 256 KiB on the 3; null, not known: 1 MiB). Throws
+ * ImageRefused. */
 export async function checkImage(
   bytes: Uint8Array,
   file: FirmwareFile,
   kernelSha256 = KERNEL_SHA256,
+  model: number | null = null,
 ): Promise<void> {
   if (bytes.length !== file.size) {
     throw new ImageRefused(
@@ -79,6 +84,11 @@ export async function checkImage(
   if (bytes.length <= KERNEL_LEN || bytes.length > FLASH_SIZE)
     throw new ImageRefused(
       `${file.name} is not a DSP image (${bytes.length} bytes): nothing was erased.`,
+    );
+  const room = bootFlashBytes(model);
+  if (bytes.length > room)
+    throw new ImageRefused(
+      `${file.name} is ${bytes.length} bytes, more than the ${room >> 10} KB the ${modelName(model)}'s DSP holds: nothing was erased.`,
     );
   if ((await sha256Hex(bytes)) !== file.sha256) {
     throw new ImageRefused(

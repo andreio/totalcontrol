@@ -51,6 +51,17 @@ const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, 
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.4.2",
+    date: "2026-12-17",
+    summary: "The original three-switch AmpliFIRE 3 runs NAMplifire, and every pedal starts sooner.",
+    changes: [
+      feature("AmpliFIRE 3", "Install NAMplifire on the AmpliFIRE 3 from the editor, and go back to Atomic’s own firmware for it the same way. It runs the Standard build: Fast is not offered for it."),
+      feature("AmpliFIRE 3 footswitches", "Banks of three presets, and each switch acts when let go: 1+2 together go down a bank, 2+3 up (in Stomp: the preset before and after). Hold 1 for the next mode, 3 for the tuner."),
+      feature("Quicker start", "The firmware is stored compressed, so the pedal reads it in about 0.8 s instead of 1.9 s when it starts. The same files serve the 12, the 6 and the 3."),
+      fixed("Editor: AmpliFIRE 3", "The footswitch settings and Match levels show the 3’s own switches and its banks of three. It has Presets and Stomp; a pedal set to Hybrid acts as in Presets."),
+    ],
+  },
+  {
     version: "1.4.1",
     date: "2026-12-16",
     summary: "No more gap at a capture change, truer circuit amps, and delays that leave more room for other blocks.",

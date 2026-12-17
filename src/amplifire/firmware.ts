@@ -10,7 +10,7 @@ import {
   NAM_VERSION,
   type FirmwareFile,
 } from "./firmwareManifest.ts";
-import { MODEL_AF3, AF3_COMING_SOON, isSupportedModel, modelName } from "./hardware.ts";
+import { MODEL_AF3, isSupportedModel, modelName } from "./hardware.ts";
 
 /** Atomic's firmware reports DSP version 3 and up; the NAM firmware stays below 3. */
 export const ATOMIC_MAJOR = 3;
@@ -31,6 +31,12 @@ export const BUILD_NAMES: Record<Build, string> = {
   standard: "Standard",
   fast: "Fast (425 MHz)",
 };
+
+/** The main DSP's builds offered for a model: Standard only on the AmpliFIRE 3, whose chips nobody
+ * has run above the clock Atomic set (Fast is measured stable on one 12 only); both elsewhere, and
+ * while the model is not known. */
+export const buildsFor = (model: number | null | undefined): Build[] =>
+  model === MODEL_AF3 ? ["standard"] : ["standard", "fast"];
 
 /** Which build runs, from whichever figure the editor has; null when neither tells. */
 export function buildOf(f: {
@@ -154,13 +160,14 @@ export function offers(s: FirmwareState, model: number | null = null): Offer[] {
         { action: "update", label: `Update to ${s.latest}`, deliberate: false },
         atomic,
       ];
-    case "current":
+    case "current": {
+      const other: Build = s.build === "fast" ? "standard" : "fast";
       return [
-        ...(s.build
+        ...(s.build && buildsFor(model).includes(other)
           ? [
               {
                 action: "switch" as const,
-                label: `Switch to ${BUILD_NAMES[s.build === "fast" ? "standard" : "fast"]}`,
+                label: `Switch to ${BUILD_NAMES[other]}`,
                 deliberate: true,
               },
             ]
@@ -172,6 +179,7 @@ export function offers(s: FirmwareState, model: number | null = null): Offer[] {
         },
         atomic,
       ];
+    }
     case "newer":
       return [
         {
@@ -190,14 +198,20 @@ export const fileById = (id: FirmwareFile["id"]) =>
   FIRMWARE_FILES.find((f) => f.id === id)!;
 
 /** The files an action writes, in order: the amp DSP first, then the main DSP. `build`: the main
- * DSP's build chosen (Install, Update, Reinstall), or the one running (Switch: the other). */
+ * DSP's build chosen (Install, Update, Reinstall), or the one to switch to (Switch); Standard where
+ * the model is not offered it (buildsFor). `model`: the pedal's, detected or selected: the
+ * AmpliFIRE 3 gets its own stock main DSP image back (Atomic's AtomicAmp.ldr, not the 12's and the
+ * 6's); the amp DSP's stock image is the same on every model. */
 export function planFor(
   action: Action,
   build: Build,
   s: FirmwareState,
+  model: number | null = null,
 ): FirmwareFile[] {
   const main = fileById(
-    build === "fast" ? "nam-dsp1-fast" : "nam-dsp1-standard",
+    build === "fast" && buildsFor(model).includes("fast")
+      ? "nam-dsp1-fast"
+      : "nam-dsp1-standard",
   );
   switch (action) {
     case "install":
@@ -211,7 +225,10 @@ export function planFor(
     case "switch":
       return [main];
     case "atomic":
-      return [fileById("atomic-dsp2"), fileById("atomic-dsp1")];
+      return [
+        fileById("atomic-dsp2"),
+        fileById(model === MODEL_AF3 ? "atomic-dsp1-af3" : "atomic-dsp1"),
+      ];
   }
 }
 
@@ -223,7 +240,6 @@ export function stateText(s: FirmwareState): string {
     case "bootloader":
       return "The pedal's controller is in its own bootloader (it started with a footswitch held). Nothing can be written now: switch the pedal off, and on again without holding a footswitch, then connect.";
     case "unsupported":
-      if (s.model === MODEL_AF3) return `${AF3_COMING_SOON} Firmware installation is not available for this model yet.`;
       return `This pedal reports itself as ${modelName(s.model)}, which this installer does not support. Nothing will be written to it.`;
     case "silent":
       return "The pedal's controller answers, but no firmware answers it: none runs (a write that broke off, for instance). Either firmware can be written whole.";
@@ -249,5 +265,9 @@ export const BUILD_TEXT: Record<Build, string> = {
     "The main DSP at the 400 MHz clock Atomic set. The one to choose unless you need more room.",
   fast: "The main DSP at 425 MHz: about 6 % more room for effects in every preset. It runs the processor above the clock Atomic set, and has been measured stable on one pedal only. If your pedal crackles, freezes or does not start with it, install Standard again.",
 };
+
+/** Why an AmpliFIRE 3 is offered Standard only (the build chooser's place). */
+export const AF3_BUILD_TEXT =
+  "Standard: the main DSP at the 400 MHz clock Atomic set. Fast (425 MHz) is not offered for the AmpliFIRE 3: its chips have not been tested above that clock.";
 
 export { ATOMIC_VERSION, NAM_VERSION, NAM_AMP_PROGRAM };

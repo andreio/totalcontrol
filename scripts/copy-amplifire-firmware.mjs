@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Copies the AmpliFIRE's firmware files for the editor's Firmware section: the NAM firmware's
-// two DSP images (the main DSP in two builds: Standard, 400 MHz, and Fast, 425 MHz) and Atomic's
-// own two, from a delivery folder of the firmware's repository. They go to public-namplifire/
+// two DSP images (the main DSP in two builds: Standard, 400 MHz, and Fast, 425 MHz; the same files
+// for every model) and Atomic's own: its two for the 12 and the 6, and the AmpliFIRE 3's own main
+// DSP image (its amp DSP's is the 12's and the 6's), from a delivery folder of the firmware's
+// repository. They go to public-namplifire/
 // firmware/ (git-ignored: no binary goes into git), which the namplifire build serves as its
 // public folder (vite.namplifire.config.ts), so dist-namplifire/firmware/ holds them. Their
 // names, sizes and SHA-256 go into src/amplifire/firmwareManifest.ts (generated, committed): the
@@ -12,7 +14,8 @@
 // Default folder: the newest $AMPLIFIRE_NAM/pedal/deliveries/public-<version> (AMPLIFIRE_NAM
 // defaulting to ~/projects/amplifire-nam). The folder's SHA256SUMS must agree with the files. File names say
 // what each is: namplifire-<version>-dsp1-<400|425>.ldr, namplifire-<version>-dsp2.ldr,
-// atomic-<version>-dsp1.ldr, atomic-<version>-dsp2.ldr. `--amp-program`: what the NAM amp DSP's
+// atomic-<version>-dsp1.ldr, atomic-<version>-dsp1-af3.ldr (the AmpliFIRE 3's: Atomic's
+// AtomicAmp.ldr; at most 256 KB, its boot flash), atomic-<version>-dsp2.ldr. `--amp-program`: what the NAM amp DSP's
 // program reports (the editor's diagnostics read it): an older one is written again on update.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -51,6 +54,8 @@ const outApp = opt("--out", null) ? join(resolve(opt("--out")), "public") : join
 const manifestTs = resolve(opt("--manifest", join(here, "..", "src", "amplifire", "firmwareManifest.ts")));
 
 const KERNEL_LEN = 0x600;
+/** The AmpliFIRE 3's boot flash (an M25P20 on each DSP; the 12's and the 6's: 1 MB). */
+const FLASH_AF3 = 1 << 18;
 const KERNEL_SHA256 = "dfb754fb9f84a7300f04093a4a9436afb2177bbbc6b178844e62cc775569e766";
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 function fail(why) {
@@ -67,18 +72,21 @@ for (const line of readFileSync(join(source, "SHA256SUMS"), "utf8").split("\n"))
 
 const files = [];
 for (const name of readdirSync(source).filter((n) => n.endsWith(".ldr")).sort()) {
-  const m = /^(namplifire|atomic)-(\d+\.\d+\.\d+)-dsp([12])(?:-(400|425))?\.ldr$/.exec(name);
-  if (!m) fail(`${name}: a name this script does not know (namplifire|atomic-<version>-dsp<1|2>[-400|-425].ldr)`);
+  const m = /^(namplifire|atomic)-(\d+\.\d+\.\d+)-dsp([12])(?:-(400|425|af3))?\.ldr$/.exec(name);
+  if (!m) fail(`${name}: a name this script does not know (namplifire|atomic-<version>-dsp<1|2>[-400|-425|-af3].ldr)`);
   const [, who, version, dsp, mhz] = m;
-  if (who === "atomic" && mhz) fail(`${name}: Atomic's images come in one build`);
+  const af3 = mhz === "af3";
+  if (who === "atomic" && mhz && !(af3 && dsp === "1")) fail(`${name}: Atomic's images come in one build (and the AmpliFIRE 3's main DSP image, -dsp1-af3)`);
+  if (who === "namplifire" && af3) fail(`${name}: the NAM images are the same for every model`);
   if (who === "namplifire" && dsp === "1" && !mhz) fail(`${name}: the NAM main DSP's image names its clock (-400 or -425)`);
   const bytes = readFileSync(join(source, name));
   const hash = sha(bytes);
   if (sums.get(name) !== hash) fail(`${name}: its SHA-256 is not the one SHA256SUMS gives`);
   if (bytes.length <= KERNEL_LEN || bytes.length > 1 << 20) fail(`${name}: ${bytes.length} bytes, not a DSP image`);
+  if (af3 && bytes.length > FLASH_AF3) fail(`${name}: ${bytes.length} bytes, more than the AmpliFIRE 3's boot flash holds (${FLASH_AF3})`);
   if (sha(bytes.subarray(0, KERNEL_LEN)) !== KERNEL_SHA256) fail(`${name}: does not start with the stock boot kernel`);
   files.push({
-    id: who === "atomic" ? `atomic-dsp${dsp}` : dsp === "1" ? `nam-dsp1-${mhz === "425" ? "fast" : "standard"}` : "nam-dsp2",
+    id: who === "atomic" ? `atomic-dsp${dsp}${af3 ? "-af3" : ""}` : dsp === "1" ? `nam-dsp1-${mhz === "425" ? "fast" : "standard"}` : "nam-dsp2",
     name,
     whose: who === "atomic" ? "atomic" : "nam",
     version,
@@ -88,7 +96,7 @@ for (const name of readdirSync(source).filter((n) => n.endsWith(".ldr")).sort())
     sha256: hash,
   });
 }
-const need = ["nam-dsp1-standard", "nam-dsp1-fast", "nam-dsp2", "atomic-dsp1", "atomic-dsp2"];
+const need = ["nam-dsp1-standard", "nam-dsp1-fast", "nam-dsp2", "atomic-dsp1", "atomic-dsp1-af3", "atomic-dsp2"];
 for (const id of need) if (!files.some((f) => f.id === id)) fail(`no file for ${id}`);
 const namVersion = files.find((f) => f.id === "nam-dsp1-standard").version;
 if (files.some((f) => f.whose === "nam" && f.version !== namVersion)) fail("the NAM images are of different versions");
@@ -107,7 +115,7 @@ const ts = `// Generated by scripts/copy-amplifire-firmware.mjs from ${basename(
 // checks each file it fetches against its size and SHA-256 here before anything is erased.
 
 export interface FirmwareFile {
-  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "atomic-dsp1" | "atomic-dsp2";
+  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "atomic-dsp1" | "atomic-dsp1-af3" | "atomic-dsp2";
   name: string;
   whose: "nam" | "atomic";
   version: string;
