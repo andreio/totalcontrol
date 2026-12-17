@@ -17,6 +17,7 @@ import {
   AF3_BUILD_TEXT,
   BUILD_NAMES,
   BUILD_TEXT,
+  FAST_WARNING,
   buildsFor,
   firmwareState,
   offers,
@@ -283,7 +284,12 @@ function WriteDialog({ offer, state, model, onClose, onDone }: { offer: Offer; s
             {(action === "install" || action === "update" || action === "reinstall") && <BuildChoice build={written} setBuild={setBuild} builds={builds} />}
             {action === "switch" && (
               <p className="text-[13px] text-slate-300">
-                From {running ? BUILD_NAMES[running] : "the build it runs"} to {BUILD_NAMES[written]}: the main DSP only. {BUILD_TEXT[written]}
+                From {running ? BUILD_NAMES[running] : "the build it runs"} to {BUILD_NAMES[written]}: both DSPs are written. {BUILD_TEXT[written]}
+              </p>
+            )}
+            {action !== "atomic" && written === "fast" && (
+              <p role="alert" className="rounded-md border border-red-500/50 bg-red-950/30 px-3 py-2 text-[12px] font-medium leading-snug text-red-200">
+                {FAST_WARNING}
               </p>
             )}
             <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-[12px] leading-snug text-amber-200">

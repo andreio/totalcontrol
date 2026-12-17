@@ -297,12 +297,12 @@ test("AmpliFIRE 3: Standard only (no Fast to choose or switch to), Atomic's own 
   for (const build of ["standard", "fast"] as const) {
     assert.deepEqual(planFor("install", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
     assert.deepEqual(planFor("reinstall", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
-    assert.deepEqual(planFor("switch", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp1-standard"]);
+    assert.deepEqual(planFor("switch", build, atomic, MODEL_AF3).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
   }
   assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF3).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1-af3"]);
   assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF12).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1"]);
   assert.deepEqual(planFor("atomic", "standard", atomic, MODEL_AF6).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1"]);
-  assert.deepEqual(planFor("install", "fast", atomic, MODEL_AF12).map((f) => f.id), ["nam-dsp2", "nam-dsp1-fast"]);
+  assert.deepEqual(planFor("install", "fast", atomic, MODEL_AF12).map((f) => f.id), ["nam-dsp2-fast", "nam-dsp1-fast"]);
 
   // on the NAM firmware: no "Switch to Fast"; a 3 found on Fast (never installed from here) may go back to Standard
   const V3 = NAM_VERSION.split(".").map(Number);
@@ -420,8 +420,8 @@ test("a file checked against the manifest before anything is erased: size, SHA-2
   await assert.rejects(checkImage(huge, await entry(huge, {}), kernelSha), /not a DSP image/);
 });
 
-test("the manifest: six files, the two builds of the main DSP, Atomic's AmpliFIRE 3 image; the real files pass where they are", async () => {
-  assert.deepEqual(FIRMWARE_FILES.map((f) => f.id).sort(), ["atomic-dsp1", "atomic-dsp1-af3", "atomic-dsp2", "nam-dsp1-fast", "nam-dsp1-standard", "nam-dsp2"]);
+test("the manifest: seven files, the two builds of both DSPs, Atomic's AmpliFIRE 3 image; the real files pass where they are", async () => {
+  assert.deepEqual(FIRMWARE_FILES.map((f) => f.id).sort(), ["atomic-dsp1", "atomic-dsp1-af3", "atomic-dsp2", "nam-dsp1-fast", "nam-dsp1-standard", "nam-dsp2", "nam-dsp2-fast"]);
   for (const f of FIRMWARE_FILES) {
     assert.match(f.sha256, /^[0-9a-f]{64}$/);
     assert.ok(f.size > KERNEL_LEN && f.size <= 1 << 20);
@@ -434,7 +434,7 @@ test("the manifest: six files, the two builds of the main DSP, Atomic's AmpliFIR
   // (the version is the files': the names say it)
   assert.match(NAM_VERSION, /^\d+\.\d+\.\d+$/);
   for (const f of FIRMWARE_FILES.filter((x) => x.whose === "nam")) assert.ok(f.name.startsWith(`namplifire-${NAM_VERSION}-`), f.name);
-  assert.equal(NAM_AMP_PROGRAM, "N 0.7.0");          // (firmware 1.5: the looper's engine on DSP 2)
+  assert.equal(NAM_AMP_PROGRAM, "N 0.7.5");          // (firmware 1.5: the looper's engine on DSP 2)
   // the files themselves, where the copy script put them (not in git)
   const dir = new URL("../../public-namplifire/firmware/", import.meta.url);
   if (!existsSync(dir)) return;
@@ -470,7 +470,11 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(actions(older), ["update", "atomic*"]);
   assert.deepEqual(planFor("update", "standard", older).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
   const olderAmpCurrent = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 }, ampProgram: NAM_AMP_PROGRAM });
-  assert.deepEqual(planFor("update", "fast", olderAmpCurrent).map((f) => f.id), ["nam-dsp1-fast"]);
+  // (the amp DSP's build not known: written, in the build chosen; known and the same: left as it is)
+  assert.deepEqual(planFor("update", "fast", olderAmpCurrent).map((f) => f.id), ["nam-dsp2-fast", "nam-dsp1-fast"]);
+  const olderAmpCurrentFast = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 }, ampProgram: NAM_AMP_PROGRAM, frameLimit: 8144 });
+  assert.deepEqual(planFor("update", "fast", olderAmpCurrentFast).map((f) => f.id), ["nam-dsp1-fast"]);
+  assert.deepEqual(planFor("update", "standard", olderAmpCurrentFast).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
   const olderAmpUnknown = firmwareState({ controller: { dsp: [1, 0, 0], model: 1 } });
   assert.deepEqual(planFor("update", "standard", olderAmpUnknown).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
   assert.match(stateText(olderAmpUnknown), /cannot be told: both DSPs are written/);
@@ -481,7 +485,7 @@ test("the states from the controller's reply and what each offers", () => {
   assert.deepEqual(actions(fast), ["switch*", "reinstall*", "atomic*"]);
   assert.match(offers(fast)[0].label, /Switch to Standard/);
   assert.ok(stateText(fast).includes(`${NAM_VERSION}, Fast (425 MHz): up to date`));
-  assert.deepEqual(planFor("switch", "standard", fast).map((f) => f.id), ["nam-dsp1-standard"], "the main DSP only");
+  assert.deepEqual(planFor("switch", "standard", fast).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"], "both DSPs (firmware 1.5.0: the amp DSP has the two builds too)");
   const unknownBuild = firmwareState({ controller: { dsp: V, model: 1 }, firmware: V });
   assert.equal(unknownBuild.kind === "current" && unknownBuild.build, null);
   assert.match(stateText(unknownBuild), /build not known/);
@@ -495,7 +499,7 @@ test("the states from the controller's reply and what each offers", () => {
 
   // what each writes, the amp DSP first
   assert.deepEqual(planFor("install", "standard", atomic).map((f) => f.id), ["nam-dsp2", "nam-dsp1-standard"]);
-  assert.deepEqual(planFor("install", "fast", atomic).map((f) => f.id), ["nam-dsp2", "nam-dsp1-fast"]);
+  assert.deepEqual(planFor("install", "fast", atomic).map((f) => f.id), ["nam-dsp2-fast", "nam-dsp1-fast"]);
   assert.deepEqual(planFor("atomic", "standard", fast).map((f) => f.id), ["atomic-dsp2", "atomic-dsp1"]);
 });
 
@@ -591,6 +595,7 @@ test("the version offered follows the files copied in: a 1.1.2 delivery makes 1.
       "atomic-6.2.0-dsp2.ldr",
       "namplifire-1.1.2-dsp1-400.ldr",
       "namplifire-1.1.2-dsp1-425.ldr",
+      "namplifire-1.1.2-dsp2-425.ldr",
       "namplifire-1.1.2-dsp2.ldr",
     ]);
     assert.ok(m.FIRMWARE_FILES.every((f) => f.whose === "atomic" || f.version === "1.1.2"));

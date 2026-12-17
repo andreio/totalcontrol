@@ -549,6 +549,9 @@ function LooperFootswitches({ reading }: { reading: LooperReading }) {
       </div>
       <span className="text-[12px] text-slate-500">{layout.notes.looper}</span>
       {midi.length > 0 && <span className="text-[12px] text-slate-400">MIDI: {midi.join(" · ")}</span>}
+      <span className="text-[12px] text-slate-500">
+        On the Standard build the Room pauses while a loop records or plays, and comes back when you stop it. The Fast build keeps it playing (see the Firmware tab).
+      </span>
     </section>
   );
 }

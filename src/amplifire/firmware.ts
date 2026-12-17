@@ -197,9 +197,11 @@ export function offers(s: FirmwareState, model: number | null = null): Offer[] {
 export const fileById = (id: FirmwareFile["id"]) =>
   FIRMWARE_FILES.find((f) => f.id === id)!;
 
-/** The files an action writes, in order: the amp DSP first, then the main DSP. `build`: the main
- * DSP's build chosen (Install, Update, Reinstall), or the one to switch to (Switch); Standard where
- * the model is not offered it (buildsFor). `model`: the pedal's, detected or selected: the
+/** The files an action writes, in order: the amp DSP first, then the main DSP. `build`: the
+ * build chosen (Install, Update, Reinstall), or the one to switch to (Switch); Standard where the
+ * model is not offered it (buildsFor). Since firmware 1.5.0 a build is both DSPs: Fast runs the amp
+ * DSP at 425 MHz too (the Room and a playing loop together; on Standard the Room pauses while the
+ * looper records or plays), so a switch writes both. `model`: the pedal's, detected or selected: the
  * AmpliFIRE 3 gets its own stock main DSP image back (Atomic's AtomicAmp.ldr, not the 12's and the
  * 6's); the amp DSP's stock image is the same on every model. */
 export function planFor(
@@ -208,22 +210,19 @@ export function planFor(
   s: FirmwareState,
   model: number | null = null,
 ): FirmwareFile[] {
-  const main = fileById(
-    build === "fast" && buildsFor(model).includes("fast")
-      ? "nam-dsp1-fast"
-      : "nam-dsp1-standard",
-  );
+  const written: Build = build === "fast" && buildsFor(model).includes("fast") ? "fast" : "standard";
+  const main = fileById(written === "fast" ? "nam-dsp1-fast" : "nam-dsp1-standard");
+  const amp = fileById(written === "fast" ? "nam-dsp2-fast" : "nam-dsp2");
   switch (action) {
     case "install":
     case "reinstall":
-      return [fileById("nam-dsp2"), main];
-    case "update":
-      // the amp DSP too, unless the status says it runs this firmware's program already
-      return s.kind === "older" && s.ampCurrent === true
-        ? [main]
-        : [fileById("nam-dsp2"), main];
     case "switch":
-      return [main];
+      return [amp, main];
+    case "update":
+      // the amp DSP too, unless the status says it runs this firmware's program already, in the build chosen
+      return s.kind === "older" && s.ampCurrent === true && s.build === written
+        ? [main]
+        : [amp, main];
     case "atomic":
       return [
         fileById("atomic-dsp2"),
@@ -262,12 +261,16 @@ export function stateText(s: FirmwareState): string {
 
 export const BUILD_TEXT: Record<Build, string> = {
   standard:
-    "The main DSP at the 400 MHz clock Atomic set. The one to choose unless you need more room.",
-  fast: "The main DSP at 425 MHz: about 6 % more room for effects in every preset. It runs the processor above the clock Atomic set, and has been measured stable on one pedal only. If your pedal crackles, freezes or does not start with it, install Standard again.",
+    "Both DSPs at the 400 MHz clock Atomic set. The one to choose unless you need more room. The Room pauses while the looper records or plays.",
+  fast: "Both DSPs at 425 MHz: about 6 % more room for effects in every preset, and the Room keeps playing while the looper runs. It runs the processors above the clock Atomic set, and has been measured stable on one pedal only. If your pedal crackles, freezes or does not start with it, install Standard again.",
 };
+
+/** Said when Fast is chosen, before anything is written. */
+export const FAST_WARNING =
+  "Fast runs both of the pedal's processors above the clock their maker rates them for. It has run on one pedal only: you install it at your own risk. If the pedal crackles, freezes, loses the amp or does not start, install Standard again.";
 
 /** Why an AmpliFIRE 3 is offered Standard only (the build chooser's place). */
 export const AF3_BUILD_TEXT =
-  "Standard: the main DSP at the 400 MHz clock Atomic set. Fast (425 MHz) is not offered for the AmpliFIRE 3: its chips have not been tested above that clock.";
+  "Standard: both DSPs at the 400 MHz clock Atomic set (the Room pauses while the looper records or plays). Fast (425 MHz) is not offered for the AmpliFIRE 3: its chips have not been tested above that clock.";
 
 export { ATOMIC_VERSION, NAM_VERSION, NAM_AMP_PROGRAM };

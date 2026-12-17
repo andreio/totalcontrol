@@ -2138,7 +2138,7 @@
   "P_WAH_TOE": 15,
   "P_WAH_VOICE": 19
  },
- "hash": 4021339087,
+ "hash": 3409972,
  "hashed": {
   "account": [
    "gate",
@@ -11835,8 +11835,8 @@
       "default": 0,
       "id": "level",
       "id16": 15716,
-      "max": 60,
-      "min": -600,
+      "max": 120,
+      "min": -300,
       "name": "Level",
       "parts": [],
       "step": 0.1,
@@ -30940,8 +30940,8 @@
    "keyname": "looper.level",
    "knob": "",
    "lcd": "Level",
-   "max": 60,
-   "min": -600,
+   "max": 120,
+   "min": -300,
    "name": "Level",
    "parts": [],
    "running": null,

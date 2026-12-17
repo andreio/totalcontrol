@@ -4,13 +4,14 @@
 // checks each file it fetches against its size and SHA-256 here before anything is erased.
 
 export interface FirmwareFile {
-  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "atomic-dsp1" | "atomic-dsp1-af3" | "atomic-dsp2";
+  id: "nam-dsp1-standard" | "nam-dsp1-fast" | "nam-dsp2" | "nam-dsp2-fast" | "atomic-dsp1" | "atomic-dsp1-af3" | "atomic-dsp2";
   name: string;
   whose: "nam" | "atomic";
   version: string;
   /** 1: the main DSP; 2: the amp DSP. */
   dsp: 1 | 2;
-  /** The NAM main DSP's two builds: Standard (400 MHz, the stock clock) and Fast (425 MHz). */
+  /** The NAM firmware's two builds: Standard (400 MHz, the stock clock) and Fast (425 MHz; the amp
+   * DSP's Fast image since 1.5.0, the plain amp DSP image null). */
   build: "standard" | "fast" | null;
   size: number;
   sha256: string;
@@ -54,8 +55,8 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
     "version": "1.5.0",
     "dsp": 1,
     "build": "standard",
-    "size": 486984,
-    "sha256": "28746f3ba82f02639cadb5f40ff2b2d99df58a7244445ac3a152630689aa471e"
+    "size": 218012,
+    "sha256": "d88a8cad8d6a5fd93a7663b0dbaa438db9c001b9b9e62576a257878f2c061b99"
   },
   {
     "id": "nam-dsp1-fast",
@@ -64,8 +65,18 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
     "version": "1.5.0",
     "dsp": 1,
     "build": "fast",
-    "size": 486984,
-    "sha256": "9b85087a05395b9deee81dcf869f20dc7bec459465e43a343534168e43315abf"
+    "size": 218024,
+    "sha256": "745365efa2c88bdd05471e41b12c267c40a098510ec5f45cfbd94f5d9f68f9d9"
+  },
+  {
+    "id": "nam-dsp2-fast",
+    "name": "namplifire-1.5.0-dsp2-425.ldr",
+    "whose": "nam",
+    "version": "1.5.0",
+    "dsp": 2,
+    "build": "fast",
+    "size": 204716,
+    "sha256": "2482cf2a64c68586a1f3b1cf6e8dd3a414833e8a30c1d0725258a97ca02a930b"
   },
   {
     "id": "nam-dsp2",
@@ -74,8 +85,8 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
     "version": "1.5.0",
     "dsp": 2,
     "build": null,
-    "size": 398848,
-    "sha256": "2f97a79ed79b01683066be98ee8f5c0d10ed6b67701d1b1313b9c15942a14eae"
+    "size": 204712,
+    "sha256": "db82134b66428b529c5aba3f3b0b992852e5f9533be6f2b0cbe0b05adc2a7066"
   }
 ];
 
@@ -83,6 +94,6 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
 export const NAM_VERSION = "1.5.0";
 /** What the NAM amp DSP's program reports (the diagnostics' DSP 2 program): an older one is
  * written again on update. */
-export const NAM_AMP_PROGRAM = "N 0.7.0";
+export const NAM_AMP_PROGRAM = "N 0.7.5";
 /** Atomic's DSP firmware these files are. */
 export const ATOMIC_VERSION = "6.2.0";

@@ -62,6 +62,7 @@ export const CHANGELOG: readonly Release[] = [
       feature("Looper", "One loop with one undo layer: up to 80 s in stereo or 160 s in mono at half rate, half that at full rate. Put it first, in front of the chain, or last, behind the whole preset."),
       feature("Looper: footswitch mode", "A fourth footswitch mode, Looper: loop, stop, undo and clear on the first switches, the rest as in Stomp. Stomp switches and MIDI controllers can run it too."),
       feature("Looper: across presets", "The loop plays on when you change presets. It is not kept at power-off."),
+      feature("Looper and the Room", "On the Standard build the Room pauses while a loop records or plays and comes back when you stop it. The Fast build now runs both DSPs at 425 MHz and keeps the Room playing with the loop."),
       feature("Editor: Drop and Looper", "The Drop's page shows your six strings as they sound. The Looper's shows the loop going round, a big button that works like the footswitch, and the time each setting gives."),
       feature("AmpliFIRE 3", "Install NAMplifire on the AmpliFIRE 3 from the editor, and go back to Atomic’s own firmware for it the same way. It runs the Standard build: Fast is not offered for it."),
       feature("AmpliFIRE 3 footswitches", "Banks of three presets, and each switch acts when let go: 1+2 together go down a bank, 2+3 up (in Stomp: the preset before and after). Hold 1 for the next mode, 3 for the tuner."),

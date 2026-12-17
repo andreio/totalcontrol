@@ -81,8 +81,8 @@ test("capture and double tracking retain their panels before engine and pitch se
 
 test("the shipped schema is the newest image's; the ones before are kept for their pedals", () => {
   assert.equal(DEV_FIRMWARE, null, "use the released firmware for the demo");
-  // firmware 1.5's schema (the Drop and the looper; provisional until the two branches are merged)
-  assert.equal(schema.hash, 0xefb0c3cf);
+  // firmware 1.5.0's schema (the Drop and the looper; the looper's level -30 to +12 dB)
+  assert.equal(schema.hash, 0x00340834);
   assert.equal(Schema.parse(read(V131)).hash, 0x15ec129a);
   assert.ok(schema.block("dbl"));
   const released = Schema.parse(read(RELEASED));
