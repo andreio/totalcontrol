@@ -523,18 +523,18 @@ function LooperFootswitches({ reading }: { reading: LooperReading }) {
               const [fn, par] = !arrow && !role ? stompEntry(label) ?? [] : [];
               const lamp: Lamp = role === "loop" ? loopLamp(reading) : role === "undo" ? undoLamp(reading) : "dark";
               const text = arrow ? (arrow === "up" ? "▲" : "▼") : role ? (role === "undo" && reading.undone ? "REDO" : ROLE[role]) : stompLabel(fn, par, values);
-              const sub = arrow ? (arrow === "up" ? "preset + · hold: mode" : "preset − · hold: tuner") : role === "clear" ? "hold while it plays" : role === "undo" ? "undo / redo" : role === "loop" ? "rec · play · dub" : "";
+              const sub = arrow ? (arrow === "up" ? "hold: mode" : "hold: tuner") : role === "clear" ? "hold" : role === "undo" ? "undo/redo" : role === "loop" ? "rec/play/dub" : "";
               return (
                 <div
                   key={label}
                   className={cn(
-                    "flex w-[92px] shrink-0 flex-col items-center gap-1 rounded-md border px-1.5 pb-1.5 pt-2",
+                    "flex w-[96px] shrink-0 flex-col items-center gap-1 rounded-md border px-1.5 pb-1.5 pt-2",
                     role ? "border-[#f5c242]/45 bg-[#2f3230]" : "border-[#151716] bg-[#222524]"
                   )}
                 >
                   <LampDot lamp={lamp} size={9} />
                   <span className={cn("max-w-full truncate text-[12px] font-semibold", role ? "text-slate-50" : arrow ? "text-slate-300" : "text-slate-400")}>{text}</span>
-                  <span className="h-3 max-w-full truncate text-[9px] uppercase leading-3 tracking-wide text-slate-500">{sub}</span>
+                  <span className="h-3 whitespace-nowrap text-[9px] uppercase leading-3 text-slate-500">{sub}</span>
                   <span
                     aria-hidden
                     className="mt-0.5 size-7 rounded-full border border-[#484748] shadow-[0_2px_0_#0009,inset_1px_1px_#fff8]"
