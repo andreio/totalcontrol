@@ -32,6 +32,7 @@ import { accountBlocks, runLines } from "@/amplifire/account";
 import { RoomView } from "./roomView";
 import { blockColour, useStandaloneEditor } from "./presentation";
 import { ModView } from "./modView";
+import { DropControls, DropView } from "./dropView";
 import { ReverbView } from "./reverbView";
 import { ROTARY_GROUPS, isRotary } from "@/amplifire/rotary";
 import { CELL_NOTE, modGroups, shapeOptions, type ControlGroup } from "@/amplifire/mod";
@@ -80,7 +81,7 @@ function KeptNote({ block, on }: { block: SchemaBlock; on: boolean }) {
 }
 
 /** The blocks that have a picture drawn for them, by id. */
-const PICTURES: Record<string, React.ComponentType> = { delay: DelayView, dbl: DoublerView, tri: TriView, mod: ModView, reverb: ReverbView };
+const PICTURES: Record<string, React.ComponentType> = { drop: DropView, delay: DelayView, dbl: DoublerView, tri: TriView, mod: ModView, reverb: ReverbView };
 
 /** Whether each block's fine tuning is open, kept while the pane lives. */
 const fineOpen = new Map<string, boolean>();
@@ -369,7 +370,8 @@ export function BlockEditor({ blockId }: { blockId: string }) {
       <header className="af-block-heading flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-[17px] font-semibold text-slate-100">{title}</h2>
         {unit?.on && <Toggle param={unit.on} compact />}
-        {engine ? <AmpEngines param={engine} /> : unit?.chooser && <Choice param={unit.chooser} compact className="w-48" />}
+        {/* (the Drop's interval is its knob, in its panel) */}
+        {engine ? <AmpEngines param={engine} /> : unit?.chooser && block.id !== "drop" && <Choice param={unit.chooser} compact className="w-48" />}
         <KeptNote block={block} on={!unit?.on || values[unit.on.index] !== 0} />
         {changed && view.transport !== "simulated pedal" && (
           <div className="ml-auto flex items-center gap-3">
@@ -392,7 +394,9 @@ export function BlockEditor({ blockId }: { blockId: string }) {
         <HardwarePanel {...hardware} block={block} power={unit?.on} display={display}>
           {picking && <PickingView />}
           {bands.length > 0 && <BandStrip bands={bands} />}
-          {groups ? (
+          {block.id === "drop" ? (
+            <DropControls />
+          ) : groups ? (
             <GroupedControls
               groups={groups}
               params={[...layout.main, ...layout.choices].sort((a, b) => a.index - b.index)}

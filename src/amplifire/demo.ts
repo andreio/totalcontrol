@@ -182,6 +182,14 @@ export function startDemo(schema: Schema, quality: QualityReport[] = []): Demo {
           ["Slow Phase", () => { set("mod.on", 1); pick("mod.mode", "Phaser"); pick("mod.stages", "4"); pick("mod.place", "Before drive"); set("mod.rate", 0.6); set("mod.depth", 50); set("mod.mix", 50); set("drive.on", 1); pick("drive.model", "TubeScreamer"); set("nam.model", 0); set("cab.ir", 0); }],
         ] as [string, () => void][])
       : []),
+    // the Drop (firmware 1.5; a schema without it has neither): drop D under a tight crunch, and the
+    // octave below beside the dry guitar for a lead
+    ...(schema.param("drop.shift")
+      ? ([
+          ["Drop D Chug", () => { set("drop.on", 1); pick("drop.shift", "-2 semitones"); set("gate.on", 1); set("drive.on", 1); pick("drive.model", "TubeScreamer"); set("nam.model", 2); set("cab.ir", 0); }],
+          ["Octave Lead", () => { set("drop.on", 1); pick("drop.shift", "Oct + Dry"); pick("drop.mom", "Momentary"); set("nam.model", 0); set("cab.ir", 4); set("delay.on", 1); set("delay.time", 420); set("reverb.on", 1); }],
+        ] as [string, () => void][])
+      : []),
   ];
   const nameOf = (bank: "cab" | "nam", key: string) => {
     const p = schema.param(key);

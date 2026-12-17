@@ -2,7 +2,7 @@ import type { Schema, SchemaBlock } from "../../amplifire/schema.ts";
 
 type Case = "stomp" | "compact" | "round" | "wah" | "rack" | "console" | "wood" | "tape" | "cabinet" | "guitar" | "head";
 type Cap = "fluted" | "ivory" | "silver" | "bakelite" | "console" | "brass";
-type Emblem = "wing" | "crown" | "teeth" | "triangle" | "rays" | "wave" | "phase" | "reels" | "spring" | "space" | "patch" | "pickup" | "vents";
+type Emblem = "wing" | "crown" | "teeth" | "triangle" | "rays" | "wave" | "phase" | "reels" | "spring" | "space" | "patch" | "pickup" | "vents" | "drop";
 
 function face(id: string, chassis: Case, title: string, legend: string, paint: string, ink: string, accent: string, cap: Cap, emblem: Emblem) {
   return { id, chassis, title, legend, paint, ink, accent, cap, emblem };
@@ -62,6 +62,7 @@ const reverbs: Record<string, Hardware> = {
 };
 
 const blocks: Record<string, Hardware> = {
+  drop: face("drop", "stomp", "Drop", "Polyphonic drop tune", "#a3242a", light, "#ffd38f", "silver", "drop"),
   gate: face("gate", "rack", "Noise Gate", "Dynamics", "#363f43", light, "#91e9bd", "console", "vents"),
   chorus: face("chorus", "stomp", "Chorus", "Clean", "#284e78", light, "#addaff", "silver", "wave"),
   flanger: face("dual", "compact", "Flanger", "Dual", "#9469a1", "#171222", "#431651", "fluted", "phase"),

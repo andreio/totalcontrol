@@ -72,6 +72,25 @@ export function keptBits(
   return { held: load?.keptOff, out: load?.putOut };
 }
 
+/** The main program's blocks past the account word's sixteen (docs/protocol.md ACCOUNT word 9):
+ * the Drop, firmware 1.5's seventeenth (MAIN_K_DROP 16). It is never put out; kept off for lack of
+ * room it shows only in POLL's flag kept_off. */
+export const UNLISTED_BLOCKS = ["drop"];
+
+/** How long kept_off must have held before it is taken for such a block: the flag also stands
+ * for a block still starting (a fade in of some milliseconds), and the account's word is read
+ * twice a second. */
+export const UNLISTED_KEPT_MS = 1200;
+
+/** Whether a switched-on block of UNLISTED_BLOCKS is kept off: POLL's kept_off has held a while
+ * (`keptOffFor`, ms; null: clear) and the account's word `kept`, read meanwhile, has no block of
+ * its own kept off or put out (its halves count the blocks starting and waiting too: main.asm
+ * main_held), so the block not running is the one it has no bit for. With one of its own in it the
+ * flag cannot tell the two apart: false, nothing is said. */
+export function unlistedKept(keptOffFor: number | null, keptWord: number | undefined, on: boolean): boolean {
+  return on && keptOffFor !== null && keptOffFor >= UNLISTED_KEPT_MS && keptWord !== undefined && (keptWord >>> 0) === 0;
+}
+
 /** The blocks the load account may put out when the chain does not fit even at its lowest,
  * in the order it does (the owner, 2026-12-04; docs/firmware.md): the others never are. The
  * Room IR is the last of them (2026-12-05, docs/notes/room.md 5), where the pedal has it. */

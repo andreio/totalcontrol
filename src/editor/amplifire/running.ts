@@ -6,7 +6,8 @@
 import React from "react";
 import type { Running } from "@/amplifire/marks";
 import type { SchemaBlock, SchemaParam } from "@/amplifire/schema";
-import { accountBlocks, keptBits, keptOff, levelName, stepsDown, type BlockRun, type Kept } from "@/amplifire/account";
+import { ACCOUNT_WORDS, UNLISTED_BLOCKS, accountBlocks, keptBits, keptOff, levelName, stepsDown, unlistedKept, type BlockRun, type Kept } from "@/amplifire/account";
+import { onSwitch } from "@/amplifire/schema";
 import { getMarks, getSession } from "./store";
 
 /** The family's one sentence of help. */
@@ -37,8 +38,9 @@ export function useBlockRuns(blocks: SchemaBlock[]): Map<string, BlockRun> {
   const marks = getMarks();
   const subscribe = React.useCallback(
     (fn: () => void) => {
-      // (the kept-off bits come with ACCOUNT where the pedal has it, else from the table)
-      const offs = [s.subscribeMeters(fn), ...(s.needsTable ? [s.subscribeDiag(fn)] : []), s.subscribeValues(fn)];
+      // (the kept-off bits come with ACCOUNT where the pedal has it, else from the table; the
+      // Drop's from POLL's flags)
+      const offs = [s.subscribeMeters(fn), ...(s.needsTable ? [s.subscribeDiag(fn)] : []), s.subscribeValues(fn), s.subscribe(fn)];
       return () => offs.forEach((off) => off());
     },
     [s]
@@ -48,6 +50,10 @@ export function useBlockRuns(blocks: SchemaBlock[]): Map<string, BlockRun> {
     const words = s.getMeters()?.words;
     const bits = keptBits(words, s.getDiag()?.load, accountBlocks(s.schema).length);
     const kept = keptOff(bits.held, bits.out, accountBlocks(s.schema));
+    for (const b of blocks) {
+      const on = UNLISTED_BLOCKS.includes(b.id) ? onSwitch(s.schema, b) : undefined;
+      if (on && unlistedKept(s.keptOffFor(), words?.[ACCOUNT_WORDS.kept], s.values[on.index] !== 0)) kept.set(b.id, "no room");
+    }
     return blocks
       .map((b) => {
         const steps = words ? stepsDown(marks, b, s.values, words) : [];

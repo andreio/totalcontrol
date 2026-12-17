@@ -43,6 +43,12 @@ function Print({ motif }: { motif: Hardware["emblem"] }) {
         <path d="M4 25H17M111 25H124" />
         {Array.from({ length: 12 }, (_, i) => <ellipse key={i} rx="6" ry="16" transform={`translate(${20 + i * 8} 25) rotate(16)`} />)}
       </>}
+      {/* the Drop: a string's wave, and below it the same wave stretched (a lower pitch) */}
+      {motif === "drop" && <>
+        <path d="M4 13C10 4 16 4 22 13S34 22 40 13 52 4 58 13 70 22 76 13 88 4 94 13" strokeWidth="2" opacity=".7" />
+        <path d="M4 37C16 22 28 22 40 37S64 52 76 37 100 22 112 37" strokeWidth="3.5" />
+        <path d="M112 6V24M105 17L112 25 119 17" strokeWidth="3" />
+      </>}
       {motif === "space" && Array.from({ length: 5 }, (_, i) =>
         <path key={i} d="M4 44V18L64 4 124 18V44" transform={`translate(64 44) scale(${1 - i * .19}) translate(-64 -44)`} strokeWidth="3" />)}
     </svg>
