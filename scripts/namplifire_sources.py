@@ -15,7 +15,8 @@ FW = Path(os.environ.get("AMPLIFIRE_NAM", SITE.parent / "amplifire-nam")).resolv
 TEMPLATES = SITE / "scripts/sources"
 # Pin the same inputs as cut_image.sh. Never guess from the newest development build.
 CUTS = {"1.4.0": ("v1_4_0_rc11", "build/live14/rc11.json"),
-        "1.4.1": ("v1_4_1r", "pedal/validation/fx-1.4.0/cal-v1_4_1-r.json")}
+        "1.4.1": ("v1_4_1r", "pedal/validation/fx-1.4.0/cal-v1_4_1-r.json"),
+        "1.5.0": ("v1_5_0", "pedal/validation/fx-1.5/cal-v1_5_0-r2.json")}
 
 
 def text(root, relative):
@@ -59,16 +60,18 @@ def firmware(cut, cal, release):
         "rebuild.py": text(TEMPLATES, "rebuild.py"),
         "calibration.json": calibration(cal),
         "circuit.asm": text(cut, "build/plexi/live.asm"),
+        # the built-in model (1.5.0: from the public example model, not out of a packed image)
+        "A2.nam": text(FW, "build/ext/NeuralAmpModelerCore/example_models/A2.nam"),
         "CREDITS.json": encoded(release["credits"]),
         "SHA256SUMS": "".join(f"{f['sha256']}  {f['name']}\n" for f in release["files"]).encode(),
         "README.txt": text(TEMPLATES, "firmware.txt"),
     }
-    for glob in ("schema/*.toml", "schema/blocks/*.toml", "src/dsp1/*.asm", "src/dsp2/*.asm"):
+    for glob in ("schema/*.toml", "schema/blocks/*.toml", "src/dsp1/*.asm", "src/dsp2/*.asm", "src/boot/*.asm"):
         for path in cut.glob(glob):
             name = path.relative_to(cut).as_posix()
             files[name] = text(cut, name)
     for module in ("mkdsp1 mkcal mkdsp2 mkcombo mkldr gen_params variant pmi sharc visa roomlay "
-                   "nam_model nam_sim plexi ab763 ac30 amp_controls amp_simd").split():
+                   "nam_model nam_sim plexi ab763 ac30 amp_controls amp_simd ldrpack").split():
         name = f"tools/{module}.py"
         files[name] = text(cut, name)
     # The optional VISA benchmark has two workstation-specific path defaults.
@@ -145,7 +148,7 @@ def main(out, release):
     cut = FW / "build" / f"img-{key}"
     public = SITE / "public-namplifire/firmware"
     prefix = f"namplifire-{version}"
-    names = {f"{prefix}-{part}.ldr" for part in ("dsp1-400", "dsp1-425", "dsp2")}
+    names = {f"{prefix}-{part}.ldr" for part in ("dsp1-400", "dsp1-425", "dsp2", "dsp2-425")}
     if {f["name"] for f in release["files"]} != names:
         sys.exit("Incomplete or mismatched release manifest")
     for item in release["files"]:
@@ -168,7 +171,7 @@ def main(out, release):
             archive.extractall(tmp)
         subprocess.run([sys.executable, "rebuild.py", str(public / f"{prefix}-dsp2.ldr")],
                        cwd=Path(tmp) / fw_zip.stem, check=True, stdout=subprocess.DEVNULL)
-    print(f"Verified {version} firmware from ZIP: both clocks and DSP2 match the release manifest")
+    print(f"Verified {version} firmware from ZIP: both DSPs at both clocks match the release manifest")
     (out / "SHA256SUMS").write_text("".join(
         f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in (fw_zip, editor_zip)))
 

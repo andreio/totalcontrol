@@ -5,10 +5,12 @@ Use a clean directory on macOS or Linux with Python 3.11. From this folder run:
   python3 rebuild.py /path/to/namplifire-<version>-dsp2.ldr
 
 Use the matching DSP2 file listed in SHA256SUMS, supplied separately with the
-editor under firmware/. It provides the stock boot kernel and initial NAM
-model only. Neither the Atomic images nor audio files are in the source ZIP.
-Use only inputs you have permission to use. The build writes both DSP1
-clock variants and DSP2 into build/ and checks them against SHA256SUMS.
+editor under firmware/. It provides the stock boot kernel only; the built-in
+NAM model is A2.nam, NeuralAmpModelerCore's example model (MIT, LICENSES).
+Neither the Atomic images nor audio files are in the source ZIP.
+Use only inputs you have permission to use. The build writes DSP1 and DSP2
+at both clocks (Standard, 400 MHz; Fast, 425 MHz) into build/, packs each
+with tools/ldrpack.py as published, and checks them against SHA256SUMS.
 It does not connect to a pedal. Modified images will have different hashes.
 
 The DSP1 release uses the measured cycle data in calibration.json. No live
