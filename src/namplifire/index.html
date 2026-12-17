@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NAMplifire — Your AmpliFIRE. Ready for a bigger stage.</title>
-    <meta name="description" content="Full NAM A2 amp captures. Professional effects. A complete stereo rig powered by dual SHARC DSPs. Free firmware and browser editor for AmpliFIRE 12, 6 and 3." />
+    <meta name="description" content="Full NAM A2 amp captures, pro effects, a drop tune and a looper on dual SHARC DSPs. Free firmware and browser editor for AmpliFIRE 12, 6 and 3." />
     <meta name="author" content="Andrei Oprea, OED" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://namplifire.oed.ro/" />
@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#171a18" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23222323'/%3E%3Cpath d='M8 24V8h4l8 13V8h4v16h-4L12 11v13z' fill='%23ed7a6a'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./landing.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB browser editor for Atomic AmpliFIRE 12, 6 and 3.","applicationCategory":"MultimediaApplication","operatingSystem":"Atomic AmpliFIRE 12, 6 and 3; editor in desktop Chrome or Edge","softwareVersion":"__NAM_VERSION__","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"Andrei Oprea"},"featureList":["NAM A2-Full and A2-Lite amp captures at 48 kHz","Mono and stereo cabinet impulse responses","12 drive models","Tremolo, harmonic tremolo, phaser and Uni-Vibe","Rotary speaker and micropitch Doubler","128 presets","USB editor, backups and firmware installer"]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NAMplifire","url":"https://namplifire.oed.ro/","description":"Free NAM firmware and USB browser editor for Atomic AmpliFIRE 12, 6 and 3.","applicationCategory":"MultimediaApplication","operatingSystem":"Atomic AmpliFIRE 12, 6 and 3; editor in desktop Chrome or Edge","softwareVersion":"__NAM_VERSION__","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"Andrei Oprea"},"featureList":["NAM A2-Full and A2-Lite amp captures at 48 kHz","Mono and stereo cabinet impulse responses","12 drive models","Tremolo, harmonic tremolo, phaser and Uni-Vibe","Rotary speaker and micropitch Doubler","Polyphonic drop tune: 1 to 7 semitones or an octave down","Looper with undo: up to 80 s stereo or 160 s mono","128 presets","USB editor, backups and firmware installer"]}</script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -28,21 +28,21 @@
         <a class="wordmark" href="%BASE_URL%" aria-label="NAMplifire home"><span>NAM</span>plifire</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu <span aria-hidden="true">+</span></button>
         <nav id="site-nav" aria-label="Main navigation">
-          <a href="#version-14">Inside 1.4</a><a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
+          <a href="#version-15">Inside 1.5</a><a href="#explore">The editor</a><a href="#effects">Effects</a><a href="#compatibility">Your pedal</a><a href="#changelog">Changelog</a>
         </nav>
         <a class="button button-small" href="%BASE_URL%editor/">Open editor</a>
       </div>
     </header>
     <main id="main">
       <section class="hero wrap" aria-labelledby="hero-title">
-        <div class="hero-topline"><p class="eyebrow">Independent firmware. Standalone editor.</p><a class="release-link" href="#version-14">New in 1.4 <span aria-hidden="true">/</span> Three circuit amps</a></div>
+        <div class="hero-topline"><p class="eyebrow">Independent firmware. Standalone editor.</p><a class="release-link" href="#version-15">New in 1.5 <span aria-hidden="true">/</span> Drop tune &amp; looper</a></div>
         <div class="hero-copy">
           <h1 id="hero-title">Your AmpliFIRE.<br /><span>Ready for a bigger stage.</span></h1>
           <div class="hero-intro">
             <p>Full NAM A2 amp captures. Professional effects. Two SHARC DSPs running at 400 MHz each, backed by dedicated FIR acceleration. NAMplifire puts that power under your feet, from responsive amp tones to rich stereo soundscapes.</p>
             <p class="hero-latency"><strong>0.46 ms latency.</strong> About a quarter of the latency of other devices running at 2 ms or more.</p>
             <div class="hero-actions"><a class="button" href="%BASE_URL%editor/">Open editor</a><a class="text-link" href="#explore">Take a look inside</a></div>
-            <p class="small-note">Free to use. AmpliFIRE 12 &amp; 6.<br /> Chrome or Edge on your computer.</p>
+            <p class="small-note">Free to use. AmpliFIRE 12, 6 &amp; 3.<br /> Chrome or Edge on your computer.</p>
             <form class="hero-support" action="https://www.paypal.com/donate" method="post" target="_top">
               <span>Support NAMplifire</span>
               <input type="hidden" name="hosted_button_id" value="__PAYPAL_BUTTON_ID__" />
@@ -66,6 +66,21 @@
           <div><strong>0.46 ms</strong><span>Signal-path latency</span></div>
           <div><strong>2 × 400 MHz</strong><span>Dual SHARC DSPs</span></div>
         </div>
+      </section>
+
+      <section id="version-15" class="section new-section wrap" aria-labelledby="v15-title">
+        <div class="section-intro"><div><p class="eyebrow"><span class="release-tag">New in 1.5</span> Pitch &amp; looping</p><h2 id="v15-title">Drop the tuning.<br /><span class="muted">Loop the riff.</span></h2></div><p>Play in a lower tuning without touching the tuning pegs, then lay down a part and play over it. Change presets while the loop keeps playing.</p></div>
+        <div class="fx-stories">
+          <article class="fx-story"><div class="story-heading"><span class="effect-label gold">Drop</span><h3>A heavier tuning, one switch away.</h3><p>Drop the whole guitar one to seven semitones or a full octave, chords included, or add the octave below under your dry tone. A picked note comes through in about a millisecond, so palm mutes stay tight. Latch it on, or hold the switch for a momentary drop.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Drop controls"><img src="%BASE_URL%images/landing/drop.webp" alt="Drop pedal panel set two semitones down, showing each string's tuned note above the note it sounds" width="1156" height="534" loading="lazy" /></button></article>
+          <article class="fx-story"><div class="story-heading"><span class="effect-label blue">Looper</span><h3>Lay down a part. Play over it.</h3><p>Record, overdub, undo and redo from one footswitch. Up to 80 seconds in stereo or 160 in mono. Put the loop before the effects so it takes on each preset&rsquo;s sound, or after them to keep the sound you recorded.</p></div><button type="button" class="screenshot-button" data-zoom aria-label="Enlarge the Looper controls"><img src="%BASE_URL%images/landing/looper.webp" alt="Looper with its loop going round, a large Overdub button and Stop, Undo and Clear" width="1008" height="336" loading="lazy" /></button></article>
+        </div>
+        <div class="mod-line"><div><span class="effect-label gold">Also in 1.5</span><h3>Easier on your feet.</h3></div><ul>
+          <li>Looper mode<span>A footswitch mode with loop, stop, undo and clear switches. Or give the looper any stomp switch or MIDI controller.</span></li>
+          <li>Across presets<span>The loop plays on while you change presets. It is cleared when you power off.</span></li>
+          <li>AmpliFIRE 3<span>Install NAMplifire on the three-switch AmpliFIRE 3, with its own footswitch layout and a Looper mode.</span></li>
+          <li>Quicker start<span>The firmware is stored compressed, so the pedal is ready about two seconds sooner.</span></li>
+        </ul></div>
+        <p class="preview-status"><a href="%BASE_URL%editor/">Open the editor</a> to install 1.5 from the Firmware tab or choose &ldquo;Open demo&rdquo; to try the Drop and the Looper without a pedal. <a href="#changelog">Read the release notes</a>.</p>
       </section>
 
       <section id="version-14" class="section amp-showcase" aria-labelledby="amps-title">
@@ -109,7 +124,6 @@
               <li>Hardware panels<span>Change models to see a different enclosure and controls, from a wah treadle to a tape echo.</span></li>
             </ul>
           </div>
-          <p class="preview-status"><a href="%BASE_URL%editor/">Open the editor</a> to install 1.4 from the Firmware tab or choose “Open demo” to try it without a pedal. <a href="#changelog">Read the release notes</a>.</p>
         </div>
       </section>
 
@@ -152,6 +166,7 @@
             <details><summary><span>Amp, cabinet &amp; EQ</span><span class="feature-count">Capture · Shape · Refine</span></summary><div><p>Build around your favourite compatible amp captures, then shape their gain, weight and bite with familiar amp controls. Supports NAM A2-Full and A2-Lite captures at 48 kHz.</p><p>Find the right cabinet for a tight low end, a brighter attack or a broader stereo sound. Import mono or stereo WAV / AFCB responses, export cabinets as AFCB, and refine your tone with Pre-EQ and Post-EQ.</p></div></details>
             <details><summary><span>Chorus &amp; modulation</span><span class="feature-count">Sweep · Pulse · Spin</span></summary><div><p>Add shimmer with chorus, a sweeping edge with Dual / Intense / Mistress flanging, or a wider wash with tri chorus. Rotary brings the swell and swirl of a rotating speaker.</p><p>Explore five tremolo shapes, harmonic tremolo, 4 / 6 / 8 / 12-stage phasing and Uni-Vibe. Move Mod before the drive, after the drive or after the amp to change how its movement colours your sound.</p></div></details>
             <details><summary><span>Delay, Doubler &amp; reverb</span><span class="feature-count">Time · Width · Space</span></summary><div><p>From a short slapback to rhythmic repeats and reverse textures: choose digital, analog, tape, ping-pong, multi-tap or reverse delay. Add weight and stereo width with the Doubler’s double-tracking and micropitch sounds.</p><p>Place your guitar in a small room, a broad hall or a splash of spring reverb. Combine plate, hall, room or spring sounds with your own room responses for anything from a little air to a spacious stereo wash.</p></div></details>
+            <details><summary><span>Drop tune &amp; looper</span><span class="feature-count">Pitch · Loop</span></summary><div><p>Drop the guitar one to seven semitones or an octave, chords and all, or blend the octave below with your dry tone. Latch it on or hold its switch for a momentary drop.</p><p>Record a loop with one undo layer and overdub as many passes as you like. Place it before the effects or after the whole rig. Half rate gives twice the time; full rate keeps every high frequency.</p></div></details>
             <details><summary><span>Routing &amp; expression</span><span class="feature-count">Connect your rig</span></summary><div><p>Bring your favourite external pedals into the rig with the FX loop. Shape volume swells and wah sweeps with an expression pedal, and give each preset its own output level and stereo placement.</p><p>Place the loop before or after the amp, and use the supported effect positions to explore how changing the order changes your tone.</p></div></details>
           </div>
         </div>
@@ -161,7 +176,7 @@
         <div class="section-intro"><div><p class="eyebrow">Beyond the knobs</p><h2 id="work-title">Ready for the way<br />you actually play.</h2></div><p>Keep your favourite sounds close, move through a set by foot and make changes without reaching for a mouse. Set up your rig once, then get on with playing.</p></div>
         <div class="workflow-grid">
           <article><span class="line-icon" aria-hidden="true">≡</span><h3>A library that stays in reach.</h3><p>Keep sounds for different guitars, songs and sets across 128 presets. Find them by name or number, copy a favourite as a starting point and match levels before rehearsal. Your amps, cabinets and rooms stay close at hand.</p></article>
-          <article><span class="line-icon switches-icon" aria-hidden="true"><i></i><i></i><i></i></span><h3>Set it up for the stage.</h3><p>Change a whole sound or kick in an effect with your feet. Choose preset, stomp or hybrid control, put useful adjustments on the knobs and expression pedals, and connect your MIDI rig. The tuner is always close at hand.</p></article>
+          <article><span class="line-icon switches-icon" aria-hidden="true"><i></i><i></i><i></i></span><h3>Set it up for the stage.</h3><p>Change a whole sound or kick in an effect with your feet. Choose preset, stomp, hybrid or looper control, put useful adjustments on the knobs and expression pedals, and connect your MIDI rig. The tuner and the looper are always close at hand.</p></article>
           <article><span class="line-icon" aria-hidden="true">↺</span><h3>Keep your work. Keep playing.</h3><p>Save a backup of your sounds, libraries and settings before trying something new. Restore your rig when you need it, get new features through firmware updates, or return to Atomic firmware from the editor.</p></article>
         </div>
         <div class="detail-note"><span>See what is happening.</span><p>Check your levels, spot an overloaded chain and see which edits still need saving. Meters and clear status indicators help you spend more time listening and less time troubleshooting.</p></div>
@@ -184,6 +199,7 @@
           <details><summary>Can I combine all the effects?</summary><div><p>You can combine effects to build your own presets. How much fits at once depends on the amp capture, effects and quality settings you choose. The editor shows DSP load, and automatic load limits can reduce quality or hold effects off on demanding presets. Available controls and effect positions depend on the connected firmware.</p></div></details>
           <details><summary>Which NAM captures can I use?</summary><div><p>The pedal supports A2-Full and A2-Lite NAM models at 48 kHz. The editor checks your .nam file before upload and explains when its model is not supported. Not every NAM architecture is compatible.</p></div></details>
           <details><summary>Can I try the editor without a pedal?</summary><div><p>Yes. Open the editor and select “Open demo” to browse example presets, try the controls and explore the interface. Demo mode simulates a pedal; it does not play or process audio.</p></div></details>
+          <details><summary>Does the loop keep playing when I change presets?</summary><div><p>Yes. Placed first, the loop plays through each new preset&rsquo;s sound; placed last, it keeps the sound it was recorded with. The loop is not stored: it is cleared when you power off the pedal.</p></div></details>
           <details><summary>Can I use a phone, Safari or Firefox?</summary><div><p>You can browse this page on any screen. For a USB connection to the pedal, open the editor in Chrome or Edge on a computer. Safari and Firefox do not provide the USB device access the editor needs.</p></div></details>
           <details><summary>Can I back up or return to the original firmware?</summary><div><p>Yes. The editor can back up and restore your NAMplifire presets, libraries and settings. The Firmware tab also offers a return to Atomic firmware. Read the installer’s steps and backup information before proceeding.</p></div></details>
           <details><summary>Is this an official Atomic or Neural Amp Modeler product?</summary><div><p>No. NAMplifire is independent software. It is not affiliated with Atomic Amps in any way and is not endorsed, sponsored or supported by Atomic Amps. It is also not affiliated with or endorsed by Neural Amp Modeler. Project credits and licences are in the editor’s About tab.</p></div></details>
