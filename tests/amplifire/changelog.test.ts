@@ -70,6 +70,11 @@ test("each change: a short name, one short plain sentence, no word of the firmwa
 
 test("no fact lost: what the entries said before the rewrite, each still said", () => {
   const facts: Record<string, RegExp[]> = {
+    "1.5.0": [
+      /1 to 7 semitones or an octave, chords included/, /octave below beside the dry guitar/, /about 1 ms late \(2 ms at the octave\)/, /about 15 ms/,
+      /octave and dense chords are its hard cases/, /80 s in stereo or 160 s in mono at half rate/, /first, in front of the chain, or last/,
+      /footswitch mode, Looper/, /MIDI/, /plays on when you change presets/, /not kept at power-off/, /writes both DSPs/, /about 52 ms .* instead of 44 ms/,
+    ],
     "1.4.0": [/MicroPitch.*fully wet/, /Picking dynamics.*two controls/, /Circular.*diffusion/, /Plexi 50/, /Blackface Super/, /AC30 Top Boost/, /Room IR.*dry signal/],
     "1.3.0": [
       /different amp profiles.*quicker/, /one silent gap of about 88 ms/, /preset and its amp change together/,
@@ -99,5 +104,5 @@ test("no fact lost: what the entries said before the rewrite, each still said", 
     "1.0.0": [/Room IR/, /room's response/, /Doubler/, /FX loop/, /Preset, Stomp and Hybrid, including A\/B preset switching/, /trim and blend/],
   };
   for (const [v, list] of Object.entries(facts)) for (const re of list) assert.match(text(v), re, `${v}: ${re}`);
-  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.4.1", "1.4.0", "1.3.1", "1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
+  assert.deepEqual(CHANGELOG.map((r) => r.version), ["1.5.0", "1.4.1", "1.4.0", "1.3.1", "1.3.0", "1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.0"]);
 });

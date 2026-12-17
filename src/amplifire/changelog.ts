@@ -1,6 +1,7 @@
 // User-facing release notes, shown on the landing page (namplifire/releaseNotes.ts). The released entries
 // follow amplifire-nam commits 5b6b268 (1.2.0), 49b2732 (1.1.2), 36498e9 (1.1.0 / 1.1.1) and 1ddce33
-// (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10, 1.3.1 the branch fx-1.4. Keep upcoming work
+// (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10, 1.3.1 the branch fx-1.4; 1.5.0 the
+// branches fx-1.5 (the Drop: docs/notes/fx-drop.md) and fx-1.5-looper (docs/notes/looper.md). Keep upcoming work
 // marked unreleased until its firmware files are published.
 //
 // Each version: its date (or unreleased), one line on what it is about, and its changes in the owner's
@@ -50,6 +51,21 @@ const feature = (title: string, text: string): Change => ({ kind: "feature", tit
 const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, text });
 
 export const CHANGELOG: readonly Release[] = [
+  {
+    version: "1.5.0",
+    unreleased: true,
+    summary: "The Drop tunes the whole guitar down without retuning, and a looper with undo plays on across presets.",
+    changes: [
+      feature("Drop", "Tune the whole guitar down 1 to 7 semitones or an octave, chords included, or add the octave below beside the dry guitar: the DigiTech Drop's settings, first in the chain."),
+      feature("Drop: fast attack", "A picked note comes out about 1 ms late (2 ms at the octave), where the original measures about 15 ms. Held chords follow and catch up at every attack; the octave and dense chords are its hard cases."),
+      feature("Drop: momentary switch", "Set its Switch to Momentary and hold the footswitch that toggles it: held, it drops the tuning, or bypasses the Drop while it is on."),
+      feature("Looper", "One loop with one undo layer: up to 80 s in stereo or 160 s in mono at half rate, half that at full rate. Put it first, in front of the chain, or last, behind the whole preset."),
+      feature("Looper: footswitch mode", "A fourth footswitch mode, Looper: loop, stop, undo and clear on the first switches, the rest as in Stomp. Stomp switches and MIDI controllers can run it too."),
+      feature("Looper: across presets", "The loop plays on when you change presets. It is not kept at power-off."),
+      feature("Editor: Drop and Looper", "The Drop's page shows your six strings as they sound. The Looper's shows the loop going round, a big button that works like the footswitch, and the time each setting gives."),
+      fixed("Updating to 1.5.0", "The update writes both DSPs. An amp model now arrives about 52 ms after a preset change instead of 44 ms; the old model plays on meanwhile, so nothing is heard."),
+    ],
+  },
   {
     version: "1.4.1",
     date: "2026-12-16",
