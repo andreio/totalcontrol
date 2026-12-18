@@ -2,7 +2,7 @@
 // docs/protocol.md LOOPER): its two words as the protocol lays them out, its settings and the time
 // each gives, which changes clear the loop, what the one-button control and the other switches do
 // in each state, the view between readings, the stand-in pedal's looper (the one-button control's
-// double press and hold included), and the session: LOOPER asked only while a view shows it, ten
+// hold and a bounce included; firmware 1.5.1: no double press), and the session: LOOPER asked only while a view shows it, ten
 // times a second while the looper is on, the commands sent in order, the settings flag a command
 // raises neither shown nor stored, and an older pedal (no request, a refusal, no engine on DSP 2)
 // not broken.
@@ -100,13 +100,13 @@ test("the settings: the schema's, the time each rate and channel count gives, wh
 });
 
 test("the controls by state: the one-button control's next action, the switches that can act, the lights", () => {
-  assert.deepEqual(oneButton(reading({ state: "empty" })), { press: "Record", double: null, hold: null });
-  assert.deepEqual(oneButton(reading({ state: "recording" })), { press: "Play", double: "Stop", hold: null });
-  assert.deepEqual(oneButton(reading({ state: "playing" })), { press: "Overdub", double: "Stop", hold: null });
+  assert.deepEqual(oneButton(reading({ state: "empty" })), { press: "Record", hold: null });
+  assert.deepEqual(oneButton(reading({ state: "recording" })), { press: "Play", hold: null });
+  assert.deepEqual(oneButton(reading({ state: "playing" })), { press: "Overdub", hold: null });
   assert.deepEqual(oneButton(reading({ state: "playing", undo: true })).hold, "Undo");
   assert.deepEqual(oneButton(reading({ state: "playing", undone: true })).hold, "Redo");
-  assert.deepEqual(oneButton(reading({ state: "overdubbing" })), { press: "Play", double: "Stop", hold: "Undo" });
-  assert.deepEqual(oneButton(reading({ state: "stopped" })), { press: "Play", double: null, hold: "Clear" });
+  assert.deepEqual(oneButton(reading({ state: "overdubbing" })), { press: "Play", hold: "Undo" });
+  assert.deepEqual(oneButton(reading({ state: "stopped" })), { press: "Play", hold: "Clear" });
   const t = (patch: Partial<LooperReading>) => transportOf(reading(patch));
   assert.deepEqual(t({ state: "empty" }), { stop: false, undo: null, clear: false, clearAsks: false });
   assert.deepEqual(t({ state: "recording" }), { stop: true, undo: null, clear: true, clearAsks: true });
@@ -152,7 +152,7 @@ test("between readings: the position goes round by the clock, a recording's leng
   assert.equal(r.position, 0, "stopped: it stands");
 });
 
-test("the stand-in's looper: record, play, overdub, undo and redo, stop, clear; the double press and the hold", () => {
+test("the stand-in's looper: record, play, overdub, undo and redo, stop, clear; the hold, a quick second press, a bounce", () => {
   const m = new LoopMachine();
   const g = { first: false, fullRate: false, mono: false };
   m.configure(true, g, 0);
@@ -166,7 +166,7 @@ test("the stand-in's looper: record, play, overdub, undo and redo, stop, clear; 
   tap(3000);
   assert.deepEqual([at(3100).state, at(3100).length], ["playing", 3]);
   assert.ok(Math.abs(at(4000).position - 1) < 1e-9, "the position by the clock");
-  // a press in Playing is provisional until no second press comes: then the overdub
+  // a press in Playing is provisional until let go (its bounce past): then the overdub
   m.command("Press", 4000);
   assert.deepEqual([at(4100).state, at(4100).held], ["playing", true]);
   m.command("Release", 4100);
@@ -175,27 +175,35 @@ test("the stand-in's looper: record, play, overdub, undo and redo, stop, clear; 
   assert.deepEqual([at(5500).state, at(5500).undo, at(5500).undone], ["playing", true, false], "an undo offered");
   m.command("Undo/Redo", 6000);
   assert.deepEqual([at(6000).undo, at(6000).undone], [false, true]);
-  // held in Playing: redo
+  // held 1 s in Playing: redo
   m.command("Press", 7000);
-  m.command("Release", 7700);
-  assert.deepEqual([at(7800).state, at(7800).undone, at(7800).undo], ["playing", false, true]);
-  // pressed twice: stop
-  m.command("Press", 9000);
-  m.command("Release", 9050);
-  m.command("Press", 9200);
-  m.command("Release", 9250);
-  assert.equal(at(9800).state, "stopped");
-  // stopped: a press plays from the start; held, it clears (the press taken back)
+  m.command("Release", 8100);
+  assert.deepEqual([at(8200).state, at(8200).undone, at(8200).undo], ["playing", false, true]);
+  // a quick second press is the next step, no stop (firmware 1.5.1): the overdub, then playing again
+  tap(9000);
+  assert.equal(at(9150).state, "overdubbing");
+  tap(9300);
+  assert.equal(at(9400).state, "playing");
+  // a bounce, a second press within 0.1 s: the same press, one overdub
+  m.command("Press", 9500);
+  m.command("Release", 9520);
+  m.command("Press", 9550);
+  m.command("Release", 9600);
+  assert.equal(at(9700).state, "overdubbing");
+  tap(9800);
+  m.command("Stop", 9900);
+  assert.equal(at(9950).state, "stopped");
+  // stopped: a press plays from the start; held 1 s, it clears (the press taken back)
   tap(10000);
   assert.deepEqual([at(10500).state, Math.round(at(10500).position * 10) / 10], ["playing", 0.5]);
   m.command("Stop", 11000);
   m.command("Press", 12000);
-  m.command("Release", 12700);
-  assert.equal(at(12800).state, "empty");
+  m.command("Release", 13100);
+  assert.equal(at(13200).state, "empty");
   // a recording that reaches the memory's end becomes the loop there, FULL
-  m.configure(true, { first: false, fullRate: true, mono: false }, 13000);
-  m.command("Rec/Dub", 13000);
-  const end = 13000 + loopSeconds({ fullRate: true, mono: false }) * 1000;
+  m.configure(true, { first: false, fullRate: true, mono: false }, 14000);
+  m.command("Rec/Dub", 14000);
+  const end = 14000 + loopSeconds({ fullRate: true, mono: false }) * 1000;
   const r = at(end + 100);
   assert.deepEqual([r.state, r.full, Math.round(r.length)], ["playing", true, 40]);
   // a change of geometry clears it; switched off, it stops

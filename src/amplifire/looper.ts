@@ -26,7 +26,7 @@ export interface LooperReading {
   /** DSP 2 runs the looper's engine (an older DSP 2 image does not: nothing else here holds). */
   engine: boolean;
   state: LoopState;
-  /** A press in Playing not yet known to be an overdub, a double press or a hold (the pedal shows
+  /** A press in Playing not yet known to be an overdub or a hold (the pedal shows
    * it as an overdub). */
   held: boolean;
   /** An undo is offered (the last overdub can be taken back), or it is undone (and can be redone). */
@@ -180,26 +180,27 @@ export function clearsLoop(lp: LooperParams, values: ArrayLike<number>, index: n
 // ------------------------------------------------------------------ the controls
 
 /** What the one-button control (the LOOP footswitch, a MIDI controller, the page's big button)
- * does in this state: pressed, and pressed twice within 0.4 s or held 0.6 s (the second press and
- * the hold take the first back; null: nothing). docs/notes/looper.md, the owner's table. */
+ * does in this state: pressed, and held 1.0 s (the hold takes the press back; null: nothing).
+ * Firmware 1.5.1: every press does the next step (a second press within 0.1 s is the first's
+ * bounce); until then a second press within 0.4 s stopped the loop, and the hold was 0.6 s.
+ * docs/notes/looper.md, the owner's table. */
 export interface OneButton {
   press: "Record" | "Play" | "Overdub";
-  double: string | null;
   hold: string | null;
 }
 
 export function oneButton(r: LooperReading): OneButton {
   switch (r.state) {
     case "empty":
-      return { press: "Record", double: null, hold: null };
+      return { press: "Record", hold: null };
     case "recording":
-      return { press: "Play", double: "Stop", hold: null };
+      return { press: "Play", hold: null };
     case "playing":
-      return { press: "Overdub", double: "Stop", hold: r.undone ? "Redo" : r.undo ? "Undo" : null };
+      return { press: "Overdub", hold: r.undone ? "Redo" : r.undo ? "Undo" : null };
     case "overdubbing":
-      return { press: "Play", double: "Stop", hold: "Undo" };
+      return { press: "Play", hold: "Undo" };
     case "stopped":
-      return { press: "Play", double: null, hold: "Clear" };
+      return { press: "Play", hold: "Clear" };
   }
 }
 
@@ -294,8 +295,9 @@ export class LooperDisplay {
 
 // ------------------------------------------------------------------ the stand-in
 
-const DOUBLE_MS = 400;
-const HOLD_MS = 600;
+/** A second press within this is the first's bounce (firmware 1.5.1; a double press within 400 ms until then). */
+const BOUNCE_MS = 100;
+const HOLD_MS = 1000;
 /** The shortest loop: a recording ended sooner is no loop. */
 const SHORTEST_MS = 150;
 
@@ -303,7 +305,7 @@ type InHand = "rec" | "rece" | "hold" | "dube" | "play";
 
 /**
  * A plain looper for the stand-in pedal (fakePedal.ts) and the tests: the states, the one-button
- * control with its double press and hold, Rec/Dub, Play, Stop, Undo/Redo, Clear, one undo layer,
+ * control with its hold (and a bounce let through as one press), Rec/Dub, Play, Stop, Undo/Redo, Clear, one undo layer,
  * a loop that ends at the memory's end, a position by the clock; a change of geometry clears it,
  * switching it off stops it. Not the firmware: the times are the clock's (ms) as commands come.
  */
@@ -322,15 +324,15 @@ export class LoopMachine {
   private playFrom = 0;
   private recFrom = 0;
   private inHand: InHand | null = null;
-  private pressAt = 0;
+  private pressAt = -Infinity;
   private down = false;
 
-  /** Whatever was due by `now`: a hold's take-back, a press standing once no second came, a
+  /** Whatever was due by `now`: a hold's take-back, a press standing once its bounce is past, a
    * recording reaching the memory's end. */
   advance(now: number) {
     if (this.inHand) {
       if (this.down && now - this.pressAt >= HOLD_MS) this.holdBack();
-      else if (!this.down && now - this.pressAt >= DOUBLE_MS) {
+      else if (!this.down && now - this.pressAt >= BOUNCE_MS) {
         const was = this.inHand;
         this.inHand = null;
         if (was === "hold") this.dub();
@@ -374,12 +376,9 @@ export class LoopMachine {
   }
 
   private press(now: number) {
-    if (this.inHand && now - this.pressAt < DOUBLE_MS) {
-      const was = this.inHand;
-      this.inHand = null;
+    if (now - this.pressAt < BOUNCE_MS) {
+      // the press before's bounce: the same press, down again
       this.down = true;
-      if (was === "rec") this.clear();
-      else this.stop(now);
       return;
     }
     this.pressAt = now;
@@ -404,7 +403,7 @@ export class LoopMachine {
 
   private release(now: number) {
     this.down = false;
-    if (this.inHand === "hold" && now - this.pressAt >= DOUBLE_MS) {
+    if (this.inHand === "hold" && now - this.pressAt >= BOUNCE_MS) {
       this.inHand = null;
       this.dub();
     }

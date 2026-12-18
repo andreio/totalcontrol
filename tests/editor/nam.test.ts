@@ -112,7 +112,7 @@ test("a NAM message's bytes: Load, a block toggled, a value set, toggled and ste
   assert.deepEqual(messageBytes(load), bytesOf(NamOp.load, 11, [0, 0, 0, 0, 0, 0, 0, 0, 0]));
 
   const toggle = namMessageOfOp(schema, load, NamOp.blockToggle);
-  assert.deepEqual(messageBytes(toggle), bytesOf(NamOp.blockToggle, 0, [...namPack(param("gate.on").id16), 0, 0, 0, 0, 0, 0]), "the first block, the preset gone");
+  assert.deepEqual(messageBytes(toggle), bytesOf(NamOp.blockToggle, 0, [...namPack(namBlocks(schema)[0].on.id16), 0, 0, 0, 0, 0, 0]), "the first block (the Drop since firmware 1.5.0), the preset gone");
   const delayOn = param("delay.on").id16;
   const delay = { ...toggle, loops: [...namPack(delayOn), 0, 0, 0, 0, 0, 0] };
   assert.deepEqual(messageBytes(delay), bytesOf(NamOp.blockToggle, 0, [90, 102, 2, 0, 0, 0, 0, 0, 0]));
@@ -164,7 +164,7 @@ test("the message editor's operations keep what the new one can use", () => {
   assert.deepEqual([namValueA(step), namValueB(step)], [40, 1], "a step of 1");
 
   const fromMix = namMessageOfOp(schema, step, NamOp.blockToggle);
-  assert.equal(namParamId(fromMix), param("gate.on").id16, "a value is no block: the first block");
+  assert.equal(namParamId(fromMix), namBlocks(schema)[0].on.id16, "a value is no block: the first block");
   const loaded = namMessageOfOp(schema, fromMix, NamOp.load);
   assert.deepEqual(loaded.loops, [0, 0, 0, 0, 0, 0, 0, 0, 0], "Load names no parameter");
 

@@ -1,7 +1,8 @@
 // User-facing release notes, shown on the landing page (namplifire/releaseNotes.ts). The released entries
 // follow amplifire-nam commits 5b6b268 (1.2.0), 49b2732 (1.1.2), 36498e9 (1.1.0 / 1.1.1) and 1ddce33
 // (1.0.0); 1.3.0 follows the branch fx-1.3 as released on 2026-12-10, 1.3.1 the branch fx-1.4; 1.5.0 the
-// branches fx-1.5 (the Drop: docs/notes/fx-drop.md) and fx-1.5-looper (docs/notes/looper.md). Keep upcoming work
+// branches fx-1.5 (the Drop: docs/notes/fx-drop.md) and fx-1.5-looper (docs/notes/looper.md); 1.5.1 the looper's
+// controls on fx-1.5-looper (docs/notes/looper.md, the one-button control). Keep upcoming work
 // marked unreleased until its firmware files are published.
 //
 // Each version: its date (or unreleased), one line on what it is about, and its changes in the owner's
@@ -51,6 +52,17 @@ const feature = (title: string, text: string): Change => ({ kind: "feature", tit
 const fixed = (title: string, text: string): Change => ({ kind: "fixed", title, text });
 
 export const CHANGELOG: readonly Release[] = [
+  {
+    version: "1.5.1",
+    date: "2026-12-18",
+    summary: "LOOP does the next step on every press, and STOP held starts the loop again from the top, overdubbing.",
+    changes: [
+      feature("Looper: restart with overdub", "On the 12 and the 6, hold STOP for a second and let go on the beat: the loop starts again from the top, overdubbing. Let go sooner and it only stops."),
+      fixed("Looper: second press", "Every press of LOOP does the next step, so a quick second press overdubs instead of stopping the loop. STOP has its own switch."),
+      fixed("Looper: hold time", "Undo, and clear when stopped, take a one-second hold of LOOP instead of 0.6 s, so a slow press still overdubs."),
+      fixed("Looper: switch bounce", "A LOOP switch that bounces as you press it counts as one press, not two."),
+    ],
+  },
   {
     version: "1.5.0",
     date: "2026-12-17",

@@ -2,7 +2,7 @@
 // with one undo layer, a setting of the pedal (the same in every preset: it plays on across preset
 // changes, and is lost at power-off). Its page: the loop as a ring with the playback going round,
 // its length and its state named and coloured as the pedal's LOOP light is; the one-button control
-// as a big button that does what the LOOP footswitch does (pressed, pressed twice, held), with its
+// as a big button that does what the LOOP footswitch does (pressed, held), with its
 // next action on it, and Stop, Undo / Redo and Clear, each enabled only where it acts; the settings
 // in the chain's terms and with the time each gives, asking before one that clears the loop; and the
 // footswitches of the Looper mode on the pedal in use, lit as the pedal lights them.
@@ -162,8 +162,8 @@ function LoopRing({ reading, at, cap, on }: { reading: LooperReading; at: number
 
 // ------------------------------------------------------------------ the controls
 
-/** The big button: the LOOP footswitch, pressed and let go as the mouse or the keys do it (a
- * second press within 0.4 s, or a hold of 0.6 s, takes the first back on the pedal). */
+/** The big button: the LOOP footswitch, pressed and let go as the mouse or the keys do it (a hold
+ * of 1.0 s takes the press back on the pedal; firmware 1.5.1: every press does the next step). */
 function LoopButton({ reading, enabled }: { reading: LooperReading; enabled: boolean }) {
   const s = getSession();
   const down = React.useRef(false);
@@ -182,7 +182,7 @@ function LoopButton({ reading, enabled }: { reading: LooperReading; enabled: boo
     if (!enabled) release();
   });
   const one = oneButton(reading);
-  const more = [one.double && `Twice: ${one.double}`, one.hold && `Hold: ${one.hold}`].filter(Boolean).join(" · ");
+  const more = one.hold ? `Hold: ${one.hold}` : "";
   const look =
     one.press === "Record"
       ? "border-[#ff8a7a]/40 bg-[#b3261e] text-white hover:bg-[#c42d24]"
@@ -523,7 +523,9 @@ function LooperFootswitches({ reading }: { reading: LooperReading }) {
               const [fn, par] = !arrow && !role ? stompEntry(label) ?? [] : [];
               const lamp: Lamp = role === "loop" ? loopLamp(reading) : role === "undo" ? undoLamp(reading) : "dark";
               const text = arrow ? (arrow === "up" ? "▲" : "▼") : role ? (role === "undo" && reading.undone ? "REDO" : ROLE[role]) : stompLabel(fn, par, values);
-              const sub = arrow ? (arrow === "up" ? "hold: mode" : "hold: tuner") : role === "clear" ? "hold" : role === "stop" && !Object.values(layout.looper).includes("clear") ? "hold: clear" : role === "undo" ? "undo/redo" : role === "loop" ? "rec/play/dub" : "";
+              // STOP held 1 s and let go starts the loop from the top, overdubbing (firmware 1.5.1); the 3's STOP held clears
+              const stopSub = Object.values(layout.looper).includes("clear") ? "hold: top+dub" : "hold: clear";
+              const sub = arrow ? (arrow === "up" ? "hold: mode" : "hold: tuner") : role === "clear" ? "hold" : role === "stop" ? stopSub : role === "undo" ? "undo/redo" : role === "loop" ? "rec/play/dub" : "";
               return (
                 <div
                   key={label}
