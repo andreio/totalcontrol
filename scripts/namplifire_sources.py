@@ -17,7 +17,7 @@ TEMPLATES = SITE / "scripts/sources"
 CUTS = {"1.4.0": ("v1_4_0_rc11", "build/live14/rc11.json"),
         "1.4.1": ("v1_4_1r", "pedal/validation/fx-1.4.0/cal-v1_4_1-r.json"),
         "1.5.0": ("v1_5_0", "pedal/validation/fx-1.5/cal-v1_5_0-r2.json"),
-        "1.5.1": ("v1_5_1", "pedal/validation/fx-1.5/cal-v1_5_1.json")}
+        "1.5.1": ("v1_5_1b", "pedal/validation/fx-1.5/cal-v1_5_1.json")}
 
 
 def text(root, relative):

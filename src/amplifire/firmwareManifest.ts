@@ -55,8 +55,8 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
     "version": "1.5.1",
     "dsp": 1,
     "build": "standard",
-    "size": 218084,
-    "sha256": "b7e97f68187a49717e8e3e995f61895a3fcc293077edc65d051dca1a4e8e0c93"
+    "size": 218144,
+    "sha256": "62863425379c3643898c76eb7147dec672c18c3735e6053cadc7c82ba5074f6d"
   },
   {
     "id": "nam-dsp1-fast",
@@ -65,8 +65,8 @@ export const FIRMWARE_FILES: FirmwareFile[] = [
     "version": "1.5.1",
     "dsp": 1,
     "build": "fast",
-    "size": 218092,
-    "sha256": "4f56a1d5818086211f83da98a52da81e457985e4b30c80ea9b437422112ad29b"
+    "size": 218152,
+    "sha256": "8a0b74a0c42cb2f172942f93b820371c4c9fa759acc9a6378def3d14b6cbc597"
   },
   {
     "id": "nam-dsp2-fast",
