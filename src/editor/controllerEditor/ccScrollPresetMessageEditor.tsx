@@ -1,4 +1,5 @@
 import { NumberSelect } from "@/components/ui/numberSelect";
+import { ValueSlider } from "@/components/ui/valueSlider";
 import { SCROLL_OPTIONS } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 import {
@@ -37,34 +38,37 @@ export const CCScrollPresetMessageEditor = ({
           ></NumberSelect>
         </Field>
         <Field label="Low:">
-          <NumberSelect
+          <ValueSlider
+            label="Low"
             min={0}
             max={127}
-            value={state.pcNumber.toString()}
-            onValueChange={(val) =>
-              setMessage(presetIndex, { ...state, pcNumber: +val })
+            value={state.pcNumber}
+            onChange={(pcNumber) =>
+              setMessage(presetIndex, { ...state, pcNumber })
             }
-          ></NumberSelect>
+          />
         </Field>
         <Field label="High:">
-          <NumberSelect
+          <ValueSlider
+            label="High"
             min={0}
             max={127}
-            value={state.rackPreset.toString()}
-            onValueChange={(val) =>
-              setMessage(presetIndex, { ...state, rackPreset: +val })
+            value={state.rackPreset}
+            onChange={(rackPreset) =>
+              setMessage(presetIndex, { ...state, rackPreset })
             }
-          ></NumberSelect>
+          />
         </Field>
         <Field label="Step:">
-          <NumberSelect
+          <ValueSlider
+            label="Step"
             min={1}
             max={64}
-            value={state.ccValue.toString()}
-            onValueChange={(val) =>
-              setMessage(presetIndex, { ...state, ccValue: +val })
+            value={state.ccValue}
+            onChange={(ccValue) =>
+              setMessage(presetIndex, { ...state, ccValue })
             }
-          ></NumberSelect>
+          />
         </Field>
         <ChannelField
           value={state.midiChannel}

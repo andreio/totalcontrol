@@ -356,6 +356,28 @@ export async function session(name) {
     }
     await page.sleep(40);
   };
+  // Sets a slider the way a user types a value: a click on the value beside
+  // the track, the text, Enter.
+  const slide = async (expr, text) => {
+    const box = `${expr}.parentElement`;
+    await click(`${box}.querySelector("button")`);
+    await until(`${box}.querySelector("input") === document.activeElement`, 3000);
+    await q(`${box}.querySelector("input").select()`);
+    await page.type(text);
+    await page.key("Enter");
+    await until(`${box}.querySelector("input") === null`, 3000);
+    await page.sleep(40);
+  };
+  // A press at a place on a slider's track (0 its low end, 1 its high end),
+  // dragged to another; the rail is the track's first child.
+  const drag = async (expr, from, to) => {
+    const rail = await rectOf(`${expr}.firstElementChild`);
+    const y = rail.y + rail.h / 2;
+    await page.drag(rail.x + rail.w * from, y, rail.x + rail.w * to, y);
+    await page.sleep(40);
+  };
+  // What a slider reads, as the value beside it shows.
+  const reads = (expr) => q(`(${expr})?.getAttribute("aria-valuetext") ?? null`);
   const text = (expr) => q(`(() => { const e = ${expr}; return e ? __ui.textOf(e) : null; })()`);
   const value = (expr) => q(`(${expr})?.value ?? null`);
   const exists = (expr) => q(`(${expr}) != null`);
@@ -368,6 +390,7 @@ export async function session(name) {
     // A message of the shown preset, 1-8.
     msg: (number) => `__ui.msg(${number})`,
     select: (scope, label) => `__ui.select(${scope}, ${J(label)})`,
+    slider: (scope, label) => `__ui.slider(${scope}, ${J(label)})`,
     input: (scope, label) => `__ui.input(${scope}, ${J(label)})`,
     toggle: (scope, label) => `__ui.toggle(${scope}, ${J(label)})`,
     button: (scope, label) => `__ui.button(${scope}, ${J(label)})`,
@@ -442,6 +465,9 @@ export async function session(name) {
     pick,
     offered,
     type,
+    slide,
+    drag,
+    reads,
     text,
     value,
     exists,

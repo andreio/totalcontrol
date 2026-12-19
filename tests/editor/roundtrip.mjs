@@ -7,6 +7,7 @@ const { check, checkBytes, pedal, ui, q } = t;
 
 const m = ui.msg;
 const set = (number, label, option) => t.pick(ui.select(m(number), label), option);
+const slide = (number, label, text) => t.slide(ui.slider(m(number), label), text);
 const link = ui.quickLink();
 const typeOf = (slot) => `__ui.all(${ui.slot(slot)}, "[role=combobox]")[0]`;
 const targetOf = (slot) => `__ui.all(${ui.slot(slot)}, "[role=combobox]")[1]`;
@@ -19,6 +20,7 @@ const snapshot = () =>
     return [
       ...list("input", (e) => "input " + e.value),
       ...list("[role=combobox]", (e) => "select " + __ui.textOf(e)),
+      ...list("[role=slider]", (e) => "slider " + e.getAttribute("aria-label") + "=" + e.getAttribute("aria-valuetext")),
       ...list("button[aria-pressed=true]", (e) => "chosen " + (e.closest("[role=group]")?.getAttribute("aria-label") ?? "") + "=" + __ui.textOf(e).slice(0, 12)),
       ...list("[role=switch]", (e) => "switch " + e.getAttribute("aria-checked")),
       ...list("[role=tab]", (e) => "tab " + __ui.textOf(e)),
@@ -76,7 +78,7 @@ await t.run(async () => {
   await t.click(`${link}.querySelector("[role=switch]")`);
   await ui.setType(1, "Control Change");
   await set(1, "CC Number:", "12");
-  await set(1, "CC Value:", "34");
+  await slide(1, "CC Value:", "34");
   await set(1, "MIDI Channel:", "6");
   await ui.setType(2, "Program Change");
   await ui.setAction(2, "Release");
@@ -96,7 +98,7 @@ await t.run(async () => {
   await ui.setType(5, "Note");
   await ui.setAction(5, "Double Tap");
   await set(5, "Note:", "61");
-  await set(5, "Velocity:", "90");
+  await slide(5, "Velocity:", "90");
   await set(5, "MIDI Channel:", "9");
   await t.click(ui.choice(m(5), "Note On or Note Off", "Note Off"));
   await ui.setType(6, "BOSS TAE");

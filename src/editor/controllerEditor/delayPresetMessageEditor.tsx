@@ -1,4 +1,4 @@
-import { NumberSelect } from "@/components/ui/numberSelect";
+import { ValueSlider } from "@/components/ui/valueSlider";
 import { DELAY_STEP_MS } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 import {
@@ -9,6 +9,15 @@ import {
 } from "./messageFields";
 
 // Delay: ccValue is the time in steps of 10 ms, 1-127 (10-1270 ms).
+
+// A time typed in ms ("350", "350 ms") or seconds ("0.35 s"), to the nearest
+// step.
+const delayStepsOf = (text: string) => {
+  const m = /^(\d+(?:\.\d*)?|\.\d+)\s*(ms|s)?$/i.exec(text.trim());
+  if (!m) return undefined;
+  const ms = Number(m[1]) * (m[2]?.toLowerCase() === "s" ? 1000 : 1);
+  return Math.round(ms / DELAY_STEP_MS);
+};
 export const DelayPresetMessageEditor = ({
   state,
   presetIndex,
@@ -18,16 +27,18 @@ export const DelayPresetMessageEditor = ({
     <>
       <MessageFields>
         <Field label="Time:">
-          <NumberSelect
+          <ValueSlider
+            label="Time"
             min={1}
             max={127}
-            className="w-28"
+            className="w-96"
             format={(steps) => `${steps * DELAY_STEP_MS} ms`}
-            value={state.ccValue.toString()}
-            onValueChange={(val) =>
-              setMessage(presetIndex, { ...state, ccValue: +val })
+            parse={delayStepsOf}
+            value={state.ccValue}
+            onChange={(ccValue) =>
+              setMessage(presetIndex, { ...state, ccValue })
             }
-          ></NumberSelect>
+          />
         </Field>
       </MessageFields>
       <Hint>

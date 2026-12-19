@@ -32,6 +32,9 @@
       return null;
     },
     select: (scope, label) => ui.after(scope, label, "[role=combobox]"),
+    // A slider: its track is the [role=slider]; the value beside it is a
+    // button, an input while it is typed.
+    slider: (scope, label) => ui.after(scope, label, "[role=slider]"),
     input: (scope, label) => ui.after(scope, label, "input"),
     toggle: (scope, label) => ui.after(scope, label, "[role=switch]"),
     button: (scope, text) => withText(scope, "button", text),

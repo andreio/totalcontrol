@@ -9,6 +9,7 @@ const { check, checkBytes, pedal, ui, q } = t;
 
 const m = ui.msg;
 const set = (number, label, option) => t.pick(ui.select(m(number), label), option);
+const slide = (number, label, text) => t.slide(ui.slider(m(number), label), text);
 const choose = (number, group, option) => t.click(ui.choice(m(number), group, option));
 const status = () => q(`__ui.button(null, "Save").parentElement.querySelector("span")?.textContent ?? ""`);
 
@@ -108,7 +109,32 @@ await t.run(async () => {
   check("CC 8 on channel 15: the rack link warning", await t.says("CC 8 on channel 15 is also used by the rack link"));
   await set(2, "CC Number:", "77");
   check("CC 77 on channel 15: no warning", !(await t.says("is also used by the rack link")));
-  await set(2, "CC Value:", "127");
+  // An amount is a slider: a press on the track puts the value there, a drag
+  // moves it, keys step it, the value beside it can be typed.
+  const ccValue = ui.slider(m(2), "CC Value:");
+  const reads = () => t.reads(ccValue);
+  await t.drag(ccValue, 0.5, 1);
+  check("a drag to the end of the CC Value slider reaches 127", (await reads()) === "127", await reads());
+  await t.drag(ccValue, 0, 0);
+  check("a press at its start is 0", (await reads()) === "0", await reads());
+  await t.drag(ccValue, 0.5, 0.5);
+  const middle = +(await reads());
+  check("a press in its middle is 63 or 64", middle === 63 || middle === 64, middle);
+  await t.page.key("ArrowRight");
+  check("an arrow key moves it one step", +(await reads()) === middle + 1, await reads());
+  await t.page.key("PageUp");
+  check("Page Up moves it a tenth of the way", +(await reads()) === middle + 14, await reads());
+  await t.page.key("End");
+  const atEnd = await reads();
+  await t.page.key("Home");
+  check("End and Home: 127 and 0", atEnd === "127" && (await reads()) === "0", [atEnd, await reads()]);
+  await t.slide(ccValue, "300");
+  check("a typed value past the end stops at 127", (await reads()) === "127", await reads());
+  await t.slide(ccValue, "abc");
+  check("text that is no number leaves it", (await reads()) === "127", await reads());
+  await t.slide(ccValue, "41");
+  check("a typed value shows beside the track", (await t.text(`${ccValue}.parentElement.querySelector("button")`)) === "41");
+  await slide(2, "CC Value:", "127");
   await set(2, "MIDI Channel:", "16");
   // Loops
   const tiles = await q(`__ui.all(${m(3)}, "[role=group]").map((group) => group.getAttribute("aria-label"))`);
@@ -144,7 +170,7 @@ await t.run(async () => {
   await set(5, "MIDI Channel:", "15");
   check("Note 23 on channel 15: the rack link warning", await t.says("Note 23 on channel 15 is also used by the rack link"));
   await set(5, "Note:", "60");
-  await set(5, "Velocity:", "64");
+  await slide(5, "Velocity:", "64");
   await set(5, "MIDI Channel:", "3");
   check("Note 60 on channel 3: no warning", !(await t.says("is also used by the rack link")));
   // A PC on channel 15 never clashes.
@@ -154,9 +180,13 @@ await t.run(async () => {
   await set(1, "PC Number:", "101");
   await set(1, "MIDI Channel:", "10");
   await choose(5, "Note On or Note Off", "Note Off");
-  check("a Note Off has no velocity to set", await q(`${ui.select(m(5), "Velocity:")}.disabled`));
-  // Delay
-  await set(6, "Time:", "1270 ms");
+  check("a Note Off has no velocity to set", (await q(`${ui.slider(m(5), "Velocity:")}.getAttribute("aria-disabled")`)) === "true");
+  // Delay: the time typed in ms or seconds, to the nearest 10 ms.
+  await slide(6, "Time:", "0.35 s");
+  check("a delay of 0.35 s reads 350 ms", (await t.reads(ui.slider(m(6), "Time:"))) === "350 ms");
+  await slide(6, "Time:", "124");
+  check("124 ms is held to 120 ms", (await t.reads(ui.slider(m(6), "Time:"))) === "120 ms");
+  await slide(6, "Time:", "1270 ms");
   // Preset
   await set(7, "Preset:", "F.N077");
   check("a Preset message names its target as the pedal does", await q(`__ui.textOf(${m(7)}).includes("B09 F")`));
@@ -245,9 +275,9 @@ await t.run(async () => {
   await set(8, "MIDI Channel:", "15");
   check("CC Scroll of CC 24 on channel 15: the rack link warning", await t.says("CC 24 on channel 15 is also used by the rack link"));
   await set(8, "CC Number:", "11");
-  await set(8, "Low:", "10");
-  await set(8, "High:", "90");
-  await set(8, "Step:", "64");
+  await slide(8, "Low:", "10");
+  await slide(8, "High:", "90");
+  await slide(8, "Step:", "64");
   await set(8, "MIDI Channel:", "16");
   await save("every field of Start / Stop, Bank, PC Scroll, CC Scroll", {
     index: 2,
@@ -392,6 +422,28 @@ await t.run(async () => {
   // A Scene keeps a 2nd Press message it has, and says it never fires.
   await t.click(`__ui.all(${ui.group(null, "Press again")}, "button")[0]`);
   check("2nd Press on a Scene: kept, with a warning", (await t.text(ui.select(m(6), "Action:"))) === "2nd Press" && (await t.says("2nd Press only fires on On/Off presets")));
+
+  // A NAMplifire message (its bytes are in nam.test.ts): a value on a slider
+  // along the parameter's travel, typed with its unit; a step on a slider
+  // with 0 in the middle.
+  await ui.setType(2, "NAMplifire");
+  await set(2, "Operation:", "Set value");
+  await set(2, "Block:", "Delay");
+  await set(2, "Parameter:", "Time");
+  const time = ui.slider(m(2), "Value:");
+  await t.drag(time, 0.5, 0.5);
+  check("Delay Time (1-4000 ms, log) is 63 ms in the middle of its slider", (await t.reads(time)) === "63 ms", await t.reads(time));
+  await t.slide(time, "0.35 s");
+  check("a value typed with its unit: 0.35 s is 350 ms", (await t.reads(time)) === "350 ms" && (await t.says("Delay: Time 350 ms")), await t.reads(time));
+  await set(2, "Operation:", "Step");
+  const step = ui.slider(m(2), "Step:");
+  await t.drag(step, 0.5, 0.5);
+  const stepNow = () => q(`${step}.getAttribute("aria-valuenow")`);
+  const stepMiddle = await stepNow();
+  await t.drag(step, 0.5, 0.75);
+  check("a step is 0 in the middle of its slider, a quarter of the range at three quarters", stepMiddle === "0" && (await stepNow()) === "1000", [stepMiddle, await stepNow()]);
+  await t.slide(step, "-10");
+  check("a step typed: -10 ms", (await t.reads(step)) === "-10 ms" && (await t.says("Delay: Time -10 ms")), await t.reads(step));
 
   check("every Save was a controller preset write", (await pedal.sent()).filter((bytes) => bytes[2] === REQUEST.SEND_CONTROLLER_PRESET_STATE).length === 11);
 });

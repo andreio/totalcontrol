@@ -1,5 +1,5 @@
-import { Input } from "@/components/ui/input";
 import { NumberSelect } from "@/components/ui/numberSelect";
+import { ValueSlider } from "@/components/ui/valueSlider";
 import {
   Select,
   SelectContent,
@@ -7,7 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatValue, parseValue, SchemaParam } from "@/amplifire/schema";
+import {
+  formatValue,
+  fromPosition,
+  parseValue,
+  position,
+  SchemaParam,
+} from "@/amplifire/schema";
 import { NAM_PRESETS, NamOp, NamOpToText } from "@/consts";
 import { shipped } from "@/editor/amplifire/store";
 import { useStateContext } from "@/hooks/useStateContext";
@@ -31,7 +37,6 @@ import {
   withNamValueA,
   withNamValueB,
 } from "@/lib/nam";
-import React from "react";
 import {
   Choice,
   Field,
@@ -62,8 +67,9 @@ const OP_HINTS: Record<NamOp, string> = {
 const stepSpan = (param: SchemaParam) =>
   Math.min(0x7fff, Math.max(1, param.max - param.min));
 
-// A raw value of a parameter: on/off, one of a list, or a number typed with
-// or without its unit and held to the range.
+// A raw value of a parameter: on/off, one of a list, or a slider along the
+// parameter's travel (its taper, as its fader on the NAMplifire pane), its
+// value typed with or without its unit and held to the range.
 const ValueField = ({
   label,
   param,
@@ -75,7 +81,6 @@ const ValueField = ({
   raw: number;
   onChange: (raw: number) => void;
 }) => {
-  const [text, setText] = React.useState<string | null>(null);
   if (param.type === "switch") {
     return (
       <Field label={label}>
@@ -104,33 +109,32 @@ const ValueField = ({
   }
   return (
     <Field label={label}>
-      <Input
-        aria-label={`${label} ${param.name}`}
-        className="w-32 bg-slate-900"
-        value={text ?? formatValue(param, raw)}
-        onChange={(event) => setText(event.target.value)}
-        onFocus={() => setText(formatValue(param, raw))}
-        onBlur={() => {
-          const value = text === null ? undefined : parseValue(param, text);
-          if (value !== undefined) {
-            onChange(value);
-          }
-          setText(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            (event.target as HTMLInputElement).blur();
-          }
-        }}
+      <ValueSlider
+        label={`${label} ${param.name}`}
+        min={param.min}
+        max={param.max}
+        value={raw}
+        toPos={(value) => position(param, value)}
+        fromPos={(pos) => fromPosition(param, pos)}
+        origin={param.min < 0 && param.max > 0 ? 0 : param.min}
+        format={(value) => formatValue(param, value)}
+        parse={(text) => parseValue(param, text)}
+        onChange={onChange}
+        className="w-96"
       />
-      <span className="text-xs text-slate-400">
-        {formatValue(param, param.min)} to {formatValue(param, param.max)}
-      </span>
     </Field>
   );
 };
 
-// The step: a number in the parameter's unit, or a count of places in a list.
+// Where a step sits on its slider: 0 in the middle, the travel squared either
+// way, so that small steps (the usual ones) get most of it.
+const stepPos = (span: number, step: number) =>
+  0.5 + 0.5 * Math.sign(step) * Math.sqrt(Math.min(1, Math.abs(step) / span));
+const stepAt = (span: number, pos: number) =>
+  Math.sign(pos - 0.5) * Math.round(span * (2 * (pos - 0.5)) ** 2);
+
+// The step: a slider of numbers in the parameter's unit, either way from 0,
+// or a count of places in a list.
 const StepField = ({
   param,
   step,
@@ -140,7 +144,6 @@ const StepField = ({
   step: number;
   onChange: (step: number) => void;
 }) => {
-  const [text, setText] = React.useState<string | null>(null);
   const span = stepSpan(param);
   if (param.type !== "value") {
     return (
@@ -159,27 +162,18 @@ const StepField = ({
   const stepParam = { ...param, min: -span, max: span };
   return (
     <Field label="Step:">
-      <Input
-        aria-label={`Step ${param.name}`}
-        className="w-32 bg-slate-900"
-        value={text ?? namStepText(param, step)}
-        onChange={(event) => setText(event.target.value)}
-        onFocus={() => setText(namStepText(param, step))}
-        onBlur={() => {
-          const value =
-            text === null
-              ? undefined
-              : parseValue(stepParam, text.trim().replace(/^\+/, ""));
-          if (value !== undefined) {
-            onChange(value);
-          }
-          setText(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            (event.target as HTMLInputElement).blur();
-          }
-        }}
+      <ValueSlider
+        label={`Step ${param.name}`}
+        min={-span}
+        max={span}
+        value={step}
+        toPos={(value) => stepPos(span, value)}
+        fromPos={(pos) => stepAt(span, pos)}
+        origin={0}
+        format={(value) => namStepText(param, value)}
+        parse={(text) => parseValue(stepParam, text.trim().replace(/^\+/, ""))}
+        onChange={onChange}
+        className="w-96"
       />
       <span className="text-xs text-slate-400">
         in steps of {formatValue(param, 1)}

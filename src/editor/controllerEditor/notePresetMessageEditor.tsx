@@ -1,4 +1,5 @@
 import { NumberSelect } from "@/components/ui/numberSelect";
+import { ValueSlider } from "@/components/ui/valueSlider";
 import { NOTE_OPTION_OFF, NOTE_OPTIONS } from "@/consts";
 import { useStateContext } from "@/hooks/useStateContext";
 import {
@@ -35,15 +36,14 @@ export const NotePresetMessageEditor = ({
       </Field>
       {/* A Note Off is sent with velocity 0. */}
       <Field label="Velocity:">
-        <NumberSelect
+        <ValueSlider
+          label="Velocity"
           min={1}
           max={127}
           disabled={state.omni === NOTE_OPTION_OFF}
-          value={state.ccValue.toString()}
-          onValueChange={(val) =>
-            setMessage(presetIndex, { ...state, ccValue: +val })
-          }
-        ></NumberSelect>
+          value={state.ccValue}
+          onChange={(ccValue) => setMessage(presetIndex, { ...state, ccValue })}
+        />
       </Field>
       <ChannelField
         value={state.midiChannel}

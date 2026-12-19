@@ -97,7 +97,7 @@ await t.run(async () => {
   // ---- Copy, Paste and Clear on a message -------------------------------------
   check("Paste is off until something was copied", (await disabled(ui.button(m(1), "Paste"))) && (await disabled(ui.button(m(8), "Paste"))));
   await t.pick(ui.select(m(1), "CC Number:"), "20");
-  await t.pick(ui.select(m(1), "CC Value:"), "30");
+  await t.slide(ui.slider(m(1), "CC Value:"), "30");
   await t.pick(ui.select(m(1), "MIDI Channel:"), "5");
   await ui.setAction(1, "Long Press");
   await t.click(ui.button(m(1), "Copy"));
@@ -108,7 +108,7 @@ await t.run(async () => {
     (await t.text(ui.select(m(3), "Action:"))) === "Long Press" &&
       (await t.text(ui.select(m(3), "Type:"))) === "Control Change" &&
       (await t.text(ui.select(m(3), "CC Number:"))) === "20" &&
-      (await t.text(ui.select(m(3), "CC Value:"))) === "30" &&
+      (await t.reads(ui.slider(m(3), "CC Value:"))) === "30" &&
       (await t.text(ui.select(m(3), "MIDI Channel:"))) === "5"
   );
   await t.click(ui.button(m(1), "Clear"));

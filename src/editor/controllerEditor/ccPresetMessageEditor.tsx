@@ -1,4 +1,5 @@
 import { NumberSelect } from "@/components/ui/numberSelect";
+import { ValueSlider } from "@/components/ui/valueSlider";
 import {
   IControllerMessageState,
   MIDI_CHANNEL_LABEL_OFFSET,
@@ -33,18 +34,19 @@ export const CCPresetMessageEditor = ({
       </div>
       <div className="flex flex-row items-center gap-3">
         <span>CC Value:</span>
-        <NumberSelect
+        <ValueSlider
+          label="CC Value"
           min={0}
           max={127}
-          onValueChange={(val) =>
+          value={state.ccValue}
+          onChange={(ccValue) =>
             setMessage(presetIndex, {
               ...state,
-              ccValue: +val,
+              ccValue,
               type: MsgType.cc,
             })
           }
-          value={state.ccValue.toString()}
-        ></NumberSelect>
+        />
       </div>
       <div className="flex flex-row items-center gap-3">
         <span>MIDI Channel:</span>
